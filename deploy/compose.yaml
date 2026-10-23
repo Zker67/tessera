@@ -1,0 +1,21 @@
+name: tessera
+
+services:
+  tessera:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: tessera:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # 由 HTTPS 反向代理转发时设为 true，会话 Cookie 带 Secure
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      # 默认只监听本机，由反向代理（Caddy / Nginx 等）对外提供 HTTPS
+      - "127.0.0.1:${TESSERA_PORT:-3000}:3000"
+    volumes:
+      - tessera-data:/data
+
+volumes:
+  tessera-data:

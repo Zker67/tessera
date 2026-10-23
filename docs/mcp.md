@@ -1,0 +1,102 @@
+# MCP 接入说明
+
+Tessera 在 `/mcp` 提供 MCP 端点，传输方式为 Streamable HTTP，用 Bearer 令牌鉴权。外部 Agent 通过它读写的是界面使用的同一份数据，规则也相同：工具和 REST 接口调用的是同一组领域服务。
+
+## 1. 创建访问令牌
+
+在界面“设置 → MCP 访问令牌”里创建：
+
+| 权限         | 能做什么                                               |
+| ------------ | ------------------------------------------------------ |
+| `read` 只读  | 所有查询工具；调用写入工具时，服务端返回 `forbidden`   |
+| `write` 读写 | 查询 + 新增、修改、归档 / 删除、记录余额、更新续费记录 |
+
+令牌（`tsr_` 开头）只在创建时显示一次，数据库里只保存哈希。不用了就在同一页面吊销，吊销后立即失效。
+
+## 2. 配置客户端
+
+下面以 `https://tessera.example.com/mcp` 为例。本地开发时是 `http://localhost:3000/mcp`。
+
+### Claude Code
+
+```bash
+claude mcp add --transport http tessera https://tessera.example.com/mcp \
+  --header "Authorization: Bearer tsr_xxx"
+```
+
+### Codex
+
+在 `~/.codex/config.toml` 或项目的 `.codex/config.toml` 里：
+
+```toml
+[mcp_servers.tessera]
+url = "https://tessera.example.com/mcp"
+bearer_token_env_var = "TESSERA_MCP_TOKEN"
+```
+
+再在启动 Codex 的环境里设置 `TESSERA_MCP_TOKEN=tsr_xxx`。
+
+以上两种配置方式核对于 2026-10-23 的官方文档：[Claude Code MCP](https://code.claude.com/docs/en/mcp)、[Codex MCP](https://developers.openai.com/codex/mcp)。不支持 claude.ai 网页端，因为它需要 OAuth。
+
+## 3. 工具
+
+| 工具                          | 权限 | 用途                                                                     |
+| ----------------------------- | ---- | ------------------------------------------------------------------------ |
+| `describe_schema`             | 读   | 对象类型、字段 JSON Schema、枚举取值和写入约定                           |
+| `search_services`             | 读   | 按用途关键词 / 标签 / 分类找服务，默认只返回当前可用的                   |
+| `list_subscriptions`          | 读   | 筛选订阅，返回可用性、待核对项、下一个事件、月均折算，游标分页           |
+| `get_subscription`            | 读   | 订阅详情：日期（含精度）、费用、权益与余额、入口、子服务、提醒、修改历史 |
+| `get_balances`                | 读   | 权益规则、最新余额（数值、性质、观测时间）、已知到期批次                 |
+| `get_upcoming_events`         | 读   | 未来 N 天的扣费、到期、截止、额度失效，以及待核对项                      |
+| `get_spending_summary`        | 读   | 实际支出、月均折算、预计续费分开返回，按原币汇总，可选换算               |
+| `get_service_links`           | 读   | 功能、管理、取消续费、定价等入口                                         |
+| `list_reminders`              | 读   | 提醒任务及状态、失败原因；可按状态、渠道、订阅筛选，游标分页             |
+| `list_records` / `get_record` | 读   | 按类型读取原始记录（含 `version`）                                       |
+| `create_record`               | 写   | 新增任意业务对象，可带 `request_id`                                      |
+| `update_record`               | 写   | 部分更新，必须带 `version`                                               |
+| `delete_record`               | 写   | 归档 / 恢复 / 删除，必须带 `version`                                     |
+| `record_balance`              | 写   | 追加一次余额观测，可带 `request_id`                                      |
+| `set_renewal_status`          | 写   | 更新本系统的续费记录（不会向服务商取消）                                 |
+
+可以通过 `create_record` / `update_record` 写入的对象类型：`categories`、`tags`、`services`、`accounts`、`subscriptions`、`entitlements`、`balance_observations`、`credit_batches`、`payments`、`links`、`use_cases`、`reminder_rules`、`exchange_rates`。
+
+## 4. 行为约定
+
+| 约定     | 说明                                                                                                                                                        |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 记录 ID  | 带类型前缀（`svc_`、`acc_`、`sub_`、`ent_`、`pay_`……），按 ID 定位；名称相同不代表同一条记录                                                                |
+| 部分更新 | 未提交的字段保持原值；显式 `null` 清空；`0` 是明确的零；提交未知字段会报错                                                                                  |
+| 乐观锁   | `update_record` / `delete_record` 的 `version` 与当前版本不一致时返回 `version_conflict`，并附带当前记录；重新读取后再改                                    |
+| 幂等     | 相同令牌 + 相同 `request_id`：内容相同返回第一次的结果（`replayed: true`），内容不同返回 `idempotency_conflict`。记录保留 7 天                              |
+| 分页     | 返回 `total`、`has_more`、`next_cursor`；末页 `next_cursor` 为 `null`。翻页期间如果数据有变化，排在当前位置之前的新记录不会出现在后续页，需要从第一页重新查 |
+| 未知值   | 不知道就留空或用 `unknown`，不要填 0；余额的 `observed_at` 是实际看到数值的时间                                                                             |
+| 续费     | `set_renewal_status` 的返回带 `vendor_action_performed: false`；回复用户时只能说“已更新记录”                                                                |
+| 删除     | 服务、账号、订阅默认归档；仍被引用的对象不会被硬删除，会返回依赖列表；删除分类只会把服务改为未分类                                                          |
+| 操作历史 | 每次写入都会记下令牌名称（`MCP · <令牌名>`）、时间和变更内容，在订阅详情的修改历史里可以看到                                                                |
+
+## 5. 错误
+
+工具出错时返回 `isError: true`，`structuredContent` 为：
+
+```json
+{
+  "error": {
+    "code": "version_conflict",
+    "message": "…",
+    "retryable": false,
+    "details": { "current_version": 3 }
+  }
+}
+```
+
+| `code`                 | 含义                                      | 处理                   |
+| ---------------------- | ----------------------------------------- | ---------------------- |
+| `validation_failed`    | 输入无效，`details.issues` 列出字段和原因 | 修正字段后重试         |
+| `not_found`            | 对象不存在                                | 检查 ID                |
+| `version_conflict`     | 记录已被修改                              | 重新读取后再改         |
+| `idempotency_conflict` | `request_id` 已用于不同内容               | 换一个 `request_id`    |
+| `dependency_conflict`  | 仍被引用，`details.dependents` 列出依赖   | 改用归档，或先处理引用 |
+| `forbidden`            | 令牌只有读取权限                          | 换用读写令牌           |
+| `internal`             | 服务器内部错误（`retryable: true`）       | 稍后重试               |
+
+令牌无效或已吊销时，连接阶段直接返回 HTTP 401。

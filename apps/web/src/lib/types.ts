@@ -1,0 +1,460 @@
+// 与 apps/server 返回结构对应的前端类型。只声明界面用到的字段
+
+export type EntityType =
+  | "categories"
+  | "tags"
+  | "services"
+  | "accounts"
+  | "subscriptions"
+  | "entitlements"
+  | "balance_observations"
+  | "credit_batches"
+  | "payments"
+  | "links"
+  | "use_cases"
+  | "reminder_rules"
+  | "exchange_rates";
+
+export type Row = Record<string, unknown> & {
+  id: string;
+  version: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  next_cursor: string | null;
+  has_more: boolean;
+}
+
+export interface Dependency {
+  entity_type: string;
+  count: number;
+  ids: string[];
+}
+
+export interface WriteResult {
+  result: "created" | "updated" | "unchanged" | "archived" | "restored" | "deleted";
+  entity_type: string;
+  id: string;
+  version: number | null;
+  record: Row | null;
+  changed_fields?: string[];
+  affected?: Dependency[];
+  replayed?: boolean;
+  note?: string;
+}
+
+export interface DateInfo {
+  value: string;
+  precision: "date" | "datetime_local" | "datetime_offset" | null;
+  time_zone_assumed: string | null;
+}
+
+export type Availability = "available" | "unavailable" | "pending" | "needs_review" | "unknown";
+
+export interface Attention {
+  code: string;
+  message: string;
+}
+
+export interface MonthlyEquivalent {
+  amount: string | null;
+  currency: string | null;
+  basis:
+    | "payment_coverage"
+    | "current_price"
+    | "included_in_parent"
+    | "legacy"
+    | "one_time"
+    | "unknown";
+  explanation: string;
+}
+
+export interface Category extends Row {
+  name: string;
+  description: string | null;
+}
+
+export interface Tag extends Row {
+  name: string;
+}
+
+export interface Service extends Row {
+  name: string;
+  category_id: string | null;
+  description: string | null;
+  website_url: string | null;
+  pricing_url: string | null;
+  notes: string | null;
+  archived_at: string | null;
+  tags: string[];
+}
+
+export interface Account extends Row {
+  service_id: string;
+  alias: string;
+  identifier_hint: string | null;
+  workspace_name: string | null;
+  notes: string | null;
+  archived_at: string | null;
+}
+
+export interface Subscription extends Row {
+  service_id: string;
+  account_id: string | null;
+  display_name: string | null;
+  plan_name: string | null;
+  source_type: string;
+  source_name: string | null;
+  parent_subscription_id: string | null;
+  parent_dependency: string;
+  usage_status: string;
+  auto_renew: string;
+  auto_renew_checked_at: string | null;
+  credit_based: string;
+  claim_deadline: string | null;
+  activation_deadline: string | null;
+  activated_at: string | null;
+  start_at: string | null;
+  end_at: string | null;
+  validity_kind: string;
+  next_charge_at: string | null;
+  cancel_deadline: string | null;
+  billing_cycle: string;
+  billing_cycle_months: number | null;
+  cycle_anchor: string | null;
+  current_price_amount: string | null;
+  current_price_currency: string | null;
+  renewal_price_amount: string | null;
+  renewal_price_currency: string | null;
+  list_price_amount: string | null;
+  list_price_currency: string | null;
+  legacy_monthly_fee: string | null;
+  legacy_actual_fee: string | null;
+  legacy_currency: string | null;
+  legacy_status: string | null;
+  legacy_rollover_months: string | null;
+  legacy_url: string | null;
+  status_basis: string | null;
+  rule_source: string | null;
+  rule_checked_at: string | null;
+  notes: string | null;
+  archived_at: string | null;
+}
+
+export interface SubscriptionView extends Subscription {
+  service: {
+    id: string;
+    name: string;
+    category_id: string | null;
+    category_name: string | null;
+    tags: string[];
+    archived: boolean;
+  };
+  account: { id: string; alias: string; workspace_name: string | null } | null;
+  parent: { id: string; title: string; end_at: string | null; usage_status: string } | null;
+  title: string;
+  availability: Availability;
+  availability_basis: string;
+  attention: Attention[];
+  next_event: { event_type: string; label: string; at: string } | null;
+  monthly_equivalent: MonthlyEquivalent;
+  dates: Record<string, DateInfo | null>;
+}
+
+export interface Entitlement extends Row {
+  subscription_id: string;
+  name: string;
+  kind: string;
+  unit: string | null;
+  grant_amount: number | null;
+  refresh_method: string;
+  next_refresh_at: string | null;
+  rollover: string;
+  rollover_term_kind: string;
+  rollover_months: number | null;
+  rollover_deadline: string | null;
+  rollover_cap: number | null;
+  rollover_notes: string | null;
+  validity_condition: string | null;
+  deduction_order: string | null;
+  sync_status: string;
+  sync_error: string | null;
+  notes: string | null;
+}
+
+export interface Observation extends Row {
+  entitlement_id: string;
+  value: number | null;
+  value_kind: string;
+  observed_at: string | null;
+  source_note: string | null;
+}
+
+export interface CreditBatch extends Row {
+  entitlement_id: string;
+  label: string | null;
+  granted_at: string | null;
+  granted_amount: number | null;
+  remaining_amount: number | null;
+  expires_at: string | null;
+  observed_at: string | null;
+  source_note: string | null;
+}
+
+export interface BalanceView {
+  entitlement: Entitlement;
+  latest: (Observation & { statement: string }) | null;
+  observation_count: number;
+  history: Observation[];
+  batches: CreditBatch[];
+  known_expiring: { batch_id: string; amount: number | null; expires_at: string }[];
+  batch_coverage: "none" | "complete" | "partial" | "inconsistent" | "unknown_total";
+  stale: boolean;
+  stale_reason: string | null;
+}
+
+export interface Payment extends Row {
+  subscription_id: string;
+  kind: string;
+  amount: string;
+  currency: string | null;
+  paid_at: string | null;
+  coverage_start: string | null;
+  coverage_end: string | null;
+  confirmation: string;
+  refund_of_payment_id: string | null;
+  notes: string | null;
+}
+
+export interface Link extends Row {
+  service_id: string;
+  subscription_id: string | null;
+  kind: string;
+  label: string;
+  url: string | null;
+  instructions: string | null;
+  scope?: "service" | "subscription";
+}
+
+export interface UseCase extends Row {
+  service_id: string;
+  title: string;
+  description: string | null;
+  limitations: string | null;
+}
+
+export interface ReminderRule extends Row {
+  subscription_id: string | null;
+  event_type: string;
+  lead_days: number;
+  channel: string;
+  enabled: boolean;
+}
+
+export interface ReminderJob {
+  id: string;
+  dedupe_key: string;
+  rule_id: string | null;
+  event_type: string;
+  target_type: string;
+  target_id: string;
+  subscription_id: string | null;
+  title: string;
+  event_at: string;
+  fire_at: string;
+  channel: string;
+  status: "pending" | "sent" | "failed" | "cancelled";
+  attempts: number;
+  next_attempt_at: string | null;
+  last_error: string | null;
+  sent_at: string | null;
+  acknowledged_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ExchangeRate extends Row {
+  base_currency: string;
+  quote_currency: string;
+  rate: string;
+  as_of: string;
+  source: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  actor: string;
+  channel: "ui" | "mcp" | "system";
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  changes: unknown;
+}
+
+export interface SubscriptionDetail {
+  subscription: SubscriptionView;
+  entitlements: BalanceView[];
+  payments: Payment[];
+  children: {
+    id: string;
+    title: string;
+    parent_dependency: string;
+    availability: Availability;
+    end_at: string | null;
+    monthly_equivalent: MonthlyEquivalent;
+  }[];
+  links: Link[];
+  use_cases: UseCase[];
+  reminder_rules: ReminderRule[];
+  reminder_jobs: ReminderJob[];
+  cycle_preview: { base: string; anchor: string; dates: string[]; note: string } | null;
+  history: AuditEntry[];
+}
+
+export interface UpcomingEvent {
+  event_type: string;
+  target_type: string;
+  target_id: string;
+  subscription_id: string;
+  event_at: string;
+  title: string;
+  label: string;
+  days_left: number;
+  date: DateInfo | null;
+}
+
+export interface Upcoming {
+  window_days: number;
+  events: UpcomingEvent[];
+  review_items: {
+    subscription_id: string;
+    title: string;
+    availability: Availability;
+    attention: Attention[];
+  }[];
+  stale_balances: {
+    entitlement_id: string;
+    subscription_id: string;
+    name: string;
+    reason: string | null;
+    latest: (Observation & { statement: string }) | null;
+  }[];
+}
+
+export interface CurrencyTotal {
+  currency: string;
+  amount: string;
+}
+
+export interface Converted {
+  currency: string;
+  amount: string | null;
+  partial_amount: string | null;
+  missing_rates: string[];
+  rates_used: {
+    from: string;
+    to: string;
+    rate: string;
+    inverse: boolean;
+    as_of: string;
+    source: string;
+  }[];
+  note: string;
+}
+
+export interface PaymentBrief {
+  payment_id: string;
+  subscription_id: string;
+  title: string;
+  amount: string;
+  currency: string | null;
+  kind: string;
+}
+
+export interface SpendingSummary {
+  range: { from: string | null; to: string | null; time_zone: string };
+  actual: {
+    description: string;
+    totals: CurrencyTotal[];
+    by_month: { month: string; totals: CurrencyTotal[] }[];
+    converted: Converted | null;
+    undated_payments: PaymentBrief[];
+    pending_payments: PaymentBrief[];
+  };
+  monthly_equivalent: {
+    description: string;
+    totals: CurrencyTotal[];
+    converted: Converted | null;
+    items: (MonthlyEquivalent & { subscription_id: string; title: string })[];
+    unknown: (MonthlyEquivalent & { subscription_id: string; title: string })[];
+  };
+  forecast: {
+    description: string;
+    horizon_days: number;
+    totals: CurrencyTotal[];
+    converted: Converted | null;
+    items: {
+      subscription_id: string;
+      title: string;
+      next_charge_at: string;
+      amount: string;
+      currency: string | null;
+      basis: string;
+    }[];
+    pending: { subscription_id: string; title: string; next_charge_at?: string; reason: string }[];
+  };
+}
+
+export interface SearchResult {
+  service: {
+    id: string;
+    name: string;
+    description: string | null;
+    tags: string[];
+    category_name: string | null;
+  };
+  matched_use_cases: UseCase[];
+  subscriptions: {
+    id: string;
+    title: string;
+    account: { id: string; alias: string } | null;
+    availability: Availability;
+    availability_basis: string;
+    end_at: string | null;
+    balances: {
+      entitlement_id: string;
+      name: string;
+      unit: string | null;
+      latest: (Observation & { statement: string }) | null;
+      stale: boolean;
+    }[];
+  }[];
+  feature_links: Link[];
+}
+
+export interface Settings {
+  time_zone: string;
+  display_currency: string | null;
+  balance_stale_days: number;
+  ntfy_configured: boolean;
+}
+
+export interface TokenInfo {
+  id: string;
+  name: string;
+  scope: "read" | "write";
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+}
+
+export interface Meta {
+  entity_types: { type: EntityType; label: string; prefix: string; archivable: boolean }[];
+  enums: Record<string, string[]>;
+  conventions: Record<string, string>;
+}

@@ -1,0 +1,104 @@
+# API 与接口说明
+
+> 本文件维护 REST 接口和通用数据合同。MCP 工具见 [MCP 接入说明](./mcp.md)。两者调用同一组领域服务（`@tessera/core`），规则一致。
+
+## 鉴权
+
+| 入口                         | 方式                                                                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `/api/*`（界面）             | 访问密码登录后获得会话 Cookie `tessera_session`（HttpOnly、SameSite=Lax，30 天）。带 `Origin` 头的写请求必须与站点同源 |
+| `/mcp`                       | `Authorization: Bearer tsr_…`，令牌分只读和读写                                                                        |
+| `/api/health`、`/api/auth/*` | 无需登录                                                                                                               |
+
+## REST 接口
+
+### 登录
+
+| 方法与路径              | 说明                                                       |
+| ----------------------- | ---------------------------------------------------------- |
+| `POST /api/auth/login`  | 体 `{ "password": "…" }`；同一来源 10 分钟内最多尝试 10 次 |
+| `POST /api/auth/logout` | 删除当前会话                                               |
+| `GET /api/auth/session` | `{ "authenticated": true / false }`                        |
+| `GET /api/health`       | `{ "status": "ok", "service": "tessera" }`                 |
+
+### 通用记录
+
+`:type` 取值：`categories`、`tags`、`services`、`accounts`、`subscriptions`、`entitlements`、`balance_observations`、`credit_batches`、`payments`、`links`、`use_cases`、`reminder_rules`、`exchange_rates`。
+
+| 方法与路径                                             | 说明                                                                                    |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `GET /api/records/:type`                               | 列表。查询参数：各类型的等值筛选字段、`include_archived`、`cursor`、`limit`（≤100）     |
+| `GET /api/records/:type/:id`                           | 单条记录（含 `version`）                                                                |
+| `POST /api/records/:type`                              | 新增；可带 `Idempotency-Key` 头。新建返回 201，同一请求重试返回 200 和 `replayed: true` |
+| `PATCH /api/records/:type/:id`                         | 体 `{ "version": 3, "data": { …要修改的字段 } }`                                        |
+| `DELETE /api/records/:type/:id?version=3&mode=archive` | `mode`：`archive`（服务 / 账号 / 订阅的默认值）、`restore`、`delete`                    |
+| `GET /api/meta`                                        | 对象类型、全部枚举、写入约定                                                            |
+| `GET /api/meta/:type`                                  | 该类型新建 / 更新字段的 JSON Schema                                                     |
+
+### 订阅视图与业务查询
+
+| 方法与路径                            | 说明                                                                                                                                                                                                                                                           |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/subscriptions`              | 订阅列表视图。参数：`q`、`service_id`、`account_id`、`category_id`、`tag`、`source_type`、`usage_status`、`auto_renew`、`credit_based`、`availability`、`needs_attention`、`include_archived`、`sort`（`title` / `next_event` / `updated`）、`cursor`、`limit` |
+| `GET /api/subscriptions/:id`          | 详情：订阅视图、权益与余额、付款、子服务、入口、用途、提醒规则与任务、周期预览、修改历史                                                                                                                                                                       |
+| `POST /api/subscriptions/:id/renewal` | 体 `{ "auto_renew": "off", "version": 2, "checked_at"?: "2027-01-01", "note"?: "…" }`；只更新本系统记录，返回 `vendor_action_performed: false`                                                                                                                 |
+| `GET /api/search/services`            | 按用途找服务：`q`、`tag`、`category_id`、`available_only`（默认 true）、`cursor`、`limit`                                                                                                                                                                      |
+| `GET /api/links`                      | `service_id` 或 `subscription_id`；订阅级入口覆盖服务级同类入口                                                                                                                                                                                                |
+| `GET /api/upcoming?days=30`           | 未来事件、待核对订阅、需要核对的余额                                                                                                                                                                                                                           |
+| `GET /api/spending`                   | `from`、`to`、`forecast_days`、`display_currency`（`none` 表示不换算）                                                                                                                                                                                         |
+| `GET /api/balances`                   | `subscription_id` 或 `entitlement_id`                                                                                                                                                                                                                          |
+| `POST /api/balances`                  | 追加余额观测 `{ entitlement_id, value, value_kind?, observed_at, source_note? }`；可带 `Idempotency-Key`                                                                                                                                                       |
+
+### 提醒、设置、令牌、历史、导出
+
+| 方法与路径                                                           | 说明                                                                                                                                                                                                     |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/reminder-jobs`                                             | 分页返回。`status`（逗号分隔：`pending,sent,failed,cancelled`）、`channel`（`in_app` / `ntfy`）、`subscription_id`、`unacknowledged_only`、`order`（按计划时间，`asc` 默认 / `desc`）、`cursor`、`limit` |
+| `POST /api/reminder-jobs/:id/retry`                                  | 重试失败的任务                                                                                                                                                                                           |
+| `POST /api/reminder-jobs/:id/acknowledge`                            | 标记站内提醒已处理                                                                                                                                                                                       |
+| `GET /api/settings`、`PATCH /api/settings`                           | `time_zone`、`display_currency`、`balance_stale_days`；返回中附带 `ntfy_configured`                                                                                                                      |
+| `GET /api/tokens`、`POST /api/tokens`、`POST /api/tokens/:id/revoke` | MCP 令牌。创建体 `{ name, scope: "read" / "write" }`，明文 `token` 只在创建响应里返回一次                                                                                                                |
+| `GET /api/audit`                                                     | `entity_type`、`entity_id`、`limit`                                                                                                                                                                      |
+| `GET /api/export`                                                    | 导出全部业务数据（JSON），不含令牌、会话和幂等记录                                                                                                                                                       |
+| `POST /api/backup`                                                   | 在数据目录 `backups/` 下生成在线备份（`VACUUM INTO`）                                                                                                                                                    |
+
+## 通用合同
+
+| 规则     | 内容                                                                                                                                                        |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 字段命名 | API 字段与数据库列同名（snake_case）                                                                                                                        |
+| 记录 ID  | `<前缀>_<ULID>`，时间有序；前缀见 `GET /api/meta`                                                                                                           |
+| 部分更新 | 未提交的字段保持原值；显式 `null` 只对可空字段生效；`0` 是明确的零；未知字段返回校验错误                                                                    |
+| 乐观锁   | 更新、删除必须带 `version`；不一致返回 409 `version_conflict`，`details.current` 为当前记录                                                                 |
+| 幂等     | 相同身份 + 相同请求标识：内容相同返回原结果，内容不同返回 409 `idempotency_conflict`；保留 7 天                                                             |
+| 写入结果 | `{ result: created / updated / unchanged / archived / restored / deleted, entity_type, id, version, record, changed_fields?, affected?, replayed?, note? }` |
+| 分页     | `{ items, total, has_more, next_cursor }`；数据不变时不漏项、不重复                                                                                         |
+| 日期     | `YYYY-MM-DD`（只有日期）、`YYYY-MM-DDTHH:mm[:ss]`（时区未知）、带 `Z` / `±HH:mm`（明确时区）。视图里的 `dates.*` 附带 `precision` 和 `time_zone_assumed`    |
+| 金额     | 十进制字符串（最多 6 位小数）+ ISO 4217 币种；币种可为空，表示未知，不会默认成 USD 或 CNY                                                                   |
+
+### 错误
+
+```json
+{
+  "error": {
+    "code": "validation_failed",
+    "message": "输入无效：end_at: …",
+    "retryable": false,
+    "details": { "issues": [{ "field": "end_at", "message": "…" }] }
+  }
+}
+```
+
+| `code`                                                            | HTTP |
+| ----------------------------------------------------------------- | ---- |
+| `validation_failed`                                               | 400  |
+| `unauthorized`                                                    | 401  |
+| `forbidden`                                                       | 403  |
+| `not_found`                                                       | 404  |
+| `version_conflict`、`idempotency_conflict`、`dependency_conflict` | 409  |
+| `internal`                                                        | 500  |
+
+## 变更规则
+
+- API 或 schema 变更要写清兼容性影响。数据库变更通过 `drizzle-kit generate` 生成迁移，服务启动时自动执行。
+- 计划阶段的草案写在 `plans/`，确定后的合同同步到本文件。

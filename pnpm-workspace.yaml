@@ -1,0 +1,60 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalogMode: prefer
+
+# esbuild 由 drizzle-kit（开发依赖）带入，平台二进制来自可选依赖，不需要运行安装脚本
+allowBuilds:
+  esbuild: false
+
+catalog:
+  "@animate-ui/react": ^2.0.0
+  "@base-ui/react": ^1.9.0
+  "@fontsource-variable/geist": ^5.3.0
+  "@modelcontextprotocol/client": ^2.3.1
+  "@modelcontextprotocol/express": ^2.0.2
+  "@modelcontextprotocol/node": ^2.1.1
+  "@modelcontextprotocol/server": ^2.3.1
+  "@tailwindcss/vite": ^4.3.3
+  "@tanstack/react-query": ^5.104.5
+  "@tanstack/react-router": ^1.170.46
+  "@types/better-sqlite3": ^9.6.0
+  "@types/express": ^5.0.6
+  "@types/node": ^24
+  better-sqlite3: ^13.0.3
+  class-variance-authority: ^0.7.1
+  cn: ^0.5.0
+  drizzle-kit: ^0.31.11
+  drizzle-orm: ^0.45.4
+  express: ^5.3.0
+  lucide-react: ^1.61.0
+  motion: ^14.6.0
+  shadcn: ^4.22.1
+  sonner: ^2.0.8
+  tailwindcss: ^4.3.3
+  tw-animate-css: ^1.4.0
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@1.4.0
+  vite-plus: 1.4.0
+  zod: ^4.6.7
+overrides:
+  vite@*: "catalog:"
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: "*"
+minimumReleaseAgeExclude:
+  - "@voidzero-dev/vite-plus-core@1.4.0"
+  - "@voidzero-dev/vite-plus-darwin-arm64@1.4.0"
+  - "@voidzero-dev/vite-plus-darwin-x64@1.4.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-gnu@1.4.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-musl@1.4.0"
+  - "@voidzero-dev/vite-plus-linux-x64-gnu@1.4.0"
+  - "@voidzero-dev/vite-plus-linux-x64-musl@1.4.0"
+  - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.4.0"
+  - "@voidzero-dev/vite-plus-win32-x64-msvc@1.4.0"
+  - vite-plus@1.4.0
+  - "@tanstack/react-router@1.170.46"
+  - "@tanstack/router-core@1.171.39"
