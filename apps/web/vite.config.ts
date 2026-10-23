@@ -38,8 +38,8 @@ export default defineConfig({
   server: {
     // 开发时把 API 和 MCP 请求转给 apps/server
     proxy: {
-      "/api": "http://localhost:3000",
-      "/mcp": "http://localhost:3000",
+      "/api": "http://127.0.0.1:3000",
+      "/mcp": "http://127.0.0.1:3000",
     },
   },
 });
