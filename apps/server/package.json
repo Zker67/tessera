@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch src/index.ts",
     "start": "node --env-file-if-exists=.env src/index.ts",
+    "seed:demo": "node scripts/seed-demo.ts",
     "test": "vp test",
     "check": "vp check"
   },
