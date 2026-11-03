@@ -16,6 +16,7 @@ import {
   getSubscriptionDetail,
   getUpcomingEvents,
   listAccessTokens,
+  listAppDevices,
   listAuditLog,
   listRecords,
   listReminderJobPage,
@@ -23,6 +24,7 @@ import {
   recordBalance,
   retryReminderJob,
   revokeAccessToken,
+  revokeAppDevice,
   searchServices,
   setRenewalStatus,
   updateRecord,
@@ -244,6 +246,14 @@ export function apiRouter(ctxOf: CtxOf, config: ServerConfig): Router {
   r.post(
     "/tokens/:id/revoke",
     handle((req, res) => res.json(revokeAccessToken(ctxOf(req), param(req, "id")))),
+  );
+  r.get(
+    "/app-devices",
+    handle((req, res) => res.json(listAppDevices(ctxOf(req)))),
+  );
+  r.post(
+    "/app-devices/:id/revoke",
+    handle((req, res) => res.json(revokeAppDevice(ctxOf(req), param(req, "id")))),
   );
   r.get(
     "/audit",

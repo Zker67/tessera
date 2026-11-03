@@ -150,6 +150,7 @@ export const LABELS: Record<string, Record<string, string>> = {
     reminder_rules: "提醒规则",
     exchange_rates: "汇率",
     access_tokens: "访问令牌",
+    app_devices: "App 设备",
   },
 };
 

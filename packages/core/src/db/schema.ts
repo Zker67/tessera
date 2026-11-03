@@ -296,6 +296,17 @@ export const accessTokens = sqliteTable("access_tokens", {
   revoked_at: text("revoked_at"),
 });
 
+// 原生 App 的设备令牌（tsa_ 前缀）。与 MCP 令牌分表，两种令牌互不越权
+export const appDevices = sqliteTable("app_devices", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  platform: text("platform").notNull(),
+  token_hash: text("token_hash").notNull().unique(),
+  created_at: text("created_at").notNull(),
+  last_used_at: text("last_used_at"),
+  revoked_at: text("revoked_at"),
+});
+
 export const sessions = sqliteTable("sessions", {
   id: text("id").primaryKey(),
   token_hash: text("token_hash").notNull().unique(),

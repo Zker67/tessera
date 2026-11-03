@@ -4,22 +4,24 @@
 
 ## 鉴权
 
-| 入口                         | 方式                                                                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `/api/*`（界面）             | 访问密码登录后获得会话 Cookie `tessera_session`（HttpOnly、SameSite=Lax，30 天）。带 `Origin` 头的写请求必须与站点同源 |
-| `/mcp`                       | `Authorization: Bearer tsr_…`，令牌分只读和读写                                                                        |
-| `/api/health`、`/api/auth/*` | 无需登录                                                                                                               |
+| 入口                         | 方式                                                                                                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/*`（界面）             | 访问密码登录后获得会话 Cookie `tessera_session`（HttpOnly、SameSite=Lax，30 天）。带 `Origin` 头的写请求必须与站点同源                                                            |
+| `/api/*`（原生 App）         | `Authorization: Bearer tsa_…`（设备令牌，由 `POST /api/auth/app-token` 换取，不过期、可吊销）。请求带 `Authorization` 头时只按设备令牌校验，不回退到 Cookie，也不做 `Origin` 检查 |
+| `/mcp`                       | `Authorization: Bearer tsr_…`，令牌分只读和读写。MCP 令牌不能访问 `/api/*`，设备令牌也不能访问 `/mcp`                                                                             |
+| `/api/health`、`/api/auth/*` | 无需登录                                                                                                                                                                          |
 
 ## REST 接口
 
 ### 登录
 
-| 方法与路径              | 说明                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| `POST /api/auth/login`  | 体 `{ "password": "…" }`；同一来源 10 分钟内最多尝试 10 次 |
-| `POST /api/auth/logout` | 删除当前会话                                               |
-| `GET /api/auth/session` | `{ "authenticated": true / false }`                        |
-| `GET /api/health`       | `{ "status": "ok", "service": "tessera" }`                 |
+| 方法与路径                 | 说明                                                                                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/auth/login`     | 体 `{ "password": "…" }`；同一来源 10 分钟内最多尝试 10 次                                                                                                                                               |
+| `POST /api/auth/app-token` | 原生 App 换取设备令牌。体 `{ "password": "…", "device_name": "…"（1–80 字）, "platform": "android" / "windows" / "other" }`；与登录共用限速。返回 201 `{ token: "tsa_…", device }`，明文令牌只返回这一次 |
+| `POST /api/auth/logout`    | 带 Cookie：删除当前会话；带设备令牌：吊销该设备                                                                                                                                                          |
+| `GET /api/auth/session`    | `{ "authenticated": true / false, "via": "cookie" / "app" / null, "device_id"?: "dev_…" }`；`device_id` 只在设备令牌时返回                                                                               |
+| `GET /api/health`          | `{ "status": "ok", "service": "tessera" }`                                                                                                                                                               |
 
 ### 通用记录
 
@@ -58,8 +60,9 @@
 | `POST /api/reminder-jobs/:id/acknowledge`                            | 标记站内提醒已处理                                                                                                                                                                                       |
 | `GET /api/settings`、`PATCH /api/settings`                           | `time_zone`、`display_currency`、`balance_stale_days`；返回中附带 `ntfy_configured`                                                                                                                      |
 | `GET /api/tokens`、`POST /api/tokens`、`POST /api/tokens/:id/revoke` | MCP 令牌。创建体 `{ name, scope: "read" / "write" }`，明文 `token` 只在创建响应里返回一次                                                                                                                |
+| `GET /api/app-devices`、`POST /api/app-devices/:id/revoke`           | App 设备列表与吊销。设备对象 `{ id, name, platform, created_at, last_used_at, revoked_at }`，不含令牌；重复吊销保持原吊销时间                                                                            |
 | `GET /api/audit`                                                     | `entity_type`、`entity_id`、`limit`                                                                                                                                                                      |
-| `GET /api/export`                                                    | 导出全部业务数据（JSON），不含令牌、会话和幂等记录                                                                                                                                                       |
+| `GET /api/export`                                                    | 导出全部业务数据（JSON），不含令牌、App 设备、会话和幂等记录                                                                                                                                             |
 | `POST /api/backup`                                                   | 在数据目录 `backups/` 下生成在线备份（`VACUUM INTO`）                                                                                                                                                    |
 
 ## 通用合同
@@ -102,3 +105,9 @@
 
 - API 或 schema 变更要写清兼容性影响。数据库变更通过 `drizzle-kit generate` 生成迁移，服务启动时自动执行。
 - 计划阶段的草案写在 `plans/`，确定后的合同同步到本文件。
+
+### 变更记录
+
+| 日期       | 变更                                                                                                                                                                                                                                      | 兼容性                                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-02 | 新增原生 App 设备令牌：`POST /api/auth/app-token`、`GET /api/app-devices`、`POST /api/app-devices/:id/revoke`；`/api/*` 接受 `Bearer tsa_…`；`/api/auth/session` 增加 `via`、`device_id`；新增表 `app_devices`（迁移 `0001_app_devices`） | 向后兼容：Cookie 登录、`Origin` 检查和 MCP 行为不变；`session` 只增加字段。通过设备令牌的写入，操作历史入口记为 `ui` |

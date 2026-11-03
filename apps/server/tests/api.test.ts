@@ -41,7 +41,7 @@ describe("REST API 与界面鉴权", () => {
     expect(setCookie).toContain("SameSite=Lax");
     const cookie = setCookie.split(";")[0]!;
     const session = await fetch(`${s.baseUrl}/api/auth/session`, { headers: { Cookie: cookie } });
-    expect(await session.json()).toEqual({ authenticated: true });
+    expect(await session.json()).toEqual({ authenticated: true, via: "cookie" });
     await fetch(`${s.baseUrl}/api/auth/logout`, { method: "POST", headers: { Cookie: cookie } });
     const after = await fetch(`${s.baseUrl}/api/subscriptions`, { headers: { Cookie: cookie } });
     expect(after.status).toBe(401);

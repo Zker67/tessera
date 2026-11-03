@@ -22,9 +22,10 @@ Tessera 是一个服务进程，有两个入口：Web 界面和 MCP。两个入�
 ## 运行时结构
 
 ```text
- 浏览器（电脑 / 手机）          外部 Agent（Claude Code、Codex）
-        │  会话 Cookie                    │  Bearer 令牌
-        ▼                                 ▼
+ 浏览器（电脑 / 手机）  原生 App（Android / Windows）  外部 Agent（Claude Code、Codex）
+   │  会话 Cookie            │  Bearer tsa_ 设备令牌        │  Bearer tsr_ MCP 令牌
+   └──────────┬──────────────┘                              │
+              ▼ /api/*                                      ▼ /mcp
 ┌──────────────────────── apps/server（Express，单进程）────────────────────────┐
 │  静态前端（apps/web 构建产物）   /api/*  REST 路由        /mcp  MCP 工具        │
 │                                      │                       │               │
@@ -72,6 +73,7 @@ Tessera 是一个服务进程，有两个入口：Web 界面和 MCP。两个入�
 | `reminder_rules`、`reminder_jobs`    | 提醒规则（全局或订阅级）、提醒任务                                                                                 | 任务指向订阅或额度批次                               |
 | `audit_log` 操作历史                 | 时间、操作者、入口（ui / mcp / system）、对象、变更前后                                                            | 所有业务写入                                         |
 | `access_tokens`、`sessions`          | MCP 令牌、界面会话（都只存哈希）                                                                                   | 系统表                                               |
+| `app_devices`                        | 原生 App 设备：设备名、平台、令牌哈希、创建 / 最近使用 / 吊销时间；令牌不过期，靠吊销失效                          | 系统表；不进入导出；与 MCP 令牌分表，互不越权        |
 | `idempotency_keys`                   | 身份 + `request_id` → 内容摘要 + 原结果                                                                            | 系统表；保留 7 天                                    |
 | `settings`                           | 时区、展示币种、余额过期天数                                                                                       | 系统表                                               |
 

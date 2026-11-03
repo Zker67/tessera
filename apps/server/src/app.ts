@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import express, { type Express, type Request } from "express";
 import {
+  createAppDevice,
   createCtx,
   createSession,
   deleteSession,
@@ -9,9 +10,12 @@ import {
   getHealth,
   OWNER,
   passwordMatches,
+  revokeAppDevice,
   SESSION_DAYS,
   SYSTEM,
+  verifyAppToken,
   verifySession,
+  type AppDevice,
   type DatabaseHandle,
 } from "@tessera/core";
 import type { ServerConfig } from "./config.ts";
@@ -24,6 +28,14 @@ const COOKIE = "tessera_session";
 export interface AppDeps {
   handle: DatabaseHandle;
   config: ServerConfig;
+}
+
+// 读取 Authorization 头里的 Bearer 令牌。头存在但格式不对时返回空字符串，按无效令牌处理
+function bearerToken(req: Request): string | undefined {
+  const header = req.headers.authorization;
+  if (header === undefined) return undefined;
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  return match?.[1] ?? "";
 }
 
 // 登录失败限速：同一来源每 10 分钟最多 10 次
@@ -57,6 +69,16 @@ export function createApp({ handle: db, config }: AppDeps): Express {
   // ---------- 界面登录 ----------
   const limit = loginLimiter();
   const systemCtx = () => createCtx(db, SYSTEM);
+  const ownerCtx = () => createCtx(db, OWNER);
+  // 带 Bearer 时只按 App 令牌校验；无效返回 undefined
+  const appDevice = (token: string): AppDevice | undefined => {
+    try {
+      return verifyAppToken(systemCtx(), token);
+    } catch (err) {
+      if (err instanceof DomainError && err.code === "unauthorized") return undefined;
+      throw err;
+    }
+  };
   const cookie = (value: string, maxAge: number) =>
     [
       `${COOKIE}=${encodeURIComponent(value)}`,
@@ -82,9 +104,31 @@ export function createApp({ handle: db, config }: AppDeps): Express {
       res.json({ authenticated: true, expires_at: session.expires_at });
     }),
   );
+  // 原生 App：用访问密码换取设备令牌，与界面登录共用限速
+  app.post(
+    "/api/auth/app-token",
+    handle((req, res) => {
+      limit(req);
+      const raw: Record<string, unknown> =
+        req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+      const { password, ...input } = raw;
+      if (!passwordMatches(typeof password === "string" ? password : "", config.password)) {
+        throw new DomainError("unauthorized", "访问密码不正确");
+      }
+      res.status(201).json(createAppDevice(ownerCtx(), input));
+    }),
+  );
   app.post(
     "/api/auth/logout",
     handle((req, res) => {
+      const token = bearerToken(req);
+      if (token !== undefined) {
+        // App 登出即吊销本设备；令牌已无效时直接返回
+        const device = appDevice(token);
+        if (device) revokeAppDevice(ownerCtx(), device.id);
+        res.json({ authenticated: false });
+        return;
+      }
       deleteSession(systemCtx(), readCookie(req, COOKIE));
       res.setHeader("Set-Cookie", cookie("", 0));
       res.json({ authenticated: false });
@@ -93,15 +137,33 @@ export function createApp({ handle: db, config }: AppDeps): Express {
   app.get(
     "/api/auth/session",
     handle((req, res) => {
-      res.json({ authenticated: verifySession(systemCtx(), readCookie(req, COOKIE)) });
+      const token = bearerToken(req);
+      if (token !== undefined) {
+        const device = appDevice(token);
+        res.json(
+          device
+            ? { authenticated: true, via: "app", device_id: device.id }
+            : { authenticated: false, via: null },
+        );
+        return;
+      }
+      const ok = verifySession(systemCtx(), readCookie(req, COOKIE));
+      res.json({ authenticated: ok, via: ok ? "cookie" : null });
     }),
   );
 
   // ---------- MCP（Bearer 令牌） ----------
   app.all("/mcp", ...mcpHandlers(db));
 
-  // ---------- 界面 API（会话 Cookie） ----------
+  // ---------- 界面 API（会话 Cookie 或 App 令牌） ----------
   app.use("/api", (req, _res, next) => {
+    // 带 Authorization 头时只按 App 令牌校验，不回退到 Cookie；不涉及 Cookie，所以不做来源检查
+    const token = bearerToken(req);
+    if (token !== undefined) {
+      return appDevice(token)
+        ? next()
+        : next(new DomainError("unauthorized", "访问令牌无效或已吊销"));
+    }
     if (!verifySession(systemCtx(), readCookie(req, COOKIE))) {
       return next(new DomainError("unauthorized", "请先登录"));
     }
@@ -118,10 +180,7 @@ export function createApp({ handle: db, config }: AppDeps): Express {
     }
     next();
   });
-  app.use(
-    "/api",
-    apiRouter(() => createCtx(db, OWNER), config),
-  );
+  app.use("/api", apiRouter(ownerCtx, config));
   app.use("/api", (_req, res) => {
     res
       .status(404)

@@ -106,6 +106,8 @@ export const REMINDER_JOB_STATUS = ["pending", "sent", "failed", "cancelled"] as
 
 export const TOKEN_SCOPE = ["read", "write"] as const;
 
+export const APP_PLATFORM = ["android", "windows", "other"] as const;
+
 export type UsageStatus = (typeof USAGE_STATUS)[number];
 export type AutoRenew = (typeof AUTO_RENEW)[number];
 export type ValidityKind = (typeof VALIDITY_KIND)[number];
@@ -127,3 +129,4 @@ export type ReminderEvent = (typeof REMINDER_EVENT)[number];
 export type ReminderChannel = (typeof REMINDER_CHANNEL)[number];
 export type ReminderJobStatus = (typeof REMINDER_JOB_STATUS)[number];
 export type TokenScope = (typeof TOKEN_SCOPE)[number];
+export type AppPlatform = (typeof APP_PLATFORM)[number];
