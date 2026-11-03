@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tessera 设计方向</title>
+    <style>
+      :root {
+        --bg: #f5f6f8;
+        --panel: #ffffff;
+        --text: #1d2129;
+        --muted: #6b7280;
+        --line: #e3e6eb;
+        --focus: #2f5bd3;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121418;
+          --panel: #1b1e24;
+          --text: #e6e8ec;
+          --muted: #9aa1ac;
+          --line: #2a2e36;
+          --focus: #7c9cff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "HarmonyOS Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+        display: grid;
+        place-items: center;
+        padding: 40px 24px;
+      }
+      main {
+        width: min(1080px, 100%);
+      }
+      h1 {
+        font-size: 22px;
+        font-weight: 600;
+        margin: 0 0 20px;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      a {
+        display: block;
+        height: 100%;
+        padding: 20px 22px 22px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        color: inherit;
+        text-decoration: none;
+        transition:
+          border-color 0.2s,
+          transform 0.2s;
+      }
+      a:hover {
+        border-color: var(--swatch);
+        transform: translateY(-2px);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 3px;
+      }
+      .swatches {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 16px;
+      }
+      .swatches span {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+      }
+      .name {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0 0 6px;
+      }
+      .desc {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        a {
+          transition: none;
+        }
+        a:hover {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tessera 设计方向</h1>
+      <ul>
+        <li>
+          <a href="./a-ticket/index.html" style="--swatch: #18243d">
+            <div class="swatches">
+              <span style="background: #e9edf2"></span><span style="background: #18243d"></span
+              ><span style="background: #1e9e6a"></span><span style="background: #d2353f"></span
+              ><span style="background: #f2c84b"></span>
+            </div>
+            <p class="name">A 票根</p>
+            <p class="desc" id="desc-a">每个订阅是一张票，票根上的大号数字是剩余天数。</p>
+          </a>
+        </li>
+        <li>
+          <a href="./b-mosaic/index.html" style="--swatch: #1f3a8a">
+            <div class="swatches">
+              <span style="background: #f4f5f7"></span><span style="background: #1f3a8a"></span
+              ><span style="background: #0e7c6b"></span><span style="background: #c99a2e"></span
+              ><span style="background: #7a3e6e"></span>
+            </div>
+            <p class="name">B 镶嵌</p>
+            <p class="desc" id="desc-b">用分类色块拼出订阅版图，面积就是月均花费。</p>
+          </a>
+        </li>
+        <li>
+          <a href="./c-gauge/index.html" style="--swatch: #0c5a6b">
+            <div class="swatches">
+              <span style="background: #f6f7f9"></span><span style="background: #0c5a6b"></span
+              ><span style="background: #2db37e"></span><span style="background: #e09a00"></span
+              ><span style="background: #e5484d"></span>
+            </div>
+            <p class="name">C 仪表</p>
+            <p class="desc" id="desc-c">30 天刻度尺加弧形额度表，像冷静精确的仪表盘。</p>
+          </a>
+        </li>
+        <li>
+          <a href="./d-ticket-mosaic/index.html" style="--swatch: #2b4170">
+            <div class="swatches">
+              <span style="background: #e9edf2"></span><span style="background: #18243d"></span
+              ><span style="background: #2b4170"></span><span style="background: #9a6a3a"></span
+              ><span style="background: #f2c84b"></span>
+            </div>
+            <p class="name">D 票根 + 镶嵌（已选定）</p>
+            <p class="desc">票根看剩余天数，色块拼图看月均花费。</p>
+          </a>
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

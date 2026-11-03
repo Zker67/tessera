@@ -1,0 +1,5956 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tessera 原型 C 仪表</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --font:
+          "IBM Plex Sans", "HarmonyOS Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+        --font-cond:
+          "IBM Plex Sans Condensed", "IBM Plex Sans", "HarmonyOS Sans SC", "Microsoft YaHei UI",
+          sans-serif;
+        --stage: #e7eaee;
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --panel-2: #eef1f4;
+        --ink: #1d232b;
+        --ink-2: #56616d;
+        --ink-3: #8a949f;
+        --line: #e3e7ec;
+        --tick: #d5dae1;
+        --primary: #0c5a6b;
+        --primary-ink: #ffffff;
+        --primary-soft: rgba(12, 90, 107, 0.1);
+        --primary-text: #0c5a6b;
+        --amber: #e09a00;
+        --amber-soft: rgba(224, 154, 0, 0.14);
+        --amber-ink: #8f6200;
+        --red: #e5484d;
+        --red-soft: rgba(229, 72, 77, 0.12);
+        --red-ink: #c2373c;
+        --mint: #2db37e;
+        --mint-soft: rgba(45, 179, 126, 0.14);
+        --mint-ink: #1d8a5e;
+        --scrim: rgba(16, 22, 28, 0.42);
+        --shadow-pop: 0 14px 40px rgba(16, 24, 32, 0.16), 0 2px 6px rgba(16, 24, 32, 0.08);
+        --shadow-frame: 0 30px 80px rgba(20, 30, 40, 0.22);
+        --device: #1a1f24;
+      }
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --stage: #07090b;
+        --bg: #0e1215;
+        --panel: #161b20;
+        --panel-2: #1d242b;
+        --ink: #e3e7ec;
+        --ink-2: #a0abb6;
+        --ink-3: #6e7a86;
+        --line: #242c34;
+        --tick: #34414c;
+        --primary: #3fa3b8;
+        --primary-ink: #04161b;
+        --primary-soft: rgba(63, 163, 184, 0.15);
+        --primary-text: #5cc0d4;
+        --amber: #f0aa1e;
+        --amber-soft: rgba(240, 170, 30, 0.15);
+        --amber-ink: #f4bc4c;
+        --red: #f2555a;
+        --red-soft: rgba(242, 85, 90, 0.15);
+        --red-ink: #ff8a8d;
+        --mint: #3cc48f;
+        --mint-soft: rgba(60, 196, 143, 0.15);
+        --mint-ink: #5bd8a6;
+        --scrim: rgba(0, 0, 0, 0.55);
+        --shadow-pop: 0 16px 44px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+        --shadow-frame: 0 30px 90px rgba(0, 0, 0, 0.6);
+        --device: #030507;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        background: var(--stage);
+        color: var(--ink);
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        overflow: hidden;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        text-align: inherit;
+      }
+      button:disabled {
+        cursor: not-allowed;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+        border-radius: 6px;
+      }
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--tick) transparent;
+      }
+      *::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      *::-webkit-scrollbar-thumb {
+        background: var(--tick);
+        border-radius: 3px;
+      }
+      *::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .ic {
+        width: 16px;
+        height: 16px;
+        flex: none;
+      }
+      .ml {
+        margin-left: auto;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+        font-family: var(--font);
+      }
+      .cond {
+        font-family: var(--font-cond);
+      }
+      .muted {
+        color: var(--ink-3);
+      }
+      .unk {
+        color: var(--ink-3);
+      }
+      .tone-red {
+        --tone: var(--red);
+        --tone-soft: var(--red-soft);
+        --tone-ink: var(--red-ink);
+      }
+      .tone-amber {
+        --tone: var(--amber);
+        --tone-soft: var(--amber-soft);
+        --tone-ink: var(--amber-ink);
+      }
+      .tone-teal {
+        --tone: var(--primary);
+        --tone-soft: var(--primary-soft);
+        --tone-ink: var(--primary-text);
+      }
+      .tone-mint {
+        --tone: var(--mint);
+        --tone-soft: var(--mint-soft);
+        --tone-ink: var(--mint-ink);
+      }
+      [data-tip] {
+        position: relative;
+      }
+      [data-tip]:hover::after {
+        content: attr(data-tip);
+        position: absolute;
+        bottom: calc(100% + 6px);
+        right: 0;
+        background: var(--ink);
+        color: var(--bg);
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.4;
+        padding: 4px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+        z-index: 60;
+        pointer-events: none;
+      }
+
+      /* 工具条 */
+      .tb {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 20px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      .tb-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ink-2);
+        height: 32px;
+        padding: 0 8px;
+        border-radius: 8px;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .tb-back:hover {
+        background: var(--panel-2);
+        color: var(--ink);
+      }
+      .tb-name {
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .tb-sp {
+        flex: 1;
+      }
+      .seg {
+        display: inline-flex;
+        background: var(--panel-2);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .seg button {
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: var(--ink-2);
+        transition:
+          background 0.15s,
+          color 0.15s;
+        white-space: nowrap;
+      }
+      .seg button:hover {
+        color: var(--ink);
+      }
+      .seg button.on {
+        background: var(--panel);
+        color: var(--ink);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+      .seg.full {
+        display: flex;
+      }
+      .seg.full button {
+        flex: 1;
+      }
+
+      .stage {
+        height: calc(100% - 52px);
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      .fit {
+        position: relative;
+      }
+      .fit[hidden] {
+        display: none;
+      }
+      .fit-in {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+
+      /* 手机 */
+      .device {
+        width: 432px;
+        height: 912px;
+        border-radius: 46px;
+        background: var(--device);
+        padding: 10px;
+        box-shadow: var(--shadow-frame);
+      }
+      .screen {
+        position: relative;
+        width: 412px;
+        height: 892px;
+        border-radius: 36px;
+        overflow: hidden;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+      }
+      .sbar {
+        height: 36px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px 0 28px;
+        font-size: 13px;
+        font-weight: 600;
+        position: relative;
+        z-index: 25;
+        background: var(--bg);
+      }
+      .sbar::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 10px;
+        width: 12px;
+        height: 12px;
+        margin-left: -6px;
+        border-radius: 50%;
+        background: var(--device);
+      }
+      .sbar-r {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .sbar-r svg {
+        width: 16px;
+        height: 16px;
+      }
+      .pview {
+        flex: 1;
+        overflow-y: auto;
+        padding: 6px 16px 100px;
+      }
+      .pnav {
+        height: 64px;
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: var(--panel);
+        border-top: 1px solid var(--line);
+      }
+      .pnav button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-size: 12px;
+        color: var(--ink-3);
+        position: relative;
+        transition: color 0.15s;
+      }
+      .pnav button .ic {
+        width: 22px;
+        height: 22px;
+      }
+      .pnav button.on {
+        color: var(--primary-text);
+      }
+      .pnav button.on::before {
+        content: "";
+        position: absolute;
+        top: -1px;
+        left: 50%;
+        width: 22px;
+        margin-left: -11px;
+        height: 2px;
+        border-radius: 0 0 2px 2px;
+        background: var(--primary);
+      }
+      .pnav button:active {
+        transform: scale(0.96);
+      }
+      .gesture {
+        height: 22px;
+        flex: none;
+        background: var(--panel);
+        display: grid;
+        place-items: center;
+      }
+      .gesture::before {
+        content: "";
+        width: 108px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--ink-3);
+        opacity: 0.6;
+      }
+      .pd .gesture {
+        background: var(--bg);
+      }
+      .fab {
+        position: absolute;
+        right: 16px;
+        bottom: 102px;
+        height: 52px;
+        padding: 0 20px 0 16px;
+        border-radius: 16px;
+        background: var(--primary);
+        color: var(--primary-ink);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-weight: 600;
+        font-size: 15px;
+        box-shadow: 0 8px 22px rgba(12, 90, 107, 0.32);
+        z-index: 10;
+        transition: transform 0.12s;
+      }
+      .fab .ic {
+        width: 20px;
+        height: 20px;
+      }
+      .fab:active {
+        transform: scale(0.96);
+      }
+      .press {
+        transition:
+          background 0.15s,
+          transform 0.1s;
+      }
+      .press:active {
+        transform: scale(0.985);
+        background: var(--panel-2);
+      }
+
+      .pd {
+        position: absolute;
+        inset: 36px 0 0;
+        background: var(--bg);
+        transform: translateX(100%);
+        transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        z-index: 20;
+        visibility: hidden;
+      }
+      .pd.open {
+        transform: none;
+        visibility: visible;
+      }
+      .pd-bar {
+        height: 52px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding: 0 8px;
+      }
+      .back {
+        height: 44px;
+        padding: 0 12px 0 8px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ink-2);
+      }
+      .back .ic {
+        width: 20px;
+        height: 20px;
+      }
+      .back:active {
+        background: var(--panel-2);
+      }
+      .pd-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 16px 28px;
+      }
+
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: var(--scrim);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s;
+        z-index: 30;
+      }
+      .scrim.on {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 88%;
+        background: var(--panel);
+        border-radius: 24px 24px 0 0;
+        transform: translateY(102%);
+        transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 31;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.on {
+        transform: none;
+      }
+      .sheet-handle {
+        height: 22px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .sheet-handle::before {
+        content: "";
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--tick);
+      }
+      .sheet-h {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px 8px 20px;
+        flex: none;
+      }
+      .sheet-h b {
+        font-size: 17px;
+      }
+      .sheet-b {
+        flex: 1;
+        overflow-y: auto;
+        padding: 4px 20px 16px;
+      }
+      .sheet-f {
+        padding: 12px 20px 30px;
+        flex: none;
+        border-top: 1px solid var(--line);
+      }
+      .btn-x {
+        height: 44px;
+        padding: 0 12px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ink-2);
+      }
+      .btn-x:hover,
+      .btn-x:active {
+        background: var(--panel-2);
+      }
+      .btn-primary {
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 10px;
+        background: var(--primary);
+        color: var(--primary-ink);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-weight: 600;
+        transition:
+          filter 0.15s,
+          transform 0.1s;
+      }
+      .btn-primary:hover {
+        filter: brightness(1.08);
+      }
+      .btn-primary:active {
+        transform: scale(0.98);
+      }
+      .btn-primary.big {
+        height: 50px;
+        width: 100%;
+        font-size: 16px;
+        border-radius: 14px;
+      }
+      .btn-ghost {
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+      .btn-ghost:hover {
+        background: var(--panel-2);
+        border-color: var(--tick);
+      }
+
+      .toasts {
+        position: absolute;
+        left: 50%;
+        bottom: 112px;
+        transform: translateX(-50%);
+        z-index: 70;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: center;
+        pointer-events: none;
+      }
+      .win .toasts {
+        bottom: 28px;
+      }
+      .toast {
+        background: var(--ink);
+        color: var(--bg);
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        box-shadow: var(--shadow-pop);
+        animation: tin 0.22s ease-out;
+        white-space: nowrap;
+      }
+      .toast.out {
+        opacity: 0;
+        transform: translateY(6px);
+        transition: all 0.22s;
+      }
+      @keyframes tin {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* 读数条 */
+      .readout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        margin: 6px 0 12px;
+      }
+      .ro-cell {
+        padding: 12px 14px;
+        min-width: 0;
+      }
+      .ro-cell + .ro-cell {
+        border-left: 1px solid var(--line);
+      }
+      .ro-l {
+        font-size: 12px;
+        color: var(--ink-2);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .ro-v {
+        display: flex;
+        flex-direction: column;
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .ro-v .num {
+        letter-spacing: -0.01em;
+      }
+      .conv {
+        font-size: 12px;
+        color: var(--ink-3);
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        margin-top: 6px;
+        cursor: default;
+      }
+      .conv .ic {
+        width: 13px;
+        height: 13px;
+      }
+
+      /* 30 天刻度尺 */
+      .ruler {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        position: relative;
+      }
+      .ruler-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px 0;
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+      .ruler-read {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ruler-read b {
+        color: var(--ink);
+        font-weight: 600;
+        font-family: var(--font-cond);
+        font-size: 13px;
+      }
+      .ruler-cnt {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: var(--font-cond);
+      }
+      .ruler-cnt .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .ruler-scroll {
+        overflow-x: auto;
+        overflow-y: hidden;
+        cursor: grab;
+        touch-action: pan-x;
+        scrollbar-width: none;
+        user-select: none;
+      }
+      .ruler-scroll::-webkit-scrollbar {
+        display: none;
+      }
+      .ruler-scroll.drag {
+        cursor: grabbing;
+      }
+      .ruler-track {
+        position: relative;
+        height: var(--rh, 168px);
+      }
+      .r-base {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 34px;
+        height: 1px;
+        background: var(--ink-3);
+      }
+      .r-we {
+        position: absolute;
+        bottom: 35px;
+        top: 0;
+        background: var(--panel-2);
+        opacity: 0.75;
+      }
+      .r-tick {
+        position: absolute;
+        bottom: 35px;
+        width: 1px;
+        height: 9px;
+        background: var(--ink-3);
+        opacity: 0.7;
+      }
+      .r-tick.half {
+        height: 4px;
+        opacity: 0.45;
+      }
+      .r-tick.major {
+        height: 17px;
+        opacity: 1;
+        background: var(--ink-2);
+      }
+      .r-num {
+        position: absolute;
+        bottom: 12px;
+        transform: translateX(-50%);
+        font-family: var(--font-cond);
+        font-size: 12px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .r-num.major {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .r-mon {
+        position: absolute;
+        top: 8px;
+        font-size: 11px;
+        color: var(--ink-2);
+        padding-left: 5px;
+        border-left: 1px solid var(--ink-3);
+        line-height: 1.2;
+      }
+      .r-today {
+        position: absolute;
+        bottom: 35px;
+        top: 26px;
+        width: 2px;
+        margin-left: -1px;
+        background: var(--primary);
+      }
+      .r-today span {
+        position: absolute;
+        top: -2px;
+        left: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--primary-text);
+        white-space: nowrap;
+      }
+      .needle {
+        position: absolute;
+        bottom: 35px;
+        width: 30px;
+        margin-left: -15px;
+        height: var(--h);
+      }
+      .needle::before {
+        content: "";
+        position: absolute;
+        left: 14px;
+        bottom: 0;
+        width: 2px;
+        height: 100%;
+        background: var(--tone);
+        opacity: 0.85;
+      }
+      .needle::after {
+        content: "";
+        position: absolute;
+        left: 11px;
+        bottom: -4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--tone);
+        box-shadow: 0 0 0 2px var(--panel);
+      }
+      .needle-head {
+        position: absolute;
+        bottom: 100%;
+        left: 15px;
+        transform: translate(-50%, 0);
+        background: var(--tone);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        height: 22px;
+        padding: 0 7px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+        font-family: var(--font-cond);
+        transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .needle-head .ic {
+        width: 13px;
+        height: 13px;
+      }
+      .tone-amber .needle-head {
+        color: #1d232b;
+      }
+      .needle:hover .needle-head,
+      .needle:focus-visible .needle-head {
+        transform: translate(-50%, -4px);
+      }
+      .needle:focus-visible {
+        outline: none;
+      }
+
+      /* 列表 */
+      .list {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .list > * + * {
+        border-top: 1px solid var(--line);
+      }
+      .grp-h {
+        font-size: 12px;
+        color: var(--ink-3);
+        padding: 16px 2px 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .grp-h::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+      .ev-row {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 42px 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 14px;
+        min-height: 60px;
+        position: relative;
+        transition: background 0.15s;
+      }
+      .ev-row::before,
+      .d-row::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 10px;
+        bottom: 10px;
+        width: 2px;
+        border-radius: 2px;
+        background: var(--primary);
+        transform: scaleY(0);
+        transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .desk .ev-row:hover,
+      .d-row:hover {
+        background: var(--panel-2);
+      }
+      .desk .ev-row:hover::before,
+      .d-row:hover::before {
+        transform: scaleY(1);
+      }
+      .ev-row.flash {
+        animation: flash 1.4s ease-out;
+      }
+      @keyframes flash {
+        0%,
+        35% {
+          background: var(--tone-soft, var(--primary-soft));
+        }
+        100% {
+          background: transparent;
+        }
+      }
+      .ev-date {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1.1;
+      }
+      .ev-date b {
+        font-family: var(--font-cond);
+        font-size: 23px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .ev-date small {
+        font-size: 11px;
+        color: var(--ink-3);
+        margin-top: 2px;
+        white-space: nowrap;
+      }
+      .ev-main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .ev-title {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .ev-kind {
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--tone-ink);
+      }
+      .ev-kind .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .ev-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+      }
+      .ev-amt {
+        font-weight: 600;
+      }
+      .ev-note {
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+      .days {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--tone-ink);
+        background: var(--tone-soft);
+        padding: 0 8px;
+        height: 20px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+        font-family: var(--font-cond);
+        white-space: nowrap;
+      }
+
+      .rem {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 10px 10px 14px;
+        min-height: 60px;
+      }
+      .rem-ic {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: var(--amber-soft);
+        color: var(--amber-ink);
+      }
+      .rem-t {
+        font-weight: 500;
+        line-height: 1.35;
+      }
+      .rem-d {
+        font-size: 12px;
+        color: var(--ink-3);
+      }
+      .ack {
+        height: 40px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        white-space: nowrap;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+      .ack:hover {
+        background: var(--mint-soft);
+        border-color: var(--mint);
+        color: var(--mint-ink);
+      }
+      .review {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        height: 52px;
+        margin-top: 10px;
+        border-radius: 14px;
+        border: 1px dashed var(--amber);
+        background: var(--amber-soft);
+        color: var(--amber-ink);
+        font-weight: 600;
+      }
+      .review .ic:last-child {
+        margin-left: auto;
+      }
+
+      /* 订阅 */
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 14px;
+        border-radius: 12px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        color: var(--ink-3);
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+        margin-top: 6px;
+      }
+      .search:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-soft);
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-size: 16px;
+        color: var(--ink);
+        outline: none;
+      }
+      .search input::placeholder {
+        color: var(--ink-3);
+      }
+      .chips {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 10px 0;
+        scrollbar-width: none;
+      }
+      .chips::-webkit-scrollbar {
+        display: none;
+      }
+      .chip {
+        height: 40px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        white-space: nowrap;
+        color: var(--ink-2);
+        flex: none;
+        transition:
+          background 0.15s,
+          color 0.15s,
+          border-color 0.15s;
+      }
+      .chip i {
+        font-style: normal;
+        font-size: 12px;
+        opacity: 0.7;
+        font-family: var(--font-cond);
+      }
+      .chip:hover {
+        border-color: var(--tick);
+        color: var(--ink);
+      }
+      .chip.on {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .desk .chip {
+        height: 32px;
+        padding: 0 11px;
+        font-size: 13px;
+      }
+      .sub {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 13px 14px;
+        position: relative;
+      }
+      .sub-top {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+      }
+      .sub-name {
+        font-weight: 600;
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sub-plan {
+        color: var(--ink-2);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .sub-top .av {
+        margin-left: auto;
+      }
+      .sub-mid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .sub-next {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        color: var(--tone-ink);
+      }
+      .sub-next b {
+        font-family: var(--font-cond);
+        font-weight: 600;
+      }
+      .sub-next .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .sub-next.none {
+        color: var(--ink-3);
+      }
+      .mo {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .mo .per {
+        font-weight: 400;
+        color: var(--ink-3);
+        font-size: 12px;
+        margin-left: 1px;
+      }
+      .basis {
+        display: block;
+        font-size: 12px;
+        color: var(--ink-3);
+        text-align: right;
+      }
+      .sub-ents {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .sub-ent {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .sub-en {
+        display: block;
+        font-size: 12px;
+        color: var(--ink-2);
+        line-height: 1.2;
+      }
+      .sub-ev {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.3;
+        font-variant-numeric: tabular-nums;
+      }
+      .sub-tags {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .pass {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--primary-text);
+        background: var(--primary-soft);
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 6px;
+      }
+      .pass .ic {
+        width: 13px;
+        height: 13px;
+      }
+      .flag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--tone-ink);
+        background: var(--tone-soft);
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 6px;
+      }
+      .flag .ic {
+        width: 13px;
+        height: 13px;
+      }
+      .hit {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--primary-text);
+      }
+      .hit .ic {
+        width: 13px;
+        height: 13px;
+      }
+      .av {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+      .av::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 48px 16px;
+        color: var(--ink-3);
+        text-align: center;
+      }
+      .empty .ic {
+        width: 28px;
+        height: 28px;
+      }
+
+      /* 周期进度 */
+      .cyc {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+      }
+      .cyc-track {
+        position: relative;
+        flex: 1;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--panel-2);
+        overflow: hidden;
+      }
+      .cyc-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: var(--primary);
+        border-radius: 3px;
+      }
+      .cyc.past .cyc-fill {
+        background: var(--red);
+      }
+      .cyc-mark {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--panel);
+      }
+      .cyc.unknown .cyc-track {
+        background: repeating-linear-gradient(90deg, var(--tick) 0 4px, transparent 4px 8px);
+      }
+      .cyc-l {
+        font-size: 12px;
+        color: var(--ink-3);
+        white-space: nowrap;
+        font-family: var(--font-cond);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-variant-numeric: tabular-nums;
+      }
+      .cyc-sep {
+        display: inline-block;
+        width: 10px;
+        height: 1px;
+        background: var(--ink-3);
+      }
+      .cyc.big .cyc-track {
+        height: 8px;
+        border-radius: 4px;
+      }
+
+      /* 弧形表 */
+      .gauge {
+        position: relative;
+        flex: none;
+      }
+      .gauge svg {
+        display: block;
+        overflow: visible;
+      }
+      .g-track {
+        fill: none;
+        stroke: var(--tick);
+        stroke-linecap: round;
+      }
+      .g-track.dashed {
+        stroke-dasharray: 2 5;
+        stroke: var(--ink-3);
+        opacity: 0.8;
+      }
+      .g-val {
+        fill: none;
+        stroke: var(--gc);
+        stroke-linecap: round;
+        transition: stroke-dasharray 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .g-inf {
+        fill: none;
+        stroke: var(--mint);
+        stroke-linecap: round;
+        opacity: 0.55;
+      }
+      .g-tick {
+        stroke: var(--ink-3);
+        stroke-width: 1;
+        stroke-linecap: round;
+      }
+      .g-primary {
+        --gc: var(--primary);
+      }
+      .g-amber {
+        --gc: var(--amber);
+      }
+      .g-red {
+        --gc: var(--red);
+      }
+      .g-over {
+        --gc: var(--mint);
+      }
+      .g-c {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.1;
+        text-align: center;
+        padding-top: 4px;
+      }
+      .g-n {
+        font-size: 18px;
+        font-weight: 600;
+        font-family: var(--font-cond);
+        font-variant-numeric: tabular-nums;
+      }
+      .g-u {
+        font-size: 11px;
+        color: var(--ink-3);
+        margin-top: 2px;
+      }
+      .g-q {
+        font-size: 13px;
+        color: var(--ink-3);
+      }
+      .g-c .ic {
+        color: var(--mint-ink);
+      }
+      .gauge.sm .g-c {
+        padding-top: 2px;
+      }
+      .gauge.sm .g-q {
+        font-size: 11px;
+      }
+      .gauge.sm .ic {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* 详情 */
+      .hero {
+        padding: 2px 2px 14px;
+      }
+      .hero-name {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .hero-plan {
+        font-size: 15px;
+        color: var(--ink-2);
+        margin-top: 2px;
+      }
+      .hero-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        margin-top: 10px;
+        align-items: center;
+      }
+      .meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+      .meta .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .gaugebox {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .cdn {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+      }
+      .cdn-n {
+        font-size: 58px;
+        line-height: 0.9;
+        font-weight: 600;
+        color: var(--tone-ink);
+        letter-spacing: -0.02em;
+      }
+      .cdn-r {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding-bottom: 4px;
+      }
+      .cdn-u {
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .cdn-l {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+      }
+      .cdn-l .num {
+        font-weight: 400;
+        color: var(--ink-2);
+      }
+      .cdn.none {
+        align-items: center;
+        gap: 8px;
+        color: var(--ink-3);
+      }
+      .acts {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .act {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 68px;
+        padding: 8px 4px;
+        border-radius: 12px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--ink);
+        transition:
+          background 0.15s,
+          border-color 0.15s,
+          color 0.15s,
+          transform 0.1s;
+      }
+      .act .ic {
+        width: 20px;
+        height: 20px;
+        color: var(--primary-text);
+      }
+      .act:hover:not(:disabled) {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+      .act:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+      .act:disabled {
+        color: var(--ink-3);
+        background: transparent;
+        border-style: dashed;
+      }
+      .act:disabled .ic {
+        color: var(--ink-3);
+      }
+      .act.danger .ic {
+        color: var(--red-ink);
+      }
+      .act.danger:hover:not(:disabled) {
+        border-color: var(--red);
+        background: var(--red-soft);
+      }
+      .segbar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+        padding: 6px 0 10px;
+      }
+      .segbar .seg button {
+        height: 38px;
+        font-size: 13px;
+      }
+      .props {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .prop {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--line);
+        min-height: 44px;
+        align-items: center;
+      }
+      .prop:last-child {
+        border-bottom: 0;
+      }
+      .prop dt {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+      .prop dt .ic {
+        width: 15px;
+        height: 15px;
+        color: var(--ink-3);
+      }
+      .prop dd {
+        margin: 0;
+        text-align: right;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+      }
+      .props.sm .prop {
+        min-height: 36px;
+        padding: 6px 0;
+        font-size: 13px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 4px 14px;
+      }
+      .card + .card {
+        margin-top: 10px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 6px;
+        background: var(--panel-2);
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+      .attn {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--amber-soft);
+        color: var(--amber-ink);
+        margin-bottom: 10px;
+      }
+      .attn ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .relate {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .relate button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 12px;
+        background: var(--primary-soft);
+        color: var(--primary-text);
+        font-weight: 500;
+      }
+      .relate button .ic:last-child {
+        margin-left: auto;
+      }
+      .ent {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .ent + .ent {
+        margin-top: 10px;
+      }
+      .ent-top {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 6px;
+      }
+      .ent-name {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .ent-kind {
+        font-size: 12px;
+        color: var(--ink-3);
+      }
+      .batches {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .batch {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: var(--panel-2);
+        font-size: 13px;
+      }
+      .batch .num {
+        font-weight: 600;
+      }
+      .warn {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        color: var(--amber-ink);
+        font-size: 13px;
+        margin-top: 8px;
+      }
+      .addrow {
+        display: flex;
+        justify-content: center;
+        margin-top: 12px;
+      }
+      .pay {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 4px 12px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .pay:last-child {
+        border-bottom: 0;
+      }
+      .pay-amt {
+        font-weight: 600;
+        text-align: right;
+      }
+      .pay-sub {
+        grid-column: 1 / 3;
+        font-size: 12px;
+        color: var(--ink-3);
+        display: flex;
+        gap: 10px;
+      }
+      .uc {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+      }
+      .uc .ic {
+        color: var(--primary-text);
+      }
+      .hist {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 10px;
+        align-items: center;
+        min-height: 40px;
+        font-size: 13px;
+      }
+      .hist .num {
+        color: var(--ink-3);
+      }
+      .sec-t {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-2);
+        margin: 16px 2px 8px;
+      }
+      .sec-t .ic {
+        width: 15px;
+        height: 15px;
+      }
+
+      /* 花费 */
+      .chart {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px 12px;
+      }
+      .chart + .chart {
+        margin-top: 10px;
+      }
+      .chart-h {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .cur {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 6px;
+        border: 1px solid var(--ink-3);
+        font-size: 12px;
+        font-weight: 600;
+        font-family: var(--font-cond);
+        color: var(--ink-2);
+      }
+      .chart-read {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .chart-read b {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .bars {
+        position: relative;
+        height: 130px;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
+        align-items: end;
+        padding-bottom: 22px;
+      }
+      .bars::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 22px;
+        background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 25%);
+        pointer-events: none;
+      }
+      .bar {
+        position: relative;
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .bar-fill {
+        width: 100%;
+        max-width: 34px;
+        background: var(--tick);
+        border-radius: 4px 4px 1px 1px;
+        transition:
+          background 0.15s,
+          height 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        position: relative;
+        z-index: 1;
+      }
+      .bar.cur-m .bar-fill {
+        background: var(--ink-3);
+      }
+      .bar.on .bar-fill {
+        background: var(--primary);
+      }
+      .bar:hover .bar-fill {
+        background: var(--ink-3);
+      }
+      .bar.on:hover .bar-fill {
+        background: var(--primary);
+      }
+      .bar-m {
+        position: absolute;
+        bottom: -22px;
+        font-size: 11px;
+        color: var(--ink-3);
+        white-space: nowrap;
+      }
+      .bar.on .bar-m {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .chart-f {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--ink-2);
+        border-top: 1px solid var(--line);
+        padding-top: 10px;
+        margin-top: 4px;
+      }
+      .chart-f b {
+        color: var(--ink);
+      }
+      .rank {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 90px auto;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 14px;
+        min-height: 46px;
+      }
+      .rank-n {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rank-bar {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--panel-2);
+        position: relative;
+        overflow: hidden;
+      }
+      .rank-bar span {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: var(--primary);
+        border-radius: 3px;
+      }
+      .rank .mo {
+        text-align: right;
+      }
+      .fc {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 14px;
+        min-height: 52px;
+      }
+
+      /* 我的 */
+      .mrow {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        min-height: 54px;
+        position: relative;
+      }
+      .mrow .mi {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: var(--panel-2);
+        color: var(--ink-2);
+      }
+      .mrow .mv {
+        margin-left: auto;
+        color: var(--ink-3);
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ok {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--mint-ink);
+      }
+      .ok::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--mint);
+      }
+
+      /* 表单 */
+      .form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        position: relative;
+      }
+      .fl {
+        font-size: 13px;
+        color: var(--ink-2);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .fl .ic {
+        width: 15px;
+        height: 15px;
+      }
+      .inp {
+        height: 48px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        padding: 0 12px;
+        font: inherit;
+        font-size: 16px;
+        color: var(--ink);
+        outline: none;
+        width: 100%;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      textarea.inp {
+        height: 84px;
+        padding: 10px 12px;
+        resize: none;
+      }
+      .inp::placeholder {
+        color: var(--ink-3);
+      }
+      .inp:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-soft);
+      }
+      .inp.bad {
+        border-color: var(--red);
+      }
+      .row2 {
+        display: grid;
+        grid-template-columns: 1fr 132px;
+        gap: 8px;
+      }
+      .sel {
+        position: relative;
+      }
+      .sel-btn {
+        height: 48px;
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 12px;
+        font-size: 16px;
+        transition: border-color 0.15s;
+      }
+      .sel-btn:hover {
+        border-color: var(--tick);
+      }
+      .sel-btn .ic {
+        color: var(--ink-3);
+      }
+      .pop {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 4px);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow-pop);
+        padding: 4px;
+        z-index: 40;
+        display: none;
+        max-height: 260px;
+        overflow-y: auto;
+      }
+      .pop.on {
+        display: block;
+      }
+      .pop.up {
+        top: auto;
+        bottom: calc(100% + 4px);
+      }
+      .pop > button {
+        width: 100%;
+        min-height: 42px;
+        padding: 0 10px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: background 0.12s;
+      }
+      .pop > button:hover,
+      .pop > button.on {
+        background: var(--panel-2);
+      }
+      .pop > button .ic {
+        color: var(--ink-2);
+      }
+      .field .seg {
+        margin-top: 2px;
+      }
+      .field .seg.full button {
+        height: 42px;
+      }
+      .err {
+        font-size: 12px;
+        color: var(--red-ink);
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .err .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .more-t {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--primary-text);
+        font-weight: 600;
+        height: 44px;
+        align-self: flex-start;
+        padding-right: 8px;
+      }
+      .cal-pop {
+        width: 312px;
+        right: auto;
+        padding: 10px;
+      }
+      .cal-h {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      .cal-h button {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+      }
+      .cal-h button:hover {
+        background: var(--panel-2);
+      }
+      .cal-w,
+      .cal-g {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        text-align: center;
+      }
+      .cal-w span {
+        font-size: 11px;
+        color: var(--ink-3);
+        height: 24px;
+        line-height: 24px;
+      }
+      .cday {
+        height: 38px;
+        border-radius: 8px;
+        font-variant-numeric: tabular-nums;
+        font-family: var(--font-cond);
+        font-size: 14px;
+        display: grid;
+        place-items: center;
+        transition: background 0.12s;
+      }
+      .cday:hover {
+        background: var(--panel-2);
+      }
+      .cday.today {
+        box-shadow: inset 0 0 0 1px var(--primary);
+      }
+      .cday.on {
+        background: var(--primary);
+        color: var(--primary-ink);
+      }
+      .cal-unk {
+        width: 100%;
+        margin-top: 6px;
+        height: 38px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: var(--ink-2);
+        border-top: 1px solid var(--line);
+      }
+      .cal-unk:hover {
+        background: var(--panel-2);
+      }
+      .desk .inp,
+      .desk .sel-btn {
+        height: 38px;
+        font-size: 14px;
+      }
+      .desk .field .seg.full button {
+        height: 32px;
+      }
+      .desk .cday {
+        height: 34px;
+      }
+
+      /* 桌面窗口 */
+      .win {
+        width: 1440px;
+        height: 900px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow-frame);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .titlebar {
+        height: 36px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+        padding-left: 12px;
+        font-size: 12px;
+        gap: 8px;
+        user-select: none;
+      }
+      .wctl {
+        margin-left: auto;
+        display: flex;
+      }
+      .wctl button {
+        width: 46px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        color: var(--ink-2);
+        transition: background 0.12s;
+      }
+      .wctl button:hover {
+        background: var(--panel-2);
+      }
+      .wctl button.close:hover {
+        background: #c42b1c;
+        color: #fff;
+      }
+      .wctl .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .wbody {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+      .rail {
+        width: 80px;
+        flex: none;
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px 0;
+        gap: 4px;
+      }
+      .rail button {
+        width: 66px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--ink-2);
+        position: relative;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .rail button:hover {
+        background: var(--panel-2);
+        color: var(--ink);
+      }
+      .rail button.on {
+        color: var(--primary-text);
+        background: var(--primary-soft);
+      }
+      .rail button.on::before {
+        content: "";
+        position: absolute;
+        left: -7px;
+        top: 18px;
+        bottom: 18px;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--primary);
+      }
+      .rail .ic {
+        width: 20px;
+        height: 20px;
+      }
+      .rail .sp {
+        flex: 1;
+      }
+      .wmain {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .wtop {
+        height: 58px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+      }
+      .ksearch {
+        width: 440px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 10px;
+        color: var(--ink-3);
+        transition: border-color 0.15s;
+      }
+      .ksearch:hover {
+        border-color: var(--tick);
+      }
+      .kbd {
+        margin-left: auto;
+        font-size: 11px;
+        border: 1px solid var(--line);
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        padding: 0 6px;
+        color: var(--ink-2);
+        font-family: var(--font-cond);
+      }
+      .wtop .btn-primary {
+        margin-left: auto;
+      }
+      .wpage {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        position: relative;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .panel-h {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        height: 46px;
+        flex: none;
+        border-bottom: 1px solid var(--line);
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .panel-h .ic {
+        color: var(--ink-3);
+      }
+      .panel-h .cnt {
+        font-family: var(--font-cond);
+        color: var(--ink-3);
+        font-weight: 500;
+      }
+      .panel-h .r {
+        margin-left: auto;
+        font-weight: 400;
+      }
+      .panel-b {
+        flex: 1;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      .panel-b > .list {
+        border: 0;
+        border-radius: 0;
+      }
+      .dk-up {
+        height: 100%;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+        gap: 16px;
+        padding: 20px;
+      }
+      .dk-ro {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .dk-ro > * {
+        padding: 14px 18px;
+        min-width: 0;
+      }
+      .dk-ro > * + * {
+        border-left: 1px solid var(--line);
+      }
+      .dk-ro .ro-v {
+        flex-direction: row;
+        gap: 18px;
+        font-size: 22px;
+      }
+      .dk-ro button {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        text-align: left;
+        transition: background 0.15s;
+      }
+      .dk-ro button:hover {
+        background: var(--panel-2);
+      }
+      .dk-ro .big {
+        font-family: var(--font-cond);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.1;
+      }
+      .dk-up-b {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 16px;
+        min-height: 0;
+      }
+      .dk-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-height: 0;
+      }
+      .dk-subs {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 400px minmax(0, 1fr);
+        min-height: 0;
+      }
+      .dk-list {
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--panel);
+      }
+      .dk-list-h {
+        padding: 14px 16px 0;
+        flex: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .dk-list-h .search {
+        height: 38px;
+        margin: 0;
+      }
+      .dk-list-h .search input {
+        font-size: 14px;
+      }
+      .dk-list-b {
+        flex: 1;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      .d-row {
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        position: relative;
+        transition: background 0.15s;
+      }
+      .d-row.on {
+        background: var(--primary-soft);
+      }
+      .d-row.on::before {
+        transform: scaleY(1);
+      }
+      .dr-l {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+      }
+      .dr-name {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .dr-plan {
+        font-weight: 400;
+        color: var(--ink-2);
+        font-size: 13px;
+        margin-left: 8px;
+      }
+      .dr-sub {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+      }
+      .dr-next {
+        color: var(--tone-ink);
+        font-family: var(--font-cond);
+        font-size: 13px;
+      }
+      .dk-det {
+        overflow-y: auto;
+        min-height: 0;
+        padding: 24px 28px 32px;
+      }
+      .dd-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .dd-name {
+        font-size: 28px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .dd-plan {
+        font-size: 16px;
+        font-weight: 400;
+        color: var(--ink-2);
+        margin-left: 10px;
+      }
+      .dd-cyc {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 6px;
+      }
+      .dk-det .acts {
+        grid-template-columns: repeat(4, minmax(0, 170px));
+        margin: 16px 0;
+      }
+      .dk-det .act {
+        flex-direction: row;
+        min-height: 44px;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .dk-det .act .ic {
+        width: 17px;
+        height: 17px;
+      }
+      .dd-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .dd-sec {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 4px 16px 10px;
+      }
+      .dd-sec .sec-t {
+        margin: 10px 0 4px;
+      }
+      .dd-sec .ent {
+        border: 0;
+        padding: 10px 0;
+        border-radius: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .dd-sec .ent:last-child {
+        border-bottom: 0;
+      }
+      .dd-sec .ent + .ent {
+        margin-top: 0;
+      }
+      .dk-sp {
+        height: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        padding: 20px;
+        min-height: 0;
+      }
+      .dk-sp-l {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      .dk-sp .bars {
+        height: 180px;
+      }
+      table.tb2 {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 13px;
+      }
+      .tb2 th {
+        position: sticky;
+        top: 0;
+        background: var(--panel);
+        text-align: left;
+        font-weight: 500;
+        color: var(--ink-2);
+        height: 40px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line);
+        z-index: 1;
+        white-space: nowrap;
+      }
+      .tb2 th .ic {
+        width: 14px;
+        height: 14px;
+        vertical-align: -2px;
+        margin-right: 5px;
+        color: var(--ink-3);
+      }
+      .tb2 td {
+        padding: 0 14px;
+        height: 46px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      .tb2 tr.gh td {
+        height: 34px;
+        background: var(--panel-2);
+        color: var(--ink-2);
+        font-size: 12px;
+      }
+      .tb2 tbody tr:not(.gh) {
+        transition: background 0.12s;
+      }
+      .tb2 tbody tr:not(.gh):hover {
+        background: var(--panel-2);
+      }
+      .tb2 .r {
+        text-align: right;
+      }
+      .dk-data {
+        height: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+        gap: 16px;
+        padding: 20px;
+        min-height: 0;
+      }
+      .dk-set {
+        height: 100%;
+        overflow-y: auto;
+        padding: 20px;
+      }
+      .set-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        max-width: 1180px;
+      }
+      .set-grid .panel-b {
+        overflow: visible;
+      }
+      .srow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+        min-height: 52px;
+        border-bottom: 1px solid var(--line);
+      }
+      .srow:last-child {
+        border-bottom: 0;
+      }
+      .srow dt {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--ink-2);
+        margin: 0;
+        white-space: nowrap;
+      }
+      .srow dt .ic {
+        color: var(--ink-3);
+      }
+      .srow dd {
+        margin: 0 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .srow .sel {
+        width: 170px;
+      }
+      .dk-over {
+        position: absolute;
+        inset: 36px 0 0;
+        background: var(--scrim);
+        display: none;
+        z-index: 50;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 84px;
+      }
+      .dk-over.on {
+        display: flex;
+      }
+      .palette {
+        width: 640px;
+        background: var(--panel);
+        border-radius: 14px;
+        box-shadow: var(--shadow-pop);
+        overflow: hidden;
+        animation: pin 0.18s ease-out;
+      }
+      .pal-in {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 54px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line);
+        color: var(--ink-3);
+      }
+      .pal-in input {
+        flex: 1;
+        border: 0;
+        background: none;
+        outline: none;
+        font: inherit;
+        font-size: 16px;
+        color: var(--ink);
+      }
+      .pal-res {
+        max-height: 420px;
+        overflow-y: auto;
+        padding: 6px;
+      }
+      .pal-item {
+        width: 100%;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 0 12px;
+        min-height: 50px;
+        border-radius: 10px;
+        transition: background 0.12s;
+      }
+      .pal-item:hover,
+      .pal-item.first {
+        background: var(--panel-2);
+      }
+      .pal-item .pi {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        background: var(--primary-soft);
+        color: var(--primary-text);
+      }
+      .pal-item small {
+        display: block;
+        color: var(--ink-3);
+        font-size: 12px;
+      }
+      .dialog {
+        width: 680px;
+        max-height: 740px;
+        background: var(--panel);
+        border-radius: 16px;
+        box-shadow: var(--shadow-pop);
+        display: flex;
+        flex-direction: column;
+        animation: pin 0.2s ease-out;
+        overflow: visible;
+      }
+      .dialog-h {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 12px 10px 22px;
+        flex: none;
+      }
+      .dialog-h b {
+        font-size: 17px;
+      }
+      .dialog-b {
+        flex: 1;
+        overflow: visible;
+        padding: 4px 22px 18px;
+      }
+      .dialog-b .form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 16px;
+      }
+      .dialog-b .form > .wide {
+        grid-column: 1 / -1;
+      }
+      .dialog-f {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 14px 22px;
+        border-top: 1px solid var(--line);
+        flex: none;
+      }
+      @keyframes pin {
+        from {
+          opacity: 0;
+          transform: translateY(-6px) scale(0.99);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="tb">
+      <a class="tb-back" href="../index.html" id="tb-back"></a>
+      <span class="tb-name" id="tb-name"></span>
+      <span class="tb-sp"></span>
+      <div class="seg" role="group" aria-label="设备" id="tb-mode"></div>
+      <div class="seg" role="group" aria-label="主题" id="tb-theme"></div>
+    </header>
+    <main class="stage">
+      <div class="fit" id="fit-phone">
+        <div class="fit-in">
+          <div class="device">
+            <div class="screen" id="phone">
+              <div class="sbar">
+                <span class="num">9:41</span><span class="sbar-r" id="sbar-r"></span>
+              </div>
+              <div class="pview" id="pview"></div>
+              <button class="fab" data-act="pnew" id="fab"></button>
+              <nav class="pnav" id="pnav" aria-label="主导航"></nav>
+              <div class="gesture"></div>
+              <div class="pd" id="pd" aria-hidden="true"></div>
+              <div class="scrim" id="pscrim" data-act="psheet-close"></div>
+              <div
+                class="sheet"
+                id="psheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="新建订阅"
+              ></div>
+              <div class="toasts" id="ptoasts" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fit" id="fit-desk" hidden>
+        <div class="fit-in">
+          <div class="win desk" id="desk">
+            <div class="titlebar" id="titlebar"></div>
+            <div class="wbody">
+              <nav class="rail" id="rail" aria-label="主导航"></nav>
+              <div class="wmain">
+                <div class="wtop" id="wtop"></div>
+                <div class="wpage" id="wpage"></div>
+              </div>
+            </div>
+            <div class="dk-over" id="dkover"></div>
+            <div class="toasts" id="dtoasts" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script src="../data.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        const D = window.TESSERA;
+
+        /* ---------- 图标（Lucide 路径） ---------- */
+        const ICONS = {
+          plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+          search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+          "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+          "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+          "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+          x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+          check: '<path d="M20 6 9 17l-5-5"/>',
+          "external-link":
+            '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+          "credit-card":
+            '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+          "circle-x": '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+          repeat:
+            '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+          "repeat-off":
+            '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="m2 2 20 20"/>',
+          bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+          calendar:
+            '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+          "calendar-clock":
+            '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/>',
+          gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+          list: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 15h7"/><path d="M14 20h7"/>',
+          chart:
+            '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+          user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+          sliders:
+            '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+          database:
+            '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+          sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+          moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+          smartphone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+          monitor:
+            '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
+          "arrow-left": '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+          layers:
+            '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+          alert:
+            '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+          clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+          tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+          coins:
+            '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',
+          receipt:
+            '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+          link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+          history:
+            '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+          download:
+            '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+          server:
+            '<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
+          key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+          box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+          folder:
+            '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+          infinity:
+            '<path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"/>',
+          help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+          wallet:
+            '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+          minus: '<path d="M5 12h14"/>',
+          square: '<rect width="14" height="14" x="5" y="5" rx="1"/>',
+          info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+          activity:
+            '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+          ruler:
+            '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
+          pencil:
+            '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+          globe:
+            '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+          wifi: '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>',
+          target:
+            '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+          "trending-up":
+            '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+        };
+        function ic(name, cls) {
+          return (
+            '<svg class="ic' +
+            (cls ? " " + cls : "") +
+            '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            (ICONS[name] || "") +
+            "</svg>"
+          );
+        }
+        const LOGO =
+          '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--primary)"/><path d="M6.5 16a5.5 5.5 0 0 1 11 0" fill="none" stroke="var(--primary-ink)" stroke-width="2" stroke-linecap="round"/><path d="M12 16l3.2-4" stroke="var(--primary-ink)" stroke-width="2" stroke-linecap="round"/></svg>';
+
+        /* ---------- 工具函数 ---------- */
+        const DAY = 86400000;
+        const SYM = { USD: "$", CNY: "¥", EUR: "€" };
+        const WD = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+        function parseD(s) {
+          const p = s.split("-").map(Number);
+          return Date.UTC(p[0], p[1] - 1, p[2]);
+        }
+        function iso(t) {
+          return new Date(t).toISOString().slice(0, 10);
+        }
+        function addDays(s, n) {
+          return iso(parseD(s) + n * DAY);
+        }
+        function daysBetween(a, b) {
+          return Math.round((parseD(b) - parseD(a)) / DAY);
+        }
+        function addMonths(s, n) {
+          const p = s.split("-").map(Number);
+          const t = new Date(Date.UTC(p[0], p[1] - 1 + n, 1));
+          const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+          t.setUTCDate(Math.min(p[2], last));
+          return iso(t.getTime());
+        }
+        function mdShort(s) {
+          const p = s.split("-").map(Number);
+          return p[1] + "/" + p[2];
+        }
+        function fullD(s) {
+          if (!s) return "未知";
+          const p = s.split("-").map(Number);
+          return (p[0] === 2026 ? "" : p[0] + "年") + p[1] + "月" + p[2] + "日";
+        }
+        function fmtN(n) {
+          return Number(n).toLocaleString("en-US");
+        }
+        function trimZ(a) {
+          return String(a).replace(/\.00$/, "");
+        }
+        function urg(d) {
+          return d <= 3 ? "red" : d <= 7 ? "amber" : "teal";
+        }
+        function money(a, c) {
+          if (a == null || a === "") return '<span class="unk">未知</span>';
+          if (!c)
+            return '<span class="num">' + esc(a) + '</span><span class="unk"> 币种未知</span>';
+          return '<span class="num">' + (SYM[c] || "") + esc(a) + "</span>";
+        }
+        const byId = {};
+        D.subscriptions.forEach(function (s) {
+          byId[s.id] = s;
+        });
+        function parentOf(s) {
+          return D.subscriptions.find(function (p) {
+            return p.children && p.children.indexOf(s.id) >= 0;
+          });
+        }
+
+        const USAGE = {
+          pending_claim: "待领取",
+          pending_activation: "待激活",
+          trial: "试用中",
+          active: "使用中",
+          paused: "暂停",
+          expired: "已到期",
+          revoked: "已撤销",
+          unknown: "未知",
+        };
+        const RENEW = {
+          on: "自动续费开启",
+          off: "自动续费关闭",
+          not_applicable: "无需续费",
+          unknown: "续费状态未知",
+        };
+        const SRC = {
+          self_purchase: "自购",
+          bundle_pass: "权益包 / Pass",
+          gift: "赠送",
+          trial: "试用",
+          other: "其他",
+          unknown: "来源未知",
+        };
+        const AVAIL = {
+          available: ["可用", "var(--mint)"],
+          unavailable: ["不可用", "var(--ink-3)"],
+          pending: ["待生效", "var(--primary)"],
+          needs_review: ["需核对", "var(--amber)"],
+          unknown: ["可用性未知", "var(--ink-3)"],
+        };
+        const KIND = {
+          consumable: "消耗型",
+          periodic: "周期额度",
+          capacity: "容量 / 席位",
+          feature: "功能权限",
+          unlimited: "明确不限量",
+          unknown: "类型未知",
+        };
+        const EVI = {
+          charge: "credit-card",
+          cancel_deadline: "circle-x",
+          credit_expiry: "coins",
+          expiry: "clock",
+          activation_deadline: "key",
+          claim_deadline: "box",
+        };
+        const EVL = {
+          预计扣费: "credit-card",
+          取消截止: "circle-x",
+          额度失效: "coins",
+          服务到期: "clock",
+          激活截止: "key",
+          领取截止: "box",
+        };
+
+        function avail(a) {
+          const v = AVAIL[a] || AVAIL.unknown;
+          return '<span class="av" style="--c:' + v[1] + '">' + v[0] + "</span>";
+        }
+        function monthly(s, withBasis) {
+          const m = s.monthly || {};
+          const v =
+            m.amount == null || !m.currency
+              ? '<span class="unk">未知</span>'
+              : '<span class="num">' +
+                SYM[m.currency] +
+                esc(m.amount) +
+                '</span><span class="per">/月</span>';
+          return (
+            '<span class="mo" data-tip="' +
+            esc(m.basis || "") +
+            '">' +
+            v +
+            "</span>" +
+            (withBasis ? '<span class="basis">' + esc(m.basis || "") + "</span>" : "")
+          );
+        }
+        function entVal(e) {
+          if (e.kind === "unlimited") return "不限量";
+          if (e.balance == null) return '<span class="unk">未知</span>';
+          if (e.per_period)
+            return fmtN(e.balance) + " / " + fmtN(e.per_period) + (e.unit ? " " + e.unit : "");
+          return fmtN(e.balance) + (e.unit ? " " + e.unit : "");
+        }
+
+        /* 计费周期：已走过多少 */
+        function cycle(s) {
+          let from = null,
+            to = null;
+          const c = s.price && s.price.cycle;
+          if (s.next_charge_at && (c === "按月" || c === "按年")) {
+            to = s.next_charge_at;
+            from = addMonths(to, c === "按月" ? -1 : -12);
+            if (s.start_at && parseD(s.start_at) > parseD(from)) from = s.start_at;
+          } else if (s.start_at && s.end_at) {
+            from = s.start_at;
+            to = s.end_at;
+          }
+          if (!from) return null;
+          const total = Math.max(1, daysBetween(from, to)),
+            done = daysBetween(from, D.today);
+          return {
+            pct: Math.max(0, Math.min(1, done / total)),
+            from: from,
+            to: to,
+            past: parseD(D.today) > parseD(to),
+          };
+        }
+        function cycleBar(cy, big) {
+          if (!cy)
+            return (
+              '<span class="cyc unknown' +
+              (big ? " big" : "") +
+              '"><span class="cyc-track"></span><span class="cyc-l">周期未知</span></span>'
+            );
+          const pct = Math.round(cy.pct * 100);
+          return (
+            '<span class="cyc' +
+            (cy.past ? " past" : "") +
+            (big ? " big" : "") +
+            '" data-tip="本周期已过 ' +
+            pct +
+            '%"><span class="cyc-track"><span class="cyc-fill" style="width:' +
+            pct +
+            '%"></span><span class="cyc-mark" style="left:25%"></span><span class="cyc-mark" style="left:50%"></span><span class="cyc-mark" style="left:75%"></span></span><span class="cyc-l">' +
+            mdShort(cy.from) +
+            '<span class="cyc-sep"></span>' +
+            mdShort(cy.to) +
+            "</span></span>"
+          );
+        }
+
+        /* 弧形表：余额 / 每期发放 */
+        function arcPath(cx, r) {
+          const a0 = (135 * Math.PI) / 180,
+            a1 = (405 * Math.PI) / 180;
+          const x0 = cx + r * Math.cos(a0),
+            y0 = cx + r * Math.sin(a0),
+            x1 = cx + r * Math.cos(a1),
+            y1 = cx + r * Math.sin(a1);
+          return (
+            "M" +
+            x0.toFixed(2) +
+            " " +
+            y0.toFixed(2) +
+            " A" +
+            r +
+            " " +
+            r +
+            " 0 1 1 " +
+            x1.toFixed(2) +
+            " " +
+            y1.toFixed(2)
+          );
+        }
+        function gauge(e, size) {
+          const small = size < 60,
+            cx = size / 2,
+            sw = small ? 4 : 7,
+            r = cx - sw / 2 - 1,
+            d = arcPath(cx, r);
+          let ratio = null,
+            tone = "primary",
+            center = "",
+            dashed = false,
+            over = false,
+            inf = false;
+          if (e.kind === "unlimited") {
+            inf = true;
+            center = ic("infinity");
+          } else if (e.balance == null) {
+            dashed = true;
+            center = '<span class="g-q">' + (small ? "?" : "未知") + "</span>";
+          } else if (e.per_period) {
+            const raw = e.balance / e.per_period;
+            over = raw > 1;
+            ratio = Math.min(1, raw);
+            tone = raw < 0.2 ? "red" : raw < 0.4 ? "amber" : "primary";
+            if (!small) center = '<span class="g-n">' + Math.round(raw * 100) + "%</span>";
+          } else {
+            dashed = true;
+            if (!small)
+              center =
+                '<span class="g-n">' +
+                fmtN(e.balance) +
+                '</span><span class="g-u">' +
+                esc(e.unit) +
+                "</span>";
+          }
+          if (e.stale) tone = "amber";
+          if (over) tone = "over";
+          let ticks = "";
+          if (!small) {
+            [0, 0.25, 0.5, 0.75, 1].forEach(function (t) {
+              const a = ((135 + 270 * t) * Math.PI) / 180,
+                r1 = r - sw / 2 - 3,
+                r2 = r1 - 5;
+              ticks +=
+                '<line class="g-tick" x1="' +
+                (cx + r1 * Math.cos(a)).toFixed(2) +
+                '" y1="' +
+                (cx + r1 * Math.sin(a)).toFixed(2) +
+                '" x2="' +
+                (cx + r2 * Math.cos(a)).toFixed(2) +
+                '" y2="' +
+                (cx + r2 * Math.sin(a)).toFixed(2) +
+                '"/>';
+            });
+          }
+          return (
+            '<span class="gauge g-' +
+            tone +
+            (small ? " sm" : "") +
+            '" style="width:' +
+            size +
+            "px;height:" +
+            size +
+            'px">' +
+            '<svg width="' +
+            size +
+            '" height="' +
+            size +
+            '" viewBox="0 0 ' +
+            size +
+            " " +
+            size +
+            '" aria-hidden="true">' +
+            '<path d="' +
+            d +
+            '" class="g-track' +
+            (dashed ? " dashed" : "") +
+            '" stroke-width="' +
+            sw +
+            '"/>' +
+            (inf ? '<path d="' + d + '" class="g-inf" stroke-width="' + sw + '"/>' : "") +
+            (ratio != null
+              ? '<path d="' +
+                d +
+                '" class="g-val" stroke-width="' +
+                sw +
+                '" pathLength="100" stroke-dasharray="' +
+                (ratio * 100).toFixed(1) +
+                ' 100"/>'
+              : "") +
+            ticks +
+            '</svg><span class="g-c">' +
+            center +
+            "</span></span>"
+          );
+        }
+
+        /* ---------- 状态 ---------- */
+        const state = {
+          mode: "phone",
+          theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+          phone: {
+            tab: "upcoming",
+            detail: null,
+            seg: "overview",
+            filter: "all",
+            q: "",
+            spend: "actual",
+          },
+          desk: {
+            page: "upcoming",
+            sel: "sub_lumen",
+            filter: "all",
+            q: "",
+            spend: "actual",
+            over: null,
+            palQ: "",
+          },
+          bars: { phone: { USD: 5, CNY: 5 }, desk: { USD: 5, CNY: 5 } },
+        };
+        let SCALE = 1,
+          suppressClick = false,
+          newCount = 0;
+        function blankForm() {
+          return {
+            svc: "",
+            plan: "",
+            price: "",
+            cur: "USD",
+            cycle: "按月",
+            date: "2026-12-02",
+            renew: "on",
+            more: false,
+            src: "self_purchase",
+            credit: "unknown",
+            account: "",
+            cat: "未分类",
+            note: "",
+            calMonth: "2026-12",
+            err: false,
+          };
+        }
+        let form = blankForm();
+
+        /* ---------- 共享片段 ---------- */
+        function evRow(e, i, frame) {
+          const t = parseD(e.date),
+            dt = new Date(t),
+            m = dt.getUTCMonth() + 1;
+          const tone = urg(e.days_left);
+          const right = e.amount
+            ? '<span class="ev-amt">' + money(e.amount, e.currency) + "</span>"
+            : e.note
+              ? '<span class="ev-note">' + esc(e.note) + "</span>"
+              : "";
+          return (
+            '<button class="ev-row tone-' +
+            tone +
+            (frame === "phone" ? " press" : "") +
+            '" data-act="open" data-id="' +
+            e.subscription_id +
+            '" data-evrow="' +
+            i +
+            '">' +
+            '<span class="ev-date"><b>' +
+            dt.getUTCDate() +
+            "</b><small>" +
+            (m !== 11 ? m + "月 " : "") +
+            WD[dt.getUTCDay()] +
+            "</small></span>" +
+            '<span class="ev-main"><span class="ev-title">' +
+            esc(e.title) +
+            '</span><span class="ev-kind">' +
+            ic(EVI[e.event]) +
+            esc(e.label) +
+            "</span></span>" +
+            '<span class="ev-right">' +
+            right +
+            '<span class="days">' +
+            (e.days_left === 0 ? "今天" : e.days_left + " 天") +
+            "</span></span></button>"
+          );
+        }
+        function evGroups(frame, inPanel) {
+          const groups = [
+            ["7 天内", 0, 7],
+            ["8 到 14 天", 8, 14],
+            ["15 到 30 天", 15, 30],
+          ];
+          return groups
+            .map(function (g) {
+              const items = [];
+              D.upcoming.forEach(function (e, i) {
+                if (e.days_left >= g[1] && e.days_left <= g[2]) items.push(evRow(e, i, frame));
+              });
+              if (!items.length) return "";
+              return (
+                '<div class="grp-h"' +
+                (inPanel ? ' style="padding:12px 16px 6px"' : "") +
+                ">" +
+                g[0] +
+                '</div><div class="list"' +
+                (inPanel ? ' style="border-left:0;border-right:0;border-radius:0"' : "") +
+                ">" +
+                items.join("") +
+                "</div>"
+              );
+            })
+            .join("");
+        }
+        function rulerHTML(frame) {
+          const dayW = frame === "phone" ? 44 : 40,
+            pad = 22,
+            N = 31,
+            W = pad * 2 + dayW * (N - 1);
+          let h = "";
+          for (let i = 0; i < N; i++) {
+            const s = addDays(D.today, i),
+              dt = new Date(parseD(s)),
+              dom = dt.getUTCDate(),
+              wd = dt.getUTCDay(),
+              x = pad + i * dayW;
+            if (wd === 0 || wd === 6)
+              h +=
+                '<span class="r-we" style="left:' +
+                (x - dayW / 2) +
+                "px;width:" +
+                dayW +
+                'px"></span>';
+            const major = wd === 1;
+            h +=
+              '<span class="r-tick' +
+              (major ? " major" : "") +
+              '" style="left:' +
+              x +
+              'px"></span><span class="r-num' +
+              (major ? " major" : "") +
+              '" style="left:' +
+              x +
+              'px">' +
+              dom +
+              "</span>";
+            if (i < N - 1)
+              h += '<span class="r-tick half" style="left:' + (x + dayW / 2) + 'px"></span>';
+            if (dom === 1 && i > 0)
+              h +=
+                '<span class="r-mon" style="left:' +
+                x +
+                'px">' +
+                (dt.getUTCMonth() + 1) +
+                "月</span>";
+          }
+          h +=
+            '<span class="r-today" style="left:' +
+            pad +
+            'px"><span>今天 ' +
+            mdShort(D.today) +
+            "</span></span>";
+          const stack = {};
+          D.upcoming.forEach(function (e, i) {
+            const lvl = (stack[e.days_left] = (stack[e.days_left] || 0) + 1);
+            const step = frame === "phone" ? 28 : 30;
+            const hgt = (frame === "phone" ? 42 : 46) + (i % 2) * step + (lvl - 1) * step;
+            const head = e.amount ? SYM[e.currency] + trimZ(e.amount) : ic(EVI[e.event]);
+            h +=
+              '<button class="needle tone-' +
+              urg(e.days_left) +
+              '" style="left:' +
+              (pad + e.days_left * dayW) +
+              "px;--h:" +
+              hgt +
+              'px" data-act="needle" data-ev="' +
+              i +
+              '" aria-label="' +
+              esc(e.title + " " + e.label + " " + fullD(e.date)) +
+              '"><span class="needle-head">' +
+              head +
+              "</span></button>";
+          });
+          return (
+            '<div class="ruler"><div class="ruler-head"><span class="ruler-read">' +
+            ic("ruler") +
+            '<b data-read>—</b></span><span class="ruler-cnt" data-cnt></span></div>' +
+            '<div class="ruler-scroll" data-ruler data-dayw="' +
+            dayW +
+            '" data-pad="' +
+            pad +
+            '"><div class="ruler-track" style="width:' +
+            W +
+            'px">' +
+            h +
+            '<span class="r-base"></span></div></div></div>'
+          );
+        }
+        function initRulers(root) {
+          root.querySelectorAll("[data-ruler]").forEach(function (sc) {
+            const dayW = +sc.dataset.dayw,
+              pad = +sc.dataset.pad,
+              wrap = sc.closest(".ruler");
+            const read = wrap.querySelector("[data-read]"),
+              cnt = wrap.querySelector("[data-cnt]");
+            function upd() {
+              const first = Math.max(0, Math.min(30, Math.round(sc.scrollLeft / dayW)));
+              const last = Math.max(
+                first,
+                Math.min(30, Math.floor((sc.scrollLeft + sc.clientWidth - pad) / dayW)),
+              );
+              read.textContent =
+                mdShort(addDays(D.today, first)) + " – " + mdShort(addDays(D.today, last));
+              const n = D.upcoming.filter(function (e) {
+                return e.days_left >= first && e.days_left <= last;
+              }).length;
+              cnt.innerHTML = ic("target") + n + " 项";
+            }
+            sc.addEventListener("scroll", upd, { passive: true });
+            upd();
+            let down = false,
+              sx = 0,
+              sl = 0,
+              moved = 0;
+            sc.addEventListener("pointerdown", function (e) {
+              if (e.pointerType === "touch") return;
+              down = true;
+              sx = e.clientX;
+              sl = sc.scrollLeft;
+              moved = 0;
+            });
+            sc.addEventListener("pointermove", function (e) {
+              if (!down) return;
+              const dx = (e.clientX - sx) / SCALE;
+              moved = Math.max(moved, Math.abs(dx));
+              if (moved > 4) {
+                if (!sc.classList.contains("drag")) {
+                  sc.classList.add("drag");
+                  try {
+                    sc.setPointerCapture(e.pointerId);
+                  } catch (_) {}
+                }
+                sc.scrollLeft = sl - dx;
+              }
+            });
+            function end() {
+              if (down && moved > 4) {
+                suppressClick = true;
+                setTimeout(function () {
+                  suppressClick = false;
+                }, 0);
+              }
+              down = false;
+              sc.classList.remove("drag");
+            }
+            sc.addEventListener("pointerup", end);
+            sc.addEventListener("pointercancel", end);
+            sc.addEventListener(
+              "wheel",
+              function (e) {
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                  sc.scrollLeft += e.deltaY;
+                  e.preventDefault();
+                }
+              },
+              { passive: false },
+            );
+          });
+        }
+        function readoutCells() {
+          const sp = D.spending;
+          return (
+            '<div class="ro-cell"><div class="ro-l">' +
+            ic("wallet") +
+            sp.month_label +
+            '实付</div><div class="ro-v">' +
+            sp.actual
+              .map(function (a) {
+                return money(a.amount, a.currency);
+              })
+              .join("") +
+            "</div>" +
+            '<span class="conv" data-tip="按 ' +
+            fullD(sp.converted_note.rate_date) +
+            ' 汇率换算，仅供参考">' +
+            ic("info") +
+            "约 " +
+            SYM[sp.converted_note.currency] +
+            sp.converted_note.amount +
+            "</span></div>" +
+            '<div class="ro-cell"><div class="ro-l">' +
+            ic("trending-up") +
+            '30 天预计</div><div class="ro-v">' +
+            sp.forecast_30d
+              .map(function (a) {
+                return money(a.amount, a.currency);
+              })
+              .join("") +
+            "</div></div>"
+          );
+        }
+        function remRows() {
+          if (!D.reminders.length)
+            return (
+              '<div class="empty" style="padding:28px 16px">' +
+              ic("check") +
+              "<span>没有未处理的提醒</span></div>"
+            );
+          return D.reminders
+            .map(function (r) {
+              return (
+                '<div class="rem"><span class="rem-ic">' +
+                ic("bell") +
+                '</span><span><span class="rem-t">' +
+                esc(r.title) +
+                '</span><span class="rem-d" style="display:block">' +
+                esc(r.event) +
+                "，" +
+                fullD(r.event_at) +
+                "</span></span>" +
+                '<button class="ack" data-act="ack" data-id="' +
+                r.id +
+                '">' +
+                ic("check") +
+                "已处理</button></div>"
+              );
+            })
+            .join("");
+        }
+        const FILTERS = [
+          [
+            "all",
+            "全部",
+            function () {
+              return true;
+            },
+          ],
+          [
+            "active",
+            "使用中",
+            function (s) {
+              return s.usage_status === "active";
+            },
+          ],
+          [
+            "trial",
+            "试用",
+            function (s) {
+              return s.usage_status === "trial";
+            },
+          ],
+          [
+            "pending",
+            "待激活",
+            function (s) {
+              return s.usage_status === "pending_activation" || s.usage_status === "pending_claim";
+            },
+          ],
+          [
+            "expired",
+            "已到期",
+            function (s) {
+              return s.usage_status === "expired";
+            },
+          ],
+          [
+            "review",
+            "需核对",
+            function (s) {
+              return s.availability === "needs_review";
+            },
+          ],
+        ];
+        function matchQ(s, q) {
+          if (!q) return true;
+          q = q.toLowerCase();
+          return [s.service, s.plan, s.category]
+            .concat(s.tags || [], s.use_cases || [])
+            .some(function (x) {
+              return x && String(x).toLowerCase().indexOf(q) >= 0;
+            });
+        }
+        function useHit(s, q) {
+          if (!q) return "";
+          q = q.toLowerCase();
+          if (
+            [s.service, s.plan].some(function (x) {
+              return x && x.toLowerCase().indexOf(q) >= 0;
+            })
+          )
+            return "";
+          const u = (s.use_cases || []).concat(s.tags || []).find(function (x) {
+            return x.toLowerCase().indexOf(q) >= 0;
+          });
+          return u ? '<span class="hit">' + ic("search") + esc(u) + "</span>" : "";
+        }
+        function sortSubs(arr) {
+          return arr.slice().sort(function (a, b) {
+            const ea = a.usage_status === "expired",
+              eb = b.usage_status === "expired";
+            if (ea !== eb) return ea ? 1 : -1;
+            const da = a.next_event ? a.next_event.days_left : 999,
+              db = b.next_event ? b.next_event.days_left : 999;
+            return da - db;
+          });
+        }
+        function filtered(st) {
+          const f = FILTERS.find(function (x) {
+            return x[0] === st.filter;
+          })[2];
+          return sortSubs(
+            D.subscriptions.filter(function (s) {
+              return f(s) && matchQ(s, st.q);
+            }),
+          );
+        }
+        function chipsHTML(frame) {
+          const st = state[frame];
+          return FILTERS.map(function (f) {
+            const n = D.subscriptions.filter(function (s) {
+              return f[2](s) && matchQ(s, st.q);
+            }).length;
+            return (
+              '<button class="chip' +
+              (st.filter === f[0] ? " on" : "") +
+              '" data-act="filter" data-v="' +
+              f[0] +
+              '" aria-pressed="' +
+              (st.filter === f[0]) +
+              '">' +
+              f[1] +
+              "<i>" +
+              n +
+              "</i></button>"
+            );
+          }).join("");
+        }
+        function emptyFilter() {
+          return (
+            '<div class="empty">' +
+            ic("search") +
+            '<span>没有匹配的订阅</span><button class="btn-ghost" data-act="clearf">' +
+            ic("x") +
+            "清除筛选</button></div>"
+          );
+        }
+        function nextLine(s) {
+          const ne = s.next_event;
+          if (!ne) return '<span class="sub-next none">' + ic("minus") + "无近期事件</span>";
+          return (
+            '<span class="sub-next tone-' +
+            urg(ne.days_left) +
+            '">' +
+            ic(EVL[ne.label] || "clock") +
+            esc(ne.label) +
+            "<b>" +
+            ne.days_left +
+            " 天</b></span>"
+          );
+        }
+        function expiringFlag(s) {
+          let out = "";
+          (s.entitlements || []).forEach(function (e) {
+            (e.batches || []).forEach(function (b) {
+              const dl = daysBetween(D.today, b.expires_at);
+              if (dl <= 7)
+                out +=
+                  '<span class="flag tone-' +
+                  urg(dl) +
+                  '">' +
+                  ic("coins") +
+                  fmtN(b.amount) +
+                  " " +
+                  esc(e.unit) +
+                  " " +
+                  dl +
+                  " 天后失效</span>";
+            });
+          });
+          return out;
+        }
+        function passFlags(s) {
+          const p = parentOf(s);
+          let out = "";
+          if (p) out += '<span class="pass">' + ic("layers") + esc(p.service) + "</span>";
+          if (s.children)
+            out += '<span class="pass">' + ic("layers") + "含 " + s.children.length + " 项</span>";
+          return out;
+        }
+        function subRow(s, q) {
+          const ents = (s.entitlements || []).slice(0, 2);
+          const flags = expiringFlag(s) + passFlags(s) + useHit(s, q);
+          return (
+            '<button class="sub press" data-act="popen" data-id="' +
+            s.id +
+            '">' +
+            '<span class="sub-top"><span class="sub-name">' +
+            esc(s.service) +
+            '</span><span class="sub-plan">' +
+            esc(s.plan) +
+            "</span>" +
+            avail(s.availability) +
+            "</span>" +
+            '<span class="sub-mid">' +
+            nextLine(s) +
+            monthly(s) +
+            "</span>" +
+            cycleBar(cycle(s)) +
+            (ents.length
+              ? '<span class="sub-ents">' +
+                ents
+                  .map(function (e) {
+                    return (
+                      '<span class="sub-ent">' +
+                      gauge(e, 36) +
+                      '<span><span class="sub-en">' +
+                      esc(e.name) +
+                      '</span><span class="sub-ev">' +
+                      entVal(e) +
+                      "</span></span></span>"
+                    );
+                  })
+                  .join("") +
+                "</span>"
+              : "") +
+            (flags ? '<span class="sub-tags">' + flags + "</span>" : "") +
+            "</button>"
+          );
+        }
+        function prop(icon, label, value) {
+          return '<div class="prop"><dt>' + ic(icon) + label + "</dt><dd>" + value + "</dd></div>";
+        }
+        function propsHTML(s) {
+          const pr = s.price || {};
+          const priceV =
+            (pr.amount == null ? '<span class="unk">未知</span>' : money(pr.amount, pr.currency)) +
+            ' <span class="muted">' +
+            esc(pr.cycle || "") +
+            "</span>";
+          const nextC = s.next_charge_at
+            ? fullD(s.next_charge_at)
+            : s.auto_renew === "on"
+              ? '<span class="unk">未知</span>'
+              : '<span class="muted">无</span>';
+          return (
+            '<dl class="props">' +
+            prop("activity", "使用状态", USAGE[s.usage_status]) +
+            prop("repeat", "自动续费", RENEW[s.auto_renew]) +
+            prop("box", "来源", SRC[s.source_type]) +
+            prop("credit-card", "价格", priceV) +
+            prop(
+              "wallet",
+              "月均",
+              '<span style="display:flex;flex-direction:column;align-items:flex-end">' +
+                monthly(s, true) +
+                "</span>",
+            ) +
+            prop(
+              "calendar",
+              "开始",
+              s.start_at ? fullD(s.start_at) : '<span class="unk">未知</span>',
+            ) +
+            prop(
+              "calendar",
+              "结束",
+              s.end_at ? fullD(s.end_at) : '<span class="muted">未设置</span>',
+            ) +
+            prop("clock", "下次扣费", nextC) +
+            prop("user", "账号", esc(s.account)) +
+            prop("folder", "分类", esc(s.category)) +
+            prop(
+              "tag",
+              "标签",
+              (s.tags || [])
+                .map(function (t) {
+                  return '<span class="tag">' + esc(t) + "</span>";
+                })
+                .join("") || '<span class="muted">无</span>',
+            ) +
+            "</dl>"
+          );
+        }
+        function attnHTML(s) {
+          if (!s.attention || !s.attention.length) return "";
+          return (
+            '<div class="attn">' +
+            ic("alert") +
+            "<ul>" +
+            s.attention
+              .map(function (a) {
+                return "<li>" + esc(a) + "</li>";
+              })
+              .join("") +
+            "</ul></div>"
+          );
+        }
+        function relateHTML(s, frame) {
+          const p = parentOf(s);
+          let out = "";
+          if (p)
+            out +=
+              '<button data-act="' +
+              (frame === "phone" ? "popen" : "dsel") +
+              '" data-id="' +
+              p.id +
+              '">' +
+              ic("layers") +
+              "来自 " +
+              esc(p.service) +
+              ic("chevron-right") +
+              "</button>";
+          (s.children || []).forEach(function (cid) {
+            const c = byId[cid];
+            if (c)
+              out +=
+                '<button data-act="' +
+                (frame === "phone" ? "popen" : "dsel") +
+                '" data-id="' +
+                c.id +
+                '">' +
+                ic("layers") +
+                esc(c.service) +
+                " " +
+                esc(c.plan) +
+                ic("chevron-right") +
+                "</button>";
+          });
+          return out ? '<div class="relate">' + out + "</div>" : "";
+        }
+        function entCard(e, s) {
+          const rows = [prop("coins", "余额", entVal(e))];
+          if (e.used_label)
+            rows.push(prop("activity", "已用", esc(e.used_label.replace("已用 ", ""))));
+          if (e.kind !== "unlimited") {
+            rows.push(
+              prop(
+                "info",
+                "性质",
+                e.value_kind ? esc(e.value_kind) : '<span class="unk">未知</span>',
+              ),
+            );
+            rows.push(
+              prop(
+                "clock",
+                "观测",
+                e.observed_at ? fullD(e.observed_at) : '<span class="unk">未知</span>',
+              ),
+            );
+          }
+          rows.push(
+            prop(
+              "repeat",
+              "刷新",
+              esc(e.refresh) +
+                (e.refresh_at ? ' <span class="muted">' + fullD(e.refresh_at) + "</span>" : ""),
+            ),
+          );
+          rows.push(prop("layers", "滚存", esc(e.rollover)));
+          let extra = "";
+          if (e.batches)
+            extra +=
+              '<div class="batches">' +
+              e.batches
+                .map(function (b) {
+                  const dl = daysBetween(D.today, b.expires_at);
+                  return (
+                    '<div class="batch tone-' +
+                    (dl <= 7 ? urg(dl) : "teal") +
+                    '"><span class="num">' +
+                    fmtN(b.amount) +
+                    " " +
+                    esc(e.unit) +
+                    '</span><span class="muted">' +
+                    fullD(b.expires_at) +
+                    ' 失效</span><span class="days">' +
+                    dl +
+                    " 天</span></div>"
+                  );
+                })
+                .join("") +
+              "</div>";
+          if (e.stale) extra += '<div class="warn">' + ic("alert") + "观测已超过 30 天</div>";
+          const kind = KIND[e.kind || "periodic"];
+          return (
+            '<div class="ent"><div class="ent-top">' +
+            gauge(e, 84) +
+            '<div><div class="ent-name">' +
+            esc(e.name) +
+            '</div><div class="ent-kind">' +
+            kind +
+            '</div></div></div><dl class="props sm">' +
+            rows.join("") +
+            "</dl>" +
+            extra +
+            "</div>"
+          );
+        }
+        function entsHTML(s) {
+          const ents = s.entitlements || [];
+          if (!ents.length)
+            return (
+              '<div class="empty" style="padding:28px 16px">' +
+              ic("gauge") +
+              '<span>还没有权益</span><button class="btn-ghost" data-act="todo">' +
+              ic("plus") +
+              "添加权益</button></div>"
+            );
+          return (
+            ents
+              .map(function (e) {
+                return entCard(e, s);
+              })
+              .join("") +
+            '<div class="addrow"><button class="btn-ghost" data-act="todo">' +
+            ic("pencil") +
+            "记录余额</button></div>"
+          );
+        }
+        function paysHTML(s) {
+          const ps = s.payments || [];
+          if (!ps.length)
+            return (
+              '<div class="empty" style="padding:28px 16px">' +
+              ic("receipt") +
+              '<span>还没有付款记录</span><button class="btn-ghost" data-act="todo">' +
+              ic("plus") +
+              "记录付款</button></div>"
+            );
+          return ps
+            .map(function (p) {
+              return (
+                '<div class="pay"><span class="num">' +
+                fullD(p.date) +
+                '</span><span class="tag">' +
+                esc(p.kind) +
+                '</span><span class="pay-amt">' +
+                money(p.amount, p.currency) +
+                '</span><span class="pay-sub">' +
+                ic("check") +
+                esc(p.confirmation) +
+                "</span></div>"
+              );
+            })
+            .join("");
+        }
+        function historyOf(s) {
+          const h = [];
+          if (s.payments && s.payments[0])
+            h.push({ at: s.payments[0].date, ch: "界面", what: "记录付款" });
+          const e = (s.entitlements || []).find(function (x) {
+            return x.observed_at;
+          });
+          if (e) h.push({ at: e.observed_at, ch: "MCP", what: "更新余额：" + e.name });
+          if (s.start_at) h.push({ at: s.start_at, ch: "界面", what: "新建" });
+          return h.sort(function (a, b) {
+            return b.at.localeCompare(a.at);
+          });
+        }
+        function moreHTML(s) {
+          const uc =
+            (s.use_cases || [])
+              .map(function (u) {
+                return '<div class="uc">' + ic("target") + esc(u) + "</div>";
+              })
+              .join("") || '<div class="muted">无</div>';
+          const rem = D.upcoming.filter(function (e) {
+            return e.subscription_id === s.id;
+          });
+          const remH = rem.length
+            ? '<div class="list">' +
+              rem
+                .map(function (e) {
+                  return evRow(e, D.upcoming.indexOf(e), "none");
+                })
+                .join("") +
+              "</div>"
+            : '<div class="muted">30 天内没有提醒</div>';
+          const hist =
+            historyOf(s)
+              .map(function (h) {
+                return (
+                  '<div class="hist"><span class="num">' +
+                  fullD(h.at) +
+                  "</span><span>" +
+                  esc(h.what) +
+                  '</span><span class="tag">' +
+                  h.ch +
+                  "</span></div>"
+                );
+              })
+              .join("") || '<div class="muted">无</div>';
+          return (
+            '<div class="sec-t">' +
+            ic("target") +
+            '用途</div><div class="card">' +
+            uc +
+            "</div>" +
+            '<div class="sec-t">' +
+            ic("bell") +
+            "提醒</div>" +
+            remH +
+            '<div class="sec-t">' +
+            ic("history") +
+            '历史</div><div class="card">' +
+            hist +
+            "</div>"
+          );
+        }
+        function actsHTML(s) {
+          function L(k) {
+            return (s.links || []).find(function (l) {
+              return l.kind === k;
+            });
+          }
+          function b(l, icon, label, cls) {
+            if (!l)
+              return (
+                '<button class="act" disabled aria-label="' +
+                label +
+                '（未设置）">' +
+                ic(icon) +
+                "<span>" +
+                label +
+                "</span></button>"
+              );
+            return (
+              '<button class="act' +
+              (cls ? " " + cls : "") +
+              '" data-act="link" data-url="' +
+              esc(l.url) +
+              '">' +
+              ic(icon) +
+              "<span>" +
+              label +
+              "</span></button>"
+            );
+          }
+          const renew =
+            s.auto_renew === "on" || s.auto_renew === "unknown"
+              ? '<button class="act danger" data-act="renew-off" data-id="' +
+                s.id +
+                '">' +
+                ic("repeat-off") +
+                "<span>关闭续费</span></button>"
+              : '<button class="act" disabled>' +
+                ic("repeat-off") +
+                "<span>" +
+                (s.auto_renew === "off" ? "续费已关闭" : "无需续费") +
+                "</span></button>";
+          return (
+            '<div class="acts">' +
+            b(L("feature") || L("legacy"), "external-link", "功能入口") +
+            b(L("manage"), "credit-card", "管理账单") +
+            b(L("cancel"), "circle-x", "取消入口", "danger") +
+            renew +
+            "</div>"
+          );
+        }
+        function countdown(s) {
+          const ne = s.next_event;
+          if (!ne) return '<div class="cdn none">' + ic("clock") + "<span>无近期事件</span></div>";
+          return (
+            '<div class="cdn tone-' +
+            urg(ne.days_left) +
+            '"><span class="cdn-n cond num">' +
+            ne.days_left +
+            '</span><span class="cdn-r"><span class="cdn-u">天后</span><span class="cdn-l">' +
+            ic(EVL[ne.label] || "clock") +
+            esc(ne.label) +
+            '<span class="num">' +
+            fullD(ne.date) +
+            "</span></span></span></div>"
+          );
+        }
+        function heroChips(s) {
+          return (
+            avail(s.availability) +
+            '<span class="meta">' +
+            ic("activity") +
+            USAGE[s.usage_status] +
+            '</span><span class="meta">' +
+            ic("repeat") +
+            RENEW[s.auto_renew] +
+            "</span>" +
+            passFlags(s)
+          );
+        }
+
+        /* 花费 */
+        function chartHTML(cur, frame) {
+          const ms = D.spending.monthly;
+          const vals = ms.map(function (m) {
+            return parseFloat(String(m[cur]).replace(/,/g, ""));
+          });
+          const max = Math.max.apply(null, vals);
+          const sel = state.bars[frame][cur];
+          const yr = D.spending.yearly_total.find(function (y) {
+            return y.currency === cur;
+          });
+          return (
+            '<div class="chart"><div class="chart-h"><span class="cur">' +
+            cur +
+            '</span><span class="chart-read"><span class="muted">' +
+            ms[sel].month +
+            '</span><b class="num">' +
+            SYM[cur] +
+            ms[sel][cur] +
+            "</b></span></div>" +
+            '<div class="bars">' +
+            vals
+              .map(function (v, i) {
+                return (
+                  '<button class="bar' +
+                  (i === sel ? " on" : "") +
+                  (i === vals.length - 1 ? " cur-m" : "") +
+                  '" data-act="bar" data-cur="' +
+                  cur +
+                  '" data-i="' +
+                  i +
+                  '" aria-label="' +
+                  ms[i].month +
+                  " " +
+                  SYM[cur] +
+                  ms[i][cur] +
+                  '"><span class="bar-fill" style="height:' +
+                  ((v / max) * 100).toFixed(1) +
+                  '%"></span><span class="bar-m">' +
+                  ms[i].month +
+                  "</span></button>"
+                );
+              })
+              .join("") +
+            "</div>" +
+            '<div class="chart-f">' +
+            ic("calendar") +
+            '今年<b class="num">' +
+            money(yr.amount, cur) +
+            "</b></div></div>"
+          );
+        }
+        function rankRows() {
+          const by = { USD: [], CNY: [] },
+            unk = [];
+          D.subscriptions
+            .filter(function (s) {
+              return s.usage_status !== "expired";
+            })
+            .forEach(function (s) {
+              if (s.monthly.amount == null || !s.monthly.currency) unk.push(s);
+              else (by[s.monthly.currency] = by[s.monthly.currency] || []).push(s);
+            });
+          let out = "";
+          Object.keys(by).forEach(function (cur) {
+            const arr = by[cur].sort(function (a, b) {
+              return parseFloat(b.monthly.amount) - parseFloat(a.monthly.amount);
+            });
+            if (!arr.length) return;
+            const max = parseFloat(arr[0].monthly.amount) || 1;
+            out +=
+              '<div class="grp-h" style="padding:12px 14px 6px"><span class="cur">' +
+              cur +
+              "</span></div>";
+            out += arr
+              .map(function (s) {
+                return (
+                  '<button class="rank" data-act="open" data-id="' +
+                  s.id +
+                  '"><span class="rank-n">' +
+                  esc(s.service) +
+                  '</span><span class="rank-bar"><span style="width:' +
+                  ((parseFloat(s.monthly.amount) / max) * 100).toFixed(1) +
+                  '%"></span></span>' +
+                  monthly(s) +
+                  "</button>"
+                );
+              })
+              .join("");
+          });
+          if (unk.length) {
+            out += '<div class="grp-h" style="padding:12px 14px 6px">无法折算</div>';
+            out += unk
+              .map(function (s) {
+                return (
+                  '<button class="rank" data-act="open" data-id="' +
+                  s.id +
+                  '"><span class="rank-n">' +
+                  esc(s.service) +
+                  '</span><span class="rank-bar"></span><span class="unk">未知</span></button>'
+                );
+              })
+              .join("");
+          }
+          return out;
+        }
+        function forecastHTML() {
+          const charges = D.upcoming.filter(function (e) {
+            return e.amount;
+          });
+          let out = "";
+          D.spending.forecast_30d.forEach(function (f) {
+            const list = charges.filter(function (e) {
+              return e.currency === f.currency;
+            });
+            out +=
+              '<div class="grp-h" style="padding:12px 14px 6px"><span class="cur">' +
+              f.currency +
+              '</span><span class="num" style="color:var(--ink);font-weight:600">' +
+              money(f.amount, f.currency) +
+              "</span></div>";
+            out += list
+              .map(function (e) {
+                return (
+                  '<button class="fc" data-act="open" data-id="' +
+                  e.subscription_id +
+                  '"><span class="num muted">' +
+                  mdShort(e.date) +
+                  "</span><span>" +
+                  esc(e.title) +
+                  '</span><span class="num" style="font-weight:600">' +
+                  money(e.amount, e.currency) +
+                  "</span></button>"
+                );
+              })
+              .join("");
+          });
+          return out;
+        }
+        function spendSeg(frame) {
+          const v = state[frame].spend;
+          return (
+            '<div class="seg' +
+            (frame === "phone" ? " full" : "") +
+            '" role="tablist"><button class="' +
+            (v === "actual" ? "on" : "") +
+            '" data-act="spend" data-v="actual" role="tab" aria-selected="' +
+            (v === "actual") +
+            '">' +
+            ic("receipt") +
+            '实付</button><button class="' +
+            (v === "forecast" ? "on" : "") +
+            '" data-act="spend" data-v="forecast" role="tab" aria-selected="' +
+            (v === "forecast") +
+            '">' +
+            ic("trending-up") +
+            "预计</button></div>"
+          );
+        }
+
+        /* ---------- 表单（手机底部面板 / 桌面对话框共用） ---------- */
+        function segF(f, k, opts) {
+          return (
+            '<div class="seg full" role="radiogroup">' +
+            opts
+              .map(function (o) {
+                return (
+                  '<button type="button" role="radio" aria-checked="' +
+                  (form[k] === o[0]) +
+                  '" class="' +
+                  (form[k] === o[0] ? "on" : "") +
+                  '" data-act="fset" data-k="' +
+                  k +
+                  '" data-v="' +
+                  o[0] +
+                  '">' +
+                  o[1] +
+                  "</button>"
+                );
+              })
+              .join("") +
+            "</div>"
+          );
+        }
+        function calHTML() {
+          const p = form.calMonth.split("-").map(Number),
+            y = p[0],
+            m = p[1];
+          const start = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(),
+            days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+          let cells = "";
+          for (let i = 0; i < start; i++) cells += "<span></span>";
+          for (let d = 1; d <= days; d++) {
+            const s = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+            cells +=
+              '<button type="button" class="cday' +
+              (s === form.date ? " on" : "") +
+              (s === D.today ? " today" : "") +
+              '" data-act="fset" data-k="date" data-v="' +
+              s +
+              '">' +
+              d +
+              "</button>";
+          }
+          return (
+            '<div class="cal-h"><button type="button" data-act="calnav" data-d="-1" aria-label="上个月">' +
+            ic("chevron-left") +
+            "</button><b>" +
+            y +
+            "年" +
+            m +
+            '月</b><button type="button" data-act="calnav" data-d="1" aria-label="下个月">' +
+            ic("chevron-right") +
+            "</button></div>" +
+            '<div class="cal-w">' +
+            "日一二三四五六"
+              .split("")
+              .map(function (w) {
+                return "<span>" + w + "</span>";
+              })
+              .join("") +
+            '</div><div class="cal-g">' +
+            cells +
+            "</div>" +
+            '<button type="button" class="cal-unk" data-act="fset" data-k="date" data-v="">' +
+            ic("help") +
+            "日期未知</button>"
+          );
+        }
+        function formHTML(f) {
+          const curOpts = [
+            ["USD", "$"],
+            ["CNY", "¥"],
+            ["EUR", "€"],
+            ["未知", ""],
+          ];
+          const cats = ["未分类"].concat(D.categories);
+          const wide = f === "desk" ? " wide" : "";
+          let more = "";
+          if (form.more) {
+            more =
+              '<div class="field' +
+              wide +
+              '"><span class="fl">' +
+              ic("box") +
+              "来源</span>" +
+              segF(f, "src", [
+                ["self_purchase", "自购"],
+                ["bundle_pass", "Pass"],
+                ["gift", "赠送"],
+                ["trial", "试用"],
+              ]) +
+              "</div>" +
+              '<div class="field"><span class="fl">' +
+              ic("coins") +
+              "积分制</span>" +
+              segF(f, "credit", [
+                ["yes", "是"],
+                ["no", "否"],
+                ["unknown", "未知"],
+              ]) +
+              "</div>" +
+              '<div class="field"><label class="fl" for="' +
+              f +
+              '-acc">' +
+              ic("user") +
+              '账号</label><input id="' +
+              f +
+              '-acc" class="inp" data-in="account" value="' +
+              esc(form.account) +
+              '" placeholder="未知"></div>' +
+              '<div class="field sel"><span class="fl">' +
+              ic("folder") +
+              '分类</span><button type="button" class="sel-btn" data-act="pop" aria-haspopup="listbox"><span>' +
+              esc(form.cat) +
+              "</span>" +
+              ic("chevron-down") +
+              '</button><div class="pop up" role="listbox">' +
+              cats
+                .map(function (c) {
+                  return (
+                    '<button type="button" data-act="fset" data-k="cat" data-v="' +
+                    esc(c) +
+                    '" class="' +
+                    (form.cat === c ? "on" : "") +
+                    '">' +
+                    ic("folder") +
+                    esc(c) +
+                    (form.cat === c ? ic("check", "ml") : "") +
+                    "</button>"
+                  );
+                })
+                .join("") +
+              "</div></div>" +
+              '<div class="field' +
+              wide +
+              '"><label class="fl" for="' +
+              f +
+              '-note">' +
+              ic("pencil") +
+              '备注</label><textarea id="' +
+              f +
+              '-note" class="inp" data-in="note">' +
+              esc(form.note) +
+              "</textarea></div>";
+          }
+          return (
+            '<div class="form">' +
+            '<div class="field combo' +
+            wide +
+            '"><label class="fl" for="' +
+            f +
+            '-svc">' +
+            ic("box") +
+            '服务</label><input id="' +
+            f +
+            '-svc" class="inp' +
+            (form.err ? " bad" : "") +
+            '" data-in="svc" value="' +
+            esc(form.svc) +
+            '" autocomplete="off" placeholder="搜索已有服务或输入新名称">' +
+            '<div class="pop" id="' +
+            f +
+            '-svcpop" role="listbox"></div>' +
+            (form.err ? '<span class="err">' + ic("alert") + "填写服务名后再保存</span>" : "") +
+            "</div>" +
+            '<div class="field"><label class="fl" for="' +
+            f +
+            '-plan">' +
+            ic("layers") +
+            '套餐</label><input id="' +
+            f +
+            '-plan" class="inp" data-in="plan" value="' +
+            esc(form.plan) +
+            '" placeholder="未知"></div>' +
+            '<div class="field"><span class="fl">' +
+            ic("credit-card") +
+            '价格</span><div class="row2"><input class="inp num" inputmode="decimal" data-in="price" value="' +
+            esc(form.price) +
+            '" placeholder="未知" aria-label="金额">' +
+            '<div class="sel"><button type="button" class="sel-btn" data-act="pop" aria-haspopup="listbox"><span>' +
+            (form.cur === "未知" ? "币种未知" : form.cur) +
+            "</span>" +
+            ic("chevron-down") +
+            '</button><div class="pop" role="listbox">' +
+            curOpts
+              .map(function (c) {
+                return (
+                  '<button type="button" data-act="fset" data-k="cur" data-v="' +
+                  c[0] +
+                  '" class="' +
+                  (form.cur === c[0] ? "on" : "") +
+                  '">' +
+                  (c[1] ? '<b class="num" style="width:16px">' + c[1] + "</b>" : ic("help")) +
+                  (c[0] === "未知" ? "币种未知" : c[0]) +
+                  (form.cur === c[0] ? ic("check", "ml") : "") +
+                  "</button>"
+                );
+              })
+              .join("") +
+            "</div></div></div></div>" +
+            '<div class="field"><span class="fl">' +
+            ic("repeat") +
+            "周期</span>" +
+            segF(f, "cycle", [
+              ["按月", "按月"],
+              ["按年", "按年"],
+              ["一次性", "一次性"],
+              ["其他", "其他"],
+            ]) +
+            "</div>" +
+            '<div class="field cal-wrap"><span class="fl">' +
+            ic("calendar") +
+            '下次扣费</span><button type="button" class="sel-btn" data-act="pop">' +
+            (form.date
+              ? '<span class="num">' + fullD(form.date) + "</span>"
+              : '<span class="unk">未知</span>') +
+            ic("calendar") +
+            '</button><div class="pop cal-pop' +
+            (f === "desk" ? " up" : "") +
+            '" id="' +
+            f +
+            '-cal">' +
+            calHTML() +
+            "</div></div>" +
+            '<div class="field"><span class="fl">' +
+            ic("repeat") +
+            "自动续费</span>" +
+            segF(f, "renew", [
+              ["on", "开启"],
+              ["off", "关闭"],
+              ["unknown", "未知"],
+            ]) +
+            "</div>" +
+            '<button type="button" class="more-t' +
+            wide +
+            '" data-act="fmore" aria-expanded="' +
+            form.more +
+            '">' +
+            ic(form.more ? "chevron-down" : "chevron-right") +
+            "更多</button>" +
+            more +
+            "</div>"
+          );
+        }
+        function formBox(f) {
+          return document.getElementById(f === "phone" ? "psheet-b" : "dk-form-b");
+        }
+        function renderForm(f) {
+          const box = formBox(f);
+          if (box) box.innerHTML = formHTML(f);
+        }
+        function svcPop(f) {
+          const pop = document.getElementById(f + "-svcpop");
+          if (!pop) return;
+          const q = form.svc.trim();
+          if (!q) {
+            pop.classList.remove("on");
+            return;
+          }
+          const svcs = Array.from(
+            new Set(
+              D.subscriptions.map(function (s) {
+                return s.service;
+              }),
+            ),
+          );
+          const hits = svcs
+            .filter(function (s) {
+              return s.toLowerCase().indexOf(q.toLowerCase()) >= 0;
+            })
+            .slice(0, 5);
+          let h = hits
+            .map(function (s) {
+              return (
+                '<button type="button" data-act="svcpick" data-v="' +
+                esc(s) +
+                '">' +
+                ic("box") +
+                esc(s) +
+                "</button>"
+              );
+            })
+            .join("");
+          if (
+            !hits.some(function (s) {
+              return s.toLowerCase() === q.toLowerCase();
+            })
+          )
+            h +=
+              '<button type="button" data-act="svcpick" data-v="' +
+              esc(q) +
+              '">' +
+              ic("plus") +
+              "新建服务「" +
+              esc(q) +
+              "」</button>";
+          pop.innerHTML = h;
+          pop.classList.add("on");
+        }
+        function saveForm(f) {
+          if (!form.svc.trim()) {
+            form.err = true;
+            renderForm(f);
+            const el = document.getElementById(f + "-svc");
+            if (el) el.focus();
+            return;
+          }
+          newCount++;
+          const cur = form.cur === "未知" ? null : form.cur;
+          const price = form.price.trim() || null;
+          const s = {
+            id: "sub_new_" + newCount,
+            service: form.svc.trim(),
+            plan: form.plan.trim() || "未知",
+            account: form.account.trim() || "未知",
+            category: form.cat,
+            tags: [],
+            usage_status: "active",
+            auto_renew: form.renew,
+            availability: "unknown",
+            source_type: form.src,
+            price: { amount: price, currency: cur, cycle: form.cycle },
+            monthly: {
+              amount: price && cur && form.cycle === "按月" ? price : null,
+              currency: price && cur && form.cycle === "按月" ? cur : null,
+              basis: price && cur && form.cycle === "按月" ? "按当前价格折算" : "无法折算",
+            },
+            start_at: null,
+            end_at: null,
+            next_charge_at: form.date || null,
+            next_event: form.date
+              ? { label: "预计扣费", date: form.date, days_left: daysBetween(D.today, form.date) }
+              : null,
+            credit_based: form.credit,
+            entitlements: [],
+            links: [],
+            use_cases: [],
+            payments: [],
+            attention: [],
+          };
+          D.subscriptions.push(s);
+          byId[s.id] = s;
+          const name = s.service;
+          form = blankForm();
+          if (f === "phone") {
+            closeSheet();
+            renderPhone();
+          } else {
+            closeOver();
+            state.desk.page = "subs";
+            state.desk.sel = s.id;
+            renderDesk();
+          }
+          toast("已新建 " + name, f);
+        }
+
+        /* ---------- 手机 ---------- */
+        const PTABS = [
+          ["upcoming", "近期", "calendar-clock"],
+          ["subs", "订阅", "list"],
+          ["spend", "花费", "chart"],
+          ["me", "我的", "user"],
+        ];
+        function renderPhone() {
+          const st = state.phone;
+          document.getElementById("pnav").innerHTML = PTABS.map(function (t) {
+            return (
+              '<button class="' +
+              (st.tab === t[0] ? "on" : "") +
+              '" data-act="ptab" data-v="' +
+              t[0] +
+              '" aria-current="' +
+              (st.tab === t[0] ? "page" : "false") +
+              '">' +
+              ic(t[2]) +
+              t[1] +
+              "</button>"
+            );
+          }).join("");
+          const v = document.getElementById("pview");
+          let h = "";
+          if (st.tab === "upcoming") {
+            h =
+              '<div class="readout">' +
+              readoutCells() +
+              "</div>" +
+              rulerHTML("phone") +
+              (D.reminders.length
+                ? '<div class="grp-h">未处理提醒</div><div class="list">' + remRows() + "</div>"
+                : "") +
+              '<button class="review press" data-act="review">' +
+              ic("alert") +
+              D.needs_review_count +
+              " 项需核对" +
+              ic("chevron-right") +
+              "</button>" +
+              evGroups("phone");
+          } else if (st.tab === "subs") {
+            h =
+              '<label class="search">' +
+              ic("search") +
+              '<input data-q="phone" value="' +
+              esc(st.q) +
+              '" placeholder="名称或用途" aria-label="搜索订阅"></label>' +
+              '<div class="chips" id="p-chips">' +
+              chipsHTML("phone") +
+              '</div><div id="p-list">' +
+              pList() +
+              "</div>";
+          } else if (st.tab === "spend") {
+            h = '<div style="padding-top:6px">' + spendSeg("phone") + "</div>";
+            if (st.spend === "actual") {
+              h +=
+                '<div class="readout" style="grid-template-columns:1fr">' +
+                readoutCells().split(
+                  '<div class="ro-cell"><div class="ro-l">' + ic("trending-up"),
+                )[0] +
+                "</div>" +
+                chartHTML("USD", "phone") +
+                chartHTML("CNY", "phone") +
+                '<div class="grp-h">月均</div><div class="list">' +
+                rankRows() +
+                "</div>";
+            } else {
+              h +=
+                '<div class="grp-h">30 天预计扣费</div><div class="list">' +
+                forecastHTML() +
+                "</div>";
+            }
+          } else {
+            h = meRows();
+          }
+          v.innerHTML = h;
+          v.scrollTop = 0;
+          initRulers(v);
+        }
+        function pList() {
+          const arr = filtered(state.phone);
+          if (!arr.length) return emptyFilter();
+          return (
+            '<div class="list">' +
+            arr
+              .map(function (s) {
+                return subRow(s, state.phone.q);
+              })
+              .join("") +
+            "</div>"
+          );
+        }
+        function meRows() {
+          const svcN = new Set(
+            D.subscriptions.map(function (s) {
+              return s.service;
+            }),
+          ).size;
+          function r(icon, label, val, act) {
+            return (
+              '<button class="mrow press" data-act="' +
+              (act || "todo") +
+              '"><span class="mi">' +
+              ic(icon) +
+              "</span>" +
+              label +
+              '<span class="mv">' +
+              val +
+              ic("chevron-right") +
+              "</span></button>"
+            );
+          }
+          return (
+            '<div class="grp-h">资料</div><div class="list">' +
+            r("box", "服务与账号", svcN + " 个服务") +
+            r("folder", "分类与标签", D.categories.length + " 个分类") +
+            r("bell", "提醒规则", "2 条") +
+            '</div><div class="grp-h">连接</div><div class="list">' +
+            r("server", "服务器", esc(D.settings.server.replace("https://", ""))) +
+            r("key", "MCP 令牌", "2 个") +
+            r("bell", "ntfy", '<span class="ok">已配置</span>') +
+            '</div><div class="grp-h">数据</div><div class="list">' +
+            r("download", "导出 JSON", "", "export") +
+            r("database", "立即备份", "", "backup") +
+            '</div><div class="grp-h">显示</div><div class="list"><div class="mrow"><span class="mi">' +
+            ic(state.theme === "dark" ? "moon" : "sun") +
+            '</span>主题<span class="mv"><span class="seg"><button class="' +
+            (state.theme === "light" ? "on" : "") +
+            '" data-act="theme" data-v="light">' +
+            ic("sun") +
+            '亮</button><button class="' +
+            (state.theme === "dark" ? "on" : "") +
+            '" data-act="theme" data-v="dark">' +
+            ic("moon") +
+            "暗</button></span></span></div>" +
+            r("globe", "展示币种", D.settings.display_currency) +
+            "</div>"
+          );
+        }
+        function renderPDetail() {
+          const st = state.phone,
+            s = byId[st.detail],
+            pd = document.getElementById("pd");
+          if (!s) {
+            pd.innerHTML = "";
+            return;
+          }
+          const segs = [
+            ["overview", "概况"],
+            ["ents", "权益与余额"],
+            ["pay", "付款"],
+            ["more", "更多"],
+          ];
+          let body = "";
+          if (st.seg === "overview")
+            body =
+              attnHTML(s) + relateHTML(s, "phone") + '<div class="card">' + propsHTML(s) + "</div>";
+          else if (st.seg === "ents") body = entsHTML(s);
+          else if (st.seg === "pay") body = '<div class="card">' + paysHTML(s) + "</div>";
+          else body = moreHTML(s);
+          pd.innerHTML =
+            '<div class="pd-bar"><button class="back" data-act="pback">' +
+            ic("arrow-left") +
+            "<span>返回</span></button></div>" +
+            '<div class="pd-scroll" id="pd-scroll"><div class="hero"><div class="hero-name">' +
+            esc(s.service) +
+            '</div><div class="hero-plan">' +
+            esc(s.plan) +
+            '</div><div class="hero-chips">' +
+            heroChips(s) +
+            "</div></div>" +
+            '<div class="gaugebox">' +
+            countdown(s) +
+            cycleBar(cycle(s), true) +
+            "</div>" +
+            actsHTML(s) +
+            '<div class="segbar"><div class="seg full" role="tablist">' +
+            segs
+              .map(function (g) {
+                return (
+                  '<button class="' +
+                  (st.seg === g[0] ? "on" : "") +
+                  '" data-act="pseg" data-v="' +
+                  g[0] +
+                  '" role="tab" aria-selected="' +
+                  (st.seg === g[0]) +
+                  '">' +
+                  g[1] +
+                  "</button>"
+                );
+              })
+              .join("") +
+            "</div></div>" +
+            body +
+            '</div><div class="gesture"></div>';
+        }
+        function openPDetail(id) {
+          state.phone.detail = id;
+          state.phone.seg = "overview";
+          renderPDetail();
+          const pd = document.getElementById("pd");
+          pd.classList.add("open");
+          pd.setAttribute("aria-hidden", "false");
+          const sc = document.getElementById("pd-scroll");
+          if (sc) sc.scrollTop = 0;
+        }
+        function closePDetail() {
+          const pd = document.getElementById("pd");
+          pd.classList.remove("open");
+          pd.setAttribute("aria-hidden", "true");
+          state.phone.detail = null;
+        }
+        function openSheet() {
+          const sh = document.getElementById("psheet");
+          sh.innerHTML =
+            '<div class="sheet-handle"></div><div class="sheet-h"><b>新建订阅</b><button class="btn-x" data-act="psheet-close">' +
+            ic("x") +
+            '关闭</button></div><div class="sheet-b" id="psheet-b"></div><div class="sheet-f"><button class="btn-primary big" data-act="fsave">' +
+            ic("check") +
+            "保存</button></div>";
+          renderForm("phone");
+          sh.classList.add("on");
+          document.getElementById("pscrim").classList.add("on");
+        }
+        function closeSheet() {
+          document.getElementById("psheet").classList.remove("on");
+          document.getElementById("pscrim").classList.remove("on");
+        }
+
+        /* ---------- 桌面 ---------- */
+        const DPAGES = [
+          ["upcoming", "近期", "calendar-clock"],
+          ["subs", "订阅", "list"],
+          ["spend", "花费", "chart"],
+          ["data", "资料", "database"],
+          ["settings", "设置", "sliders"],
+        ];
+        function renderDesk() {
+          const st = state.desk;
+          document.getElementById("rail").innerHTML = DPAGES.map(function (p, i) {
+            return (
+              (i === 3 ? '<span class="sp"></span>' : "") +
+              '<button class="' +
+              (st.page === p[0] ? "on" : "") +
+              '" data-act="dpage" data-v="' +
+              p[0] +
+              '" aria-current="' +
+              (st.page === p[0] ? "page" : "false") +
+              '">' +
+              ic(p[2]) +
+              p[1] +
+              "</button>"
+            );
+          }).join("");
+          const w = document.getElementById("wpage");
+          if (st.page === "upcoming") w.innerHTML = dUpcoming();
+          else if (st.page === "subs") w.innerHTML = dSubs();
+          else if (st.page === "spend") w.innerHTML = dSpend();
+          else if (st.page === "data") w.innerHTML = dData();
+          else w.innerHTML = dSettings();
+          initRulers(w);
+        }
+        function dUpcoming() {
+          const review = D.subscriptions.filter(function (s) {
+            return s.availability === "needs_review";
+          });
+          return (
+            '<div class="dk-up"><div class="dk-ro">' +
+            readoutCells() +
+            '<button data-act="review"><span class="ro-l">' +
+            ic("alert") +
+            '需核对</span><span class="big" style="color:var(--amber-ink)">' +
+            review.length +
+            "</span></button>" +
+            '<button data-act="focusrem"><span class="ro-l">' +
+            ic("bell") +
+            '未处理提醒</span><span class="big">' +
+            D.reminders.length +
+            "</span></button></div>" +
+            rulerHTML("desk") +
+            '<div class="dk-up-b"><div class="panel"><div class="panel-h">' +
+            ic("calendar-clock") +
+            '未来 30 天<span class="cnt">' +
+            D.upcoming.length +
+            '</span></div><div class="panel-b">' +
+            evGroups("desk", true) +
+            "</div></div>" +
+            '<div class="dk-col"><div class="panel" style="flex:none"><div class="panel-h">' +
+            ic("bell") +
+            '提醒<span class="cnt">' +
+            D.reminders.length +
+            '</span></div><div class="list" style="border:0;border-radius:0">' +
+            remRows() +
+            "</div></div>" +
+            '<div class="panel" style="flex:1"><div class="panel-h">' +
+            ic("alert") +
+            '需核对<span class="cnt">' +
+            review.length +
+            '</span></div><div class="panel-b"><div class="list" style="border:0;border-radius:0">' +
+            review
+              .map(function (s) {
+                return (
+                  '<button class="ev-row" style="grid-template-columns:1fr auto" data-act="dsel" data-id="' +
+                  s.id +
+                  '"><span class="ev-main"><span class="ev-title">' +
+                  esc(s.service) +
+                  ' <span class="muted" style="font-weight:400">' +
+                  esc(s.plan) +
+                  "</span></span>" +
+                  s.attention
+                    .map(function (a) {
+                      return '<span class="ev-kind tone-amber">' + ic("alert") + esc(a) + "</span>";
+                    })
+                    .join("") +
+                  "</span>" +
+                  ic("chevron-right") +
+                  "</button>"
+                );
+              })
+              .join("") +
+            "</div></div></div></div></div></div>"
+          );
+        }
+        function dRow(s, q) {
+          const ne = s.next_event;
+          const flags = expiringFlag(s) + passFlags(s) + useHit(s, q);
+          return (
+            '<button class="d-row' +
+            (state.desk.sel === s.id ? " on" : "") +
+            '" data-act="dsel" data-id="' +
+            s.id +
+            '"><span class="dr-l"><span class="dr-name">' +
+            esc(s.service) +
+            '<span class="dr-plan">' +
+            esc(s.plan) +
+            "</span></span>" +
+            '<span class="dr-sub">' +
+            avail(s.availability) +
+            (ne
+              ? '<span class="dr-next tone-' +
+                urg(ne.days_left) +
+                '">' +
+                esc(ne.label) +
+                " " +
+                ne.days_left +
+                " 天</span>"
+              : '<span class="muted">无近期事件</span>') +
+            "</span>" +
+            cycleBar(cycle(s)) +
+            (flags ? '<span class="sub-tags">' + flags + "</span>" : "") +
+            "</span><span>" +
+            monthly(s) +
+            "</span></button>"
+          );
+        }
+        function dListBody() {
+          const arr = filtered(state.desk);
+          if (!arr.length) return emptyFilter();
+          return arr
+            .map(function (s) {
+              return dRow(s, state.desk.q);
+            })
+            .join("");
+        }
+        function dDetail(s) {
+          if (!s)
+            return (
+              '<div class="empty" style="height:100%">' +
+              ic("list") +
+              "<span>选择一个订阅</span></div>"
+            );
+          const ents = (s.entitlements || []).length
+            ? s.entitlements
+                .map(function (e) {
+                  return entCard(e, s);
+                })
+                .join("") +
+              '<div class="addrow" style="margin:6px 0 4px"><button class="btn-ghost" data-act="todo">' +
+              ic("pencil") +
+              "记录余额</button></div>"
+            : entsHTML(s);
+          return (
+            '<div class="dd-head"><div><div class="dd-name">' +
+            esc(s.service) +
+            '<span class="dd-plan">' +
+            esc(s.plan) +
+            '</span></div><div class="hero-chips">' +
+            heroChips(s) +
+            "</div></div>" +
+            countdown(s) +
+            "</div>" +
+            '<div class="dd-cyc">' +
+            cycleBar(cycle(s), true) +
+            "</div>" +
+            actsHTML(s) +
+            attnHTML(s) +
+            relateHTML(s, "desk") +
+            '<div class="dd-grid"><div style="display:flex;flex-direction:column;gap:16px">' +
+            '<section class="dd-sec"><div class="sec-t">' +
+            ic("info") +
+            "概况</div>" +
+            propsHTML(s) +
+            "</section>" +
+            '<section class="dd-sec"><div class="sec-t">' +
+            ic("receipt") +
+            "付款</div>" +
+            paysHTML(s) +
+            "</section></div>" +
+            '<div style="display:flex;flex-direction:column;gap:16px"><section class="dd-sec"><div class="sec-t">' +
+            ic("gauge") +
+            "权益与余额</div>" +
+            ents +
+            "</section>" +
+            '<section class="dd-sec" style="padding-bottom:14px">' +
+            moreHTML(s) +
+            "</section></div></div>"
+          );
+        }
+        function dSubs() {
+          const st = state.desk;
+          return (
+            '<div class="dk-subs"><div class="dk-list"><div class="dk-list-h"><label class="search">' +
+            ic("search") +
+            '<input data-q="desk" value="' +
+            esc(st.q) +
+            '" placeholder="名称或用途" aria-label="筛选订阅"></label><div class="chips" id="d-chips">' +
+            chipsHTML("desk") +
+            "</div></div>" +
+            '<div class="dk-list-b" id="d-list">' +
+            dListBody() +
+            '</div></div><div class="dk-det" id="d-det">' +
+            dDetail(byId[st.sel]) +
+            "</div></div>"
+          );
+        }
+        function dSpend() {
+          const st = state.desk;
+          const right =
+            st.spend === "actual"
+              ? '<div class="panel" style="min-height:0"><div class="panel-h">' +
+                ic("wallet") +
+                '月均<span class="r">' +
+                spendSeg("desk") +
+                '</span></div><div class="panel-b">' +
+                rankRows() +
+                "</div></div>"
+              : '<div class="panel" style="min-height:0"><div class="panel-h">' +
+                ic("trending-up") +
+                '30 天预计扣费<span class="r">' +
+                spendSeg("desk") +
+                '</span></div><div class="panel-b">' +
+                forecastHTML() +
+                "</div></div>";
+          return (
+            '<div class="dk-sp"><div class="dk-sp-l"><div class="readout" style="margin:0">' +
+            readoutCells() +
+            "</div>" +
+            chartHTML("USD", "desk") +
+            chartHTML("CNY", "desk") +
+            "</div>" +
+            right +
+            "</div>"
+          );
+        }
+        function dData() {
+          const svcs = {};
+          D.subscriptions.forEach(function (s) {
+            svcs[s.service] = svcs[s.service] || {
+              cat: s.category,
+              subs: [],
+              tags: new Set(),
+              accts: new Set(),
+            };
+            svcs[s.service].subs.push(s);
+            (s.tags || []).forEach(function (t) {
+              svcs[s.service].tags.add(t);
+            });
+            svcs[s.service].accts.add(s.account);
+          });
+          const rows = Object.keys(svcs)
+            .sort()
+            .map(function (n) {
+              const v = svcs[n];
+              return (
+                "<tr><td><b>" +
+                esc(n) +
+                "</b></td><td>" +
+                esc(v.cat) +
+                "</td><td>" +
+                avail(v.subs[0].availability) +
+                "</td><td>" +
+                Array.from(v.accts).map(esc).join("，") +
+                "</td><td>" +
+                Array.from(v.tags)
+                  .map(function (t) {
+                    return '<span class="tag">' + esc(t) + "</span>";
+                  })
+                  .join(" ") +
+                "</td></tr>"
+              );
+            })
+            .join("");
+          const accts = {};
+          D.subscriptions.forEach(function (s) {
+            accts[s.account] = (accts[s.account] || 0) + 1;
+          });
+          const cats = {};
+          D.subscriptions.forEach(function (s) {
+            cats[s.category] = (cats[s.category] || 0) + 1;
+          });
+          return (
+            '<div class="dk-data"><div class="panel"><div class="panel-h">' +
+            ic("box") +
+            '服务<span class="cnt">' +
+            Object.keys(svcs).length +
+            '</span><span class="r"><button class="btn-ghost" data-act="todo">' +
+            ic("plus") +
+            '新建服务</button></span></div><div class="panel-b"><table class="tb2"><thead><tr><th>' +
+            ic("box") +
+            "服务</th><th>" +
+            ic("folder") +
+            "分类</th><th>" +
+            ic("activity") +
+            "可用性</th><th>" +
+            ic("user") +
+            "账号</th><th>" +
+            ic("tag") +
+            "标签</th></tr></thead><tbody>" +
+            rows +
+            "</tbody></table></div></div>" +
+            '<div class="dk-col"><div class="panel" style="flex:1"><div class="panel-h">' +
+            ic("user") +
+            '账号<span class="cnt">' +
+            Object.keys(accts).length +
+            '</span></div><div class="panel-b"><div class="list" style="border:0;border-radius:0">' +
+            Object.keys(accts)
+              .map(function (a) {
+                return (
+                  '<div class="mrow"><span class="mi">' +
+                  ic("user") +
+                  "</span>" +
+                  esc(a) +
+                  '<span class="mv num">' +
+                  accts[a] +
+                  " 个订阅</span></div>"
+                );
+              })
+              .join("") +
+            "</div></div></div>" +
+            '<div class="panel" style="flex:1"><div class="panel-h">' +
+            ic("folder") +
+            '分类<span class="cnt">' +
+            D.categories.length +
+            '</span></div><div class="panel-b"><div class="list" style="border:0;border-radius:0">' +
+            D.categories
+              .map(function (c) {
+                return (
+                  '<div class="mrow"><span class="mi">' +
+                  ic("folder") +
+                  "</span>" +
+                  esc(c) +
+                  '<span class="mv num">' +
+                  (cats[c] || 0) +
+                  "</span></div>"
+                );
+              })
+              .join("") +
+            "</div></div></div></div></div>"
+          );
+        }
+        function dSettings() {
+          function row(icon, label, val) {
+            return '<div class="srow"><dt>' + ic(icon) + label + "</dt><dd>" + val + "</dd></div>";
+          }
+          const curSel =
+            '<div class="sel"><button class="sel-btn" data-act="pop" aria-haspopup="listbox"><span>' +
+            D.settings.display_currency +
+            "</span>" +
+            ic("chevron-down") +
+            '</button><div class="pop" role="listbox">' +
+            ["CNY", "USD", "不换算"]
+              .map(function (c) {
+                return (
+                  '<button data-act="setcur" data-v="' +
+                  c +
+                  '" class="' +
+                  (D.settings.display_currency === c ? "on" : "") +
+                  '">' +
+                  ic("globe") +
+                  c +
+                  (D.settings.display_currency === c ? ic("check", "ml") : "") +
+                  "</button>"
+                );
+              })
+              .join("") +
+            "</div></div>";
+          const tokens = [
+            ["Claude Code", "读写", "2026-10-24", "今天"],
+            ["Codex", "只读", "2026-10-26", "10月30日"],
+          ];
+          return (
+            '<div class="dk-set"><div class="set-grid">' +
+            '<div class="panel"><div class="panel-h">' +
+            ic("server") +
+            '连接</div><dl class="panel-b" style="margin:0">' +
+            row("server", "服务器", '<span class="num">' + esc(D.settings.server) + "</span>") +
+            row("activity", "状态", '<span class="ok">在线</span>') +
+            row(
+              "key",
+              "本机令牌",
+              '<button class="btn-ghost" data-act="todo">' + ic("x") + "退出登录</button>",
+            ) +
+            "</dl></div>" +
+            '<div class="panel"><div class="panel-h">' +
+            ic("sliders") +
+            '显示</div><dl class="panel-b" style="margin:0">' +
+            row("globe", "展示币种", curSel) +
+            row("clock", "时区", esc(D.settings.time_zone)) +
+            row(
+              state.theme === "dark" ? "moon" : "sun",
+              "主题",
+              '<span class="seg"><button class="' +
+                (state.theme === "light" ? "on" : "") +
+                '" data-act="theme" data-v="light">' +
+                ic("sun") +
+                '亮</button><button class="' +
+                (state.theme === "dark" ? "on" : "") +
+                '" data-act="theme" data-v="dark">' +
+                ic("moon") +
+                "暗</button></span>",
+            ) +
+            "</dl></div>" +
+            '<div class="panel"><div class="panel-h">' +
+            ic("bell") +
+            '提醒</div><dl class="panel-b" style="margin:0">' +
+            row("bell", "ntfy", '<span class="ok">已配置</span>') +
+            row("credit-card", "扣费前", "3 天") +
+            row("clock", "到期前", "7 天") +
+            row("coins", "额度失效前", "7 天") +
+            "</dl></div>" +
+            '<div class="panel"><div class="panel-h">' +
+            ic("database") +
+            '数据</div><dl class="panel-b" style="margin:0">' +
+            row(
+              "download",
+              "导出全部数据",
+              '<button class="btn-ghost" data-act="export">' +
+                ic("download") +
+                "导出 JSON</button>",
+            ) +
+            row(
+              "database",
+              "在线备份",
+              '<button class="btn-ghost" data-act="backup">' + ic("database") + "立即备份</button>",
+            ) +
+            "</dl></div>" +
+            '<div class="panel" style="grid-column:1 / -1"><div class="panel-h">' +
+            ic("key") +
+            'MCP 令牌<span class="cnt">' +
+            tokens.length +
+            '</span><span class="r"><button class="btn-ghost" data-act="todo">' +
+            ic("plus") +
+            '新建令牌</button></span></div><div class="panel-b"><table class="tb2"><thead><tr><th>' +
+            ic("key") +
+            "名称</th><th>" +
+            ic("activity") +
+            "权限</th><th>" +
+            ic("calendar") +
+            "创建</th><th>" +
+            ic("clock") +
+            '最近使用</th><th class="r"></th></tr></thead><tbody>' +
+            tokens
+              .map(function (t) {
+                return (
+                  "<tr><td><b>" +
+                  t[0] +
+                  '</b></td><td><span class="tag">' +
+                  t[1] +
+                  '</span></td><td class="num">' +
+                  fullD(t[2]) +
+                  "</td><td>" +
+                  t[3] +
+                  '</td><td class="r"><button class="btn-ghost" data-act="todo">' +
+                  ic("x") +
+                  "吊销</button></td></tr>"
+                );
+              })
+              .join("") +
+            "</tbody></table></div></div></div></div>"
+          );
+        }
+        function openPalette() {
+          state.desk.over = "pal";
+          state.desk.palQ = "";
+          const o = document.getElementById("dkover");
+          o.innerHTML =
+            '<div class="palette" role="dialog" aria-modal="true" aria-label="搜索"><label class="pal-in">' +
+            ic("search") +
+            '<input id="pal-in" data-pal="1" placeholder="搜索订阅、服务或用途" aria-label="搜索"><span class="kbd">Esc</span></label><div class="pal-res" id="pal-res">' +
+            palRes() +
+            "</div></div>";
+          o.classList.add("on");
+          setTimeout(function () {
+            const i = document.getElementById("pal-in");
+            if (i) i.focus();
+          }, 0);
+        }
+        function palRes() {
+          const q = state.desk.palQ;
+          const arr = sortSubs(
+            D.subscriptions.filter(function (s) {
+              return matchQ(s, q);
+            }),
+          ).slice(0, 8);
+          if (!arr.length)
+            return (
+              '<div class="empty" style="padding:28px">' +
+              ic("search") +
+              "<span>没有匹配的订阅</span></div>"
+            );
+          return arr
+            .map(function (s, i) {
+              const ne = s.next_event;
+              return (
+                '<button class="pal-item' +
+                (i === 0 ? " first" : "") +
+                '" data-act="dgo" data-id="' +
+                s.id +
+                '"><span class="pi">' +
+                ic("list") +
+                "</span><span><b>" +
+                esc(s.service) +
+                '</b> <span class="muted">' +
+                esc(s.plan) +
+                "</span><small>" +
+                (useHit(s, q) || esc(s.category)) +
+                "</small></span>" +
+                (ne
+                  ? '<span class="days tone-' +
+                    urg(ne.days_left) +
+                    '">' +
+                    esc(ne.label) +
+                    " " +
+                    ne.days_left +
+                    " 天</span>"
+                  : "<span></span>") +
+                "</button>"
+              );
+            })
+            .join("");
+        }
+        function openDialog() {
+          state.desk.over = "dlg";
+          const o = document.getElementById("dkover");
+          o.innerHTML =
+            '<div class="dialog" role="dialog" aria-modal="true" aria-label="新建订阅"><div class="dialog-h"><b>新建订阅</b><button class="btn-x" data-act="dclose">' +
+            ic("x") +
+            '关闭</button></div><div class="dialog-b" id="dk-form-b"></div><div class="dialog-f"><button class="btn-ghost" data-act="dclose">取消</button><button class="btn-primary" data-act="fsave">' +
+            ic("check") +
+            "保存</button></div></div>";
+          renderForm("desk");
+          o.classList.add("on");
+          setTimeout(function () {
+            const i = document.getElementById("desk-svc");
+            if (i) i.focus();
+          }, 0);
+        }
+        function closeOver() {
+          const o = document.getElementById("dkover");
+          o.classList.remove("on");
+          o.innerHTML = "";
+          state.desk.over = null;
+        }
+
+        /* ---------- 外壳 ---------- */
+        function renderChrome() {
+          document.documentElement.dataset.theme = state.theme;
+          document.getElementById("tb-back").innerHTML = ic("arrow-left") + "全部方向";
+          document.getElementById("tb-name").innerHTML = LOGO + "C 仪表";
+          document.getElementById("tb-mode").innerHTML =
+            '<button class="' +
+            (state.mode === "phone" ? "on" : "") +
+            '" data-act="mode" data-v="phone" aria-pressed="' +
+            (state.mode === "phone") +
+            '">' +
+            ic("smartphone") +
+            '手机</button><button class="' +
+            (state.mode === "desk" ? "on" : "") +
+            '" data-act="mode" data-v="desk" aria-pressed="' +
+            (state.mode === "desk") +
+            '">' +
+            ic("monitor") +
+            "桌面</button>";
+          document.getElementById("tb-theme").innerHTML =
+            '<button class="' +
+            (state.theme === "light" ? "on" : "") +
+            '" data-act="theme" data-v="light" aria-pressed="' +
+            (state.theme === "light") +
+            '">' +
+            ic("sun") +
+            '亮</button><button class="' +
+            (state.theme === "dark" ? "on" : "") +
+            '" data-act="theme" data-v="dark" aria-pressed="' +
+            (state.theme === "dark") +
+            '">' +
+            ic("moon") +
+            "暗</button>";
+          document.getElementById("fit-phone").hidden = state.mode !== "phone";
+          document.getElementById("fit-desk").hidden = state.mode !== "desk";
+          fit();
+        }
+        function fit() {
+          const tb = document.querySelector(".tb").offsetHeight;
+          const W = state.mode === "phone" ? 432 : 1440,
+            H = state.mode === "phone" ? 912 : 900;
+          const s = Math.min(1, (window.innerWidth - 40) / W, (window.innerHeight - tb - 40) / H);
+          SCALE = s;
+          const wrap = document.getElementById(state.mode === "phone" ? "fit-phone" : "fit-desk");
+          wrap.style.width = W * s + "px";
+          wrap.style.height = H * s + "px";
+          wrap.firstElementChild.style.transform = "scale(" + s + ")";
+        }
+        function toast(msg, frame) {
+          const box = document.getElementById(frame === "desk" ? "dtoasts" : "ptoasts");
+          const el = document.createElement("div");
+          el.className = "toast";
+          el.innerHTML = ic("check") + "<span>" + esc(msg) + "</span>";
+          box.appendChild(el);
+          setTimeout(function () {
+            el.classList.add("out");
+            setTimeout(function () {
+              el.remove();
+            }, 250);
+          }, 2600);
+        }
+        function closePops(except) {
+          document.querySelectorAll(".pop.on").forEach(function (p) {
+            if (p !== except) p.classList.remove("on");
+          });
+        }
+        function frameOf(el) {
+          return el.closest("#desk") ? "desk" : "phone";
+        }
+        function scrollToRow(row) {
+          const sc = row.closest(".pview, .panel-b");
+          if (!sc) return;
+          const r = row.getBoundingClientRect(),
+            c = sc.getBoundingClientRect();
+          sc.scrollTo({
+            top: sc.scrollTop + (r.top - c.top) / SCALE - (sc.clientHeight - row.offsetHeight) / 2,
+            behavior: reduced ? "auto" : "smooth",
+          });
+          row.classList.remove("flash");
+          void row.offsetWidth;
+          row.classList.add("flash");
+        }
+        function refreshLists() {
+          if (state.mode === "phone" || true) {
+            renderPhone();
+            if (state.phone.detail) renderPDetail();
+          }
+          renderDesk();
+        }
+
+        document.addEventListener("click", function (e) {
+          if (suppressClick) {
+            suppressClick = false;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          if (!e.target.closest(".sel, .cal-wrap, .combo")) closePops();
+          const t = e.target.closest("[data-act]");
+          if (!t || t.disabled) return;
+          const act = t.dataset.act,
+            v = t.dataset.v,
+            frame = frameOf(t);
+          switch (act) {
+            case "mode":
+              state.mode = v;
+              renderChrome();
+              break;
+            case "theme":
+              state.theme = v;
+              renderChrome();
+              if (state.phone.tab === "me") renderPhone();
+              if (state.desk.page === "settings") renderDesk();
+              break;
+            case "ptab":
+              state.phone.tab = v;
+              renderPhone();
+              break;
+            case "popen":
+              openPDetail(t.dataset.id);
+              break;
+            case "pback":
+              closePDetail();
+              break;
+            case "pseg":
+              state.phone.seg = v;
+              renderPDetail();
+              break;
+            case "pnew":
+              openSheet();
+              break;
+            case "psheet-close":
+              closeSheet();
+              break;
+            case "open":
+              if (frame === "phone") openPDetail(t.dataset.id);
+              else {
+                state.desk.page = "subs";
+                state.desk.sel = t.dataset.id;
+                renderDesk();
+              }
+              break;
+            case "needle": {
+              const root = document.getElementById(frame === "phone" ? "pview" : "wpage");
+              const row = root.querySelector('[data-evrow="' + t.dataset.ev + '"]');
+              if (row) scrollToRow(row);
+              break;
+            }
+            case "ack": {
+              D.reminders = D.reminders.filter(function (r) {
+                return r.id !== t.dataset.id;
+              });
+              toast("已标记为已处理", frame);
+              refreshLists();
+              break;
+            }
+            case "review":
+              if (frame === "phone") {
+                state.phone.tab = "subs";
+                state.phone.filter = "review";
+                state.phone.q = "";
+                renderPhone();
+              } else {
+                state.desk.page = "subs";
+                state.desk.filter = "review";
+                state.desk.q = "";
+                const f = D.subscriptions.find(function (s) {
+                  return s.availability === "needs_review";
+                });
+                if (f) state.desk.sel = f.id;
+                renderDesk();
+              }
+              break;
+            case "focusrem": {
+              const p = document.querySelector("#wpage .rem");
+              if (p) {
+                p.classList.remove("flash");
+                void p.offsetWidth;
+                p.style.animation = "flash 1.4s ease-out";
+                setTimeout(function () {
+                  p.style.animation = "";
+                }, 1500);
+              }
+              break;
+            }
+            case "filter":
+              state[frame].filter = v;
+              if (frame === "phone") {
+                document.getElementById("p-chips").innerHTML = chipsHTML("phone");
+                document.getElementById("p-list").innerHTML = pList();
+              } else {
+                document.getElementById("d-chips").innerHTML = chipsHTML("desk");
+                document.getElementById("d-list").innerHTML = dListBody();
+              }
+              break;
+            case "clearf":
+              state[frame].filter = "all";
+              state[frame].q = "";
+              if (frame === "phone") renderPhone();
+              else renderDesk();
+              break;
+            case "link": {
+              const u = t.dataset.url.replace(/^https?:\/\//, "");
+              toast("将打开 " + u, frame);
+              break;
+            }
+            case "renew-off": {
+              const s = byId[t.dataset.id];
+              s.auto_renew = "off";
+              toast("已记录关闭续费，供应商侧需自行取消", frame);
+              if (frame === "phone") {
+                renderPDetail();
+                renderPhone();
+              } else renderDesk();
+              break;
+            }
+            case "spend":
+              state[frame].spend = v;
+              if (frame === "phone") renderPhone();
+              else renderDesk();
+              break;
+            case "bar":
+              state.bars[frame][t.dataset.cur] = +t.dataset.i;
+              if (frame === "phone") {
+                const st = document.getElementById("pview").scrollTop;
+                renderPhone();
+                document.getElementById("pview").scrollTop = st;
+              } else renderDesk();
+              break;
+            case "dpage":
+              state.desk.page = v;
+              renderDesk();
+              break;
+            case "dsel":
+              state.desk.sel = t.dataset.id;
+              if (state.desk.page !== "subs") {
+                state.desk.page = "subs";
+                renderDesk();
+              } else {
+                document.querySelectorAll("#d-list .d-row").forEach(function (r) {
+                  r.classList.toggle("on", r.dataset.id === state.desk.sel);
+                });
+                const det = document.getElementById("d-det");
+                det.innerHTML = dDetail(byId[state.desk.sel]);
+                det.scrollTop = 0;
+              }
+              break;
+            case "dsearch":
+              openPalette();
+              break;
+            case "dnew":
+              form = blankForm();
+              openDialog();
+              break;
+            case "dclose":
+              closeOver();
+              break;
+            case "dgo":
+              closeOver();
+              state.desk.page = "subs";
+              state.desk.sel = t.dataset.id;
+              renderDesk();
+              break;
+            case "pop": {
+              const pop = t.parentElement.querySelector(".pop");
+              if (pop) {
+                const on = !pop.classList.contains("on");
+                closePops(pop);
+                pop.classList.toggle("on", on);
+              }
+              break;
+            }
+            case "fset": {
+              const k = t.dataset.k;
+              form[k] = v;
+              if (k === "date" && v) form.calMonth = v.slice(0, 7);
+              renderForm(frame);
+              break;
+            }
+            case "calnav": {
+              const p = form.calMonth.split("-").map(Number);
+              const d = new Date(Date.UTC(p[0], p[1] - 1 + +t.dataset.d, 1));
+              form.calMonth = d.toISOString().slice(0, 7);
+              const cal = document.getElementById(frame + "-cal");
+              if (cal) cal.innerHTML = calHTML();
+              break;
+            }
+            case "fmore":
+              form.more = !form.more;
+              renderForm(frame);
+              break;
+            case "svcpick":
+              form.svc = v;
+              form.err = false;
+              renderForm(frame);
+              {
+                const n = document.getElementById(frame + "-plan");
+                if (n) n.focus();
+              }
+              break;
+            case "fsave":
+              saveForm(frame);
+              break;
+            case "setcur":
+              D.settings.display_currency = v;
+              toast("展示币种已改为 " + v, "desk");
+              renderDesk();
+              break;
+            case "export":
+              toast("已导出 tessera-export-2026-11-02.json", frame);
+              break;
+            case "backup":
+              toast("已生成在线备份", frame);
+              break;
+            case "todo":
+              toast("原型未实现此操作", frame);
+              break;
+            case "noop":
+              break;
+          }
+        });
+        document.addEventListener("input", function (e) {
+          const el = e.target;
+          if (el.dataset.in) {
+            form[el.dataset.in] = el.value;
+            if (el.dataset.in === "svc") {
+              if (form.err) {
+                form.err = false;
+                el.classList.remove("bad");
+                const er = el.parentElement.querySelector(".err");
+                if (er) er.remove();
+              }
+              svcPop(frameOf(el));
+            }
+            return;
+          }
+          if (el.dataset.q) {
+            const f = el.dataset.q;
+            state[f].q = el.value;
+            if (f === "phone") {
+              document.getElementById("p-chips").innerHTML = chipsHTML("phone");
+              document.getElementById("p-list").innerHTML = pList();
+            } else {
+              document.getElementById("d-chips").innerHTML = chipsHTML("desk");
+              document.getElementById("d-list").innerHTML = dListBody();
+            }
+            return;
+          }
+          if (el.dataset.pal) {
+            state.desk.palQ = el.value;
+            document.getElementById("pal-res").innerHTML = palRes();
+          }
+        });
+        document.addEventListener("focusin", function (e) {
+          if (e.target.dataset && e.target.dataset.in === "svc") svcPop(frameOf(e.target));
+        });
+        document.addEventListener("keydown", function (e) {
+          if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
+            if (state.mode === "desk") {
+              e.preventDefault();
+              openPalette();
+            }
+            return;
+          }
+          if (e.key === "Escape") {
+            if (document.querySelector(".pop.on")) {
+              closePops();
+              return;
+            }
+            if (state.mode === "desk" && state.desk.over) {
+              closeOver();
+              return;
+            }
+            if (document.getElementById("psheet").classList.contains("on")) {
+              closeSheet();
+              return;
+            }
+            if (state.phone.detail) {
+              closePDetail();
+              return;
+            }
+          }
+          if (e.key === "Enter" && e.target.dataset && e.target.dataset.pal) {
+            const first = document.querySelector("#pal-res .pal-item");
+            if (first) first.click();
+          }
+        });
+        window.addEventListener("resize", fit);
+
+        /* 静态外壳 */
+        document.getElementById("sbar-r").innerHTML =
+          '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg>' +
+          ic("wifi") +
+          '<svg viewBox="0 0 28 24" aria-hidden="true" style="width:22px"><rect x="1" y="6" width="22" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="8" width="15" height="8" rx="1.5" fill="currentColor"/><rect x="24.5" y="10" width="2" height="4" rx="1" fill="currentColor"/></svg>';
+        document.getElementById("fab").innerHTML = ic("plus") + "新建";
+        document.getElementById("titlebar").innerHTML =
+          LOGO +
+          '<span>Tessera</span><div class="wctl"><button data-act="noop" aria-label="最小化">' +
+          ic("minus") +
+          '</button><button data-act="noop" aria-label="最大化">' +
+          ic("square") +
+          '</button><button class="close" data-act="noop" aria-label="关闭">' +
+          ic("x") +
+          "</button></div>";
+        document.getElementById("wtop").innerHTML =
+          '<button class="ksearch" data-act="dsearch">' +
+          ic("search") +
+          '<span>搜索订阅、服务或用途</span><span class="kbd">Ctrl K</span></button><button class="btn-primary" data-act="dnew">' +
+          ic("plus") +
+          "新建</button>";
+
+        renderChrome();
+        renderPhone();
+        renderDesk();
+      })();
+    </script>
+  </body>
+</html>

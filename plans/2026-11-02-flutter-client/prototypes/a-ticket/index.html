@@ -1,0 +1,4422 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tessera 原型 A · 票根</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --page: #dce2ea;
+        --bg: #e9edf2;
+        --card: #ffffff;
+        --sunk: #f2f5f8;
+        --sel: #eef2f8;
+        --ink: #18243d;
+        --ink-2: #56637b;
+        --ink-3: #8994a7;
+        --line: #d4dbe5;
+        --green: #1e9e6a;
+        --red: #d2353f;
+        --yellow: #f2c84b;
+        --yellow-ink: #18243d;
+        --on-ink: #ffffff;
+        --frame: #10141c;
+        --shadow-soft: 0 1px 0 rgba(24, 36, 61, 0.05);
+        --drop: drop-shadow(0 1px 0 rgba(24, 36, 61, 0.06))
+          drop-shadow(0 4px 10px rgba(24, 36, 61, 0.07));
+        --drop-hi: drop-shadow(0 1px 0 rgba(24, 36, 61, 0.08))
+          drop-shadow(0 10px 18px rgba(24, 36, 61, 0.14));
+        --font-cn:
+          "HarmonyOS Sans SC", "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", sans-serif;
+        --font-num: "Barlow Condensed", "HarmonyOS Sans SC", "Microsoft YaHei UI", sans-serif;
+        --r: 14px;
+        color-scheme: light;
+      }
+      [data-theme="dark"] {
+        --page: #0d121c;
+        --bg: #121826;
+        --card: #1b2335;
+        --sunk: #161d2d;
+        --sel: #232d44;
+        --ink: #e6ebf3;
+        --ink-2: #a5b0c3;
+        --ink-3: #6e7a91;
+        --line: #2c3753;
+        --green: #3cc48c;
+        --red: #f0646d;
+        --yellow: #f5d36b;
+        --yellow-ink: #18243d;
+        --on-ink: #121826;
+        --frame: #05070b;
+        --shadow-soft: 0 1px 0 rgba(0, 0, 0, 0.3);
+        --drop: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25));
+        --drop-hi: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.4))
+          drop-shadow(0 10px 18px rgba(0, 0, 0, 0.4));
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        background: var(--page);
+        color: var(--ink);
+        font-family: var(--font-cn);
+        font-size: 14px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+        overflow: hidden;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      .num {
+        font-family: var(--font-num);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.01em;
+      }
+      svg.i {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      svg.i.sm {
+        width: 15px;
+        height: 15px;
+      }
+      svg.i.lg {
+        width: 22px;
+        height: 22px;
+      }
+
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+      }
+      *::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      *::-webkit-scrollbar-thumb {
+        background: var(--line);
+        border-radius: 6px;
+      }
+      *::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+        border-radius: 8px;
+      }
+
+      /* ---------- 工具条（设备框外） ---------- */
+      .toolbar {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px;
+        border-radius: 999px;
+        background: var(--card);
+        box-shadow:
+          var(--shadow-soft),
+          0 8px 24px -12px rgba(0, 0, 0, 0.35);
+      }
+      .tb-group {
+        display: flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 999px;
+        background: var(--sunk);
+      }
+      .tb-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-2);
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .tb-btn:hover {
+        color: var(--ink);
+      }
+      .tb-btn.is-on {
+        background: var(--card);
+        color: var(--ink);
+        box-shadow: var(--shadow-soft);
+      }
+      .tb-link {
+        text-decoration: none;
+        color: var(--ink-2);
+      }
+      .tb-link:hover {
+        color: var(--ink);
+      }
+
+      .stage {
+        position: absolute;
+        inset: 64px 0 0 0;
+        display: grid;
+        place-items: center;
+      }
+      .fit {
+        transform-origin: center center;
+      }
+      .is-hidden {
+        display: none !important;
+      }
+
+      /* ---------- 票根（记忆点） ---------- */
+      .ticket {
+        --stub: 84px;
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr var(--stub);
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        text-align: left;
+        cursor: pointer;
+        filter: var(--drop);
+        transition:
+          transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+          filter 0.2s;
+      }
+      .ticket > .t-main,
+      .ticket > .t-stub {
+        background: var(--card);
+      }
+      .t-main {
+        min-width: 0;
+        padding: 14px 12px 14px 16px;
+        border-radius: var(--r) 0 0 var(--r);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        -webkit-mask:
+          radial-gradient(circle 8px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat,
+          radial-gradient(circle 8px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+        mask:
+          radial-gradient(circle 8px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat,
+          radial-gradient(circle 8px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+      }
+      .t-stub {
+        border-radius: 0 var(--r) var(--r) 0;
+        border-left: 2px dashed var(--line);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        padding: 8px 4px;
+        -webkit-mask:
+          radial-gradient(circle 8px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat,
+          radial-gradient(circle 8px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+        mask:
+          radial-gradient(circle 8px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat,
+          radial-gradient(circle 8px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+      }
+      .t-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .t-mark {
+        width: 34px;
+        height: 34px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 9px;
+        background: var(--sunk);
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .t-title {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .t-name {
+        font-weight: 650;
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .t-plan {
+        color: var(--ink-2);
+        font-size: 12.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .t-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        color: var(--ink-2);
+        font-size: 12.5px;
+      }
+      .t-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .t-chip .num {
+        font-size: 15px;
+        color: var(--ink);
+      }
+      .t-days {
+        font-family: var(--font-num);
+        font-weight: 700;
+        font-size: 40px;
+        line-height: 0.95;
+        font-variant-numeric: tabular-nums;
+      }
+      .t-unit {
+        font-size: 12px;
+        font-weight: 600;
+        margin-top: 1px;
+      }
+      .t-ev {
+        font-size: 11.5px;
+        color: var(--ink-2);
+        margin-top: 3px;
+        text-align: center;
+        line-height: 1.2;
+      }
+      .t-meter {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+      .t-meter .track {
+        flex: 1;
+        height: 5px;
+        border-radius: 5px;
+        background: var(--sunk);
+        overflow: hidden;
+        position: relative;
+      }
+      .t-meter .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 5px;
+        background: var(--green);
+      }
+      .t-meter .fill.over {
+        background: repeating-linear-gradient(
+          90deg,
+          var(--green) 0 8px,
+          color-mix(in srgb, var(--green) 70%, var(--card)) 8px 10px
+        );
+      }
+
+      .tone-urgent .t-stub {
+        color: var(--red);
+      }
+      .tone-urgent .t-stub .t-ev {
+        color: var(--red);
+      }
+      .tone-trial .t-stub {
+        background: var(--yellow);
+        color: var(--yellow-ink);
+        border-left-color: rgba(24, 36, 61, 0.25);
+      }
+      .tone-trial .t-stub .t-ev {
+        color: var(--yellow-ink);
+        opacity: 0.8;
+      }
+      .tone-muted .t-name,
+      .tone-muted .t-stub {
+        color: var(--ink-3);
+      }
+      .tone-muted .t-mark {
+        color: var(--ink-3);
+      }
+
+      .stamp {
+        position: absolute;
+        top: 9px;
+        right: calc(var(--stub) + 12px);
+        transform: rotate(-9deg);
+        padding: 1px 8px;
+        border: 2px solid currentColor;
+        border-radius: 6px;
+        outline: 1px solid currentColor;
+        outline-offset: 2px;
+        color: var(--red);
+        font-weight: 800;
+        font-size: 12.5px;
+        letter-spacing: 0.18em;
+        opacity: 0.82;
+        pointer-events: none;
+      }
+      .stamp.grey {
+        color: var(--ink-3);
+      }
+
+      .ticket.is-sel .t-main {
+        background: var(--sel);
+        box-shadow: inset 3px 0 0 var(--ink);
+      }
+      .ticket.is-sel:not(.tone-trial) .t-stub {
+        background: var(--sel);
+      }
+      .ticket:focus-visible {
+        outline-offset: 3px;
+        border-radius: var(--r);
+      }
+      .desk .ticket:hover {
+        transform: translateY(-2px);
+        filter: var(--drop-hi);
+      }
+      .phone .ticket:active {
+        transform: scale(0.985);
+      }
+      .is-compact .t-main {
+        padding: 11px 10px 11px 14px;
+        gap: 6px;
+      }
+      .is-compact .t-days {
+        font-size: 34px;
+      }
+
+      /* ---------- 通用部件 ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        cursor: pointer;
+        font-weight: 550;
+        white-space: nowrap;
+        transition:
+          background 0.15s,
+          border-color 0.15s,
+          transform 0.1s;
+      }
+      .btn:hover {
+        border-color: var(--ink-3);
+      }
+      .btn:active {
+        transform: scale(0.98);
+      }
+      .btn.primary {
+        background: var(--ink);
+        color: var(--on-ink);
+        border-color: var(--ink);
+      }
+      .btn.primary:hover {
+        filter: brightness(1.12);
+      }
+      .btn.ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--ink-2);
+      }
+      .btn.ghost:hover {
+        background: var(--sunk);
+        color: var(--ink);
+      }
+      .btn[disabled] {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        display: inline-grid;
+        place-items: center;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        cursor: pointer;
+        color: var(--ink-2);
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .icon-btn:hover {
+        background: var(--sunk);
+        color: var(--ink);
+      }
+
+      .chips {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+      }
+      .chips::-webkit-scrollbar {
+        display: none;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        flex: none;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink-2);
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s,
+          border-color 0.15s;
+      }
+      .chip:hover {
+        color: var(--ink);
+      }
+      .chip.is-on {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--on-ink);
+      }
+      .chip .cnt {
+        font-family: var(--font-num);
+        font-size: 14px;
+        opacity: 0.7;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        background: var(--sunk);
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+      .badge.ok {
+        background: color-mix(in srgb, var(--green) 15%, transparent);
+        color: var(--green);
+      }
+      .badge.warn {
+        background: color-mix(in srgb, var(--yellow) 32%, transparent);
+        color: var(--ink);
+      }
+      .badge.bad {
+        background: color-mix(in srgb, var(--red) 14%, transparent);
+        color: var(--red);
+      }
+
+      .panel {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 16px;
+      }
+      .p-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 650;
+        margin-bottom: 10px;
+      }
+      .p-head .grow {
+        flex: 1;
+      }
+      .muted {
+        color: var(--ink-2);
+      }
+      .faint {
+        color: var(--ink-3);
+      }
+
+      .seg {
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 12px;
+        background: var(--sunk);
+      }
+      .seg button {
+        flex: 1;
+        height: 38px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--ink-2);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .seg button.is-on {
+        background: var(--card);
+        color: var(--ink);
+        box-shadow: var(--shadow-soft);
+        font-weight: 600;
+      }
+
+      .props {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0;
+      }
+      .props > div {
+        padding: 11px 0;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .props > div:nth-last-child(-n + 2) {
+        border-bottom: 0;
+      }
+      .props .k {
+        color: var(--ink-2);
+        padding-right: 18px;
+        white-space: nowrap;
+      }
+      .props .v {
+        justify-content: flex-end;
+        text-align: right;
+        min-width: 0;
+      }
+      .props .v .num {
+        font-size: 17px;
+      }
+
+      .warnbox {
+        display: flex;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--yellow) 22%, var(--card));
+        color: var(--ink);
+      }
+      .warnbox ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 3px;
+      }
+
+      [data-tip] {
+        position: relative;
+      }
+      [data-tip]:hover::after,
+      [data-tip]:focus-visible::after {
+        content: attr(data-tip);
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--on-ink);
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        z-index: 30;
+        pointer-events: none;
+        animation: tip 0.15s ease;
+        font-family: var(--font-cn);
+        letter-spacing: 0;
+      }
+      @keyframes tip {
+        from {
+          opacity: 0;
+          transform: translate(-50%, 3px);
+        }
+      }
+
+      .empty {
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+        padding: 26px 10px;
+        color: var(--ink-2);
+        text-align: center;
+      }
+
+      .toast-wrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 96px;
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        pointer-events: none;
+        z-index: 60;
+      }
+      .toast {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 90%;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--ink);
+        color: var(--on-ink);
+        font-size: 13.5px;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        animation: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px) scale(0.98);
+        }
+      }
+
+      /* ---------- 表单（自建控件） ---------- */
+      .form {
+        display: grid;
+        gap: 14px;
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+        position: relative;
+      }
+      .field > label,
+      .f-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ink-2);
+        font-size: 13px;
+      }
+      .input {
+        width: 100%;
+        height: 48px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+        font-size: 16px;
+        outline: none;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      .input:focus {
+        border-color: var(--ink);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
+      }
+      .input.err {
+        border-color: var(--red);
+      }
+      textarea.input {
+        height: 84px;
+        padding: 12px 14px;
+        resize: none;
+        line-height: 1.5;
+      }
+      .f-err {
+        color: var(--red);
+        font-size: 12.5px;
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      .row > * {
+        min-width: 0;
+      }
+      .picker {
+        height: 48px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 16px;
+        white-space: nowrap;
+      }
+      .picker:hover {
+        border-color: var(--ink-3);
+      }
+      .menu {
+        position: absolute;
+        z-index: 40;
+        top: calc(100% + 6px);
+        min-width: 140px;
+        padding: 6px;
+        border-radius: 12px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.4);
+        display: grid;
+        gap: 2px;
+        animation: pop 0.14s ease;
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+      }
+      .menu button {
+        height: 40px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .menu button:hover,
+      .menu button.is-on {
+        background: var(--sunk);
+      }
+      .sug {
+        left: 0;
+        right: 0;
+      }
+      .switch {
+        width: 52px;
+        height: 32px;
+        flex: none;
+        border-radius: 999px;
+        border: 0;
+        padding: 3px;
+        background: var(--line);
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .switch::after {
+        content: "";
+        display: block;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+      }
+      .switch[aria-checked="true"] {
+        background: var(--green);
+      }
+      .switch[aria-checked="true"]::after {
+        transform: translateX(20px);
+      }
+      .sw-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 48px;
+      }
+      .cal {
+        margin-top: 4px;
+        padding: 10px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        animation: pop 0.14s ease;
+      }
+      .cal-h {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        font-weight: 600;
+      }
+      .cal-g {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        text-align: center;
+      }
+      .cal-g .wd {
+        font-size: 12px;
+        color: var(--ink-3);
+        padding: 4px 0;
+      }
+      .cal-g button {
+        height: 40px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        cursor: pointer;
+        font-family: var(--font-num);
+        font-size: 17px;
+      }
+      .cal-g button:hover {
+        background: var(--sunk);
+      }
+      .cal-g button.is-today {
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .cal-g button.is-on {
+        background: var(--ink);
+        color: var(--on-ink);
+      }
+      .more-toggle {
+        justify-self: start;
+      }
+
+      /* ---------- 手机 ---------- */
+      .device {
+        width: 412px;
+        height: 892px;
+        padding: 10px;
+        border-radius: 48px;
+        background: var(--frame);
+        box-shadow:
+          0 30px 80px -30px rgba(0, 0, 0, 0.55),
+          inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+      }
+      .screen {
+        position: relative;
+        height: 100%;
+        border-radius: 39px;
+        overflow: hidden;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+      }
+      .statusbar {
+        height: 34px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 26px 0 28px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .statusbar .cam {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--frame);
+        position: absolute;
+        left: 50%;
+        top: 11px;
+        transform: translateX(-50%);
+      }
+      .sb-icons {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .app {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .p-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 16px 96px;
+        scrollbar-width: none;
+      }
+      .p-scroll::-webkit-scrollbar {
+        display: none;
+      }
+      .navbar {
+        height: 66px;
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: var(--card);
+        border-top: 1px solid var(--line);
+        padding: 0 6px;
+      }
+      .nav-it {
+        border: 0;
+        background: none;
+        cursor: pointer;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 3px;
+        color: var(--ink-3);
+        font-size: 12px;
+        position: relative;
+        min-height: 44px;
+      }
+      .nav-it .pill {
+        width: 56px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        transition: background 0.2s;
+      }
+      .nav-it.is-on {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .nav-it.is-on .pill {
+        background: var(--sunk);
+      }
+      .nav-it:active .pill {
+        background: var(--line);
+      }
+      .nav-dot {
+        position: absolute;
+        top: 8px;
+        left: calc(50% + 10px);
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 8px;
+        background: var(--red);
+        color: #fff;
+        font-size: 10.5px;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .gesture {
+        height: 18px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        background: var(--card);
+      }
+      .gesture span {
+        width: 120px;
+        height: 4px;
+        border-radius: 4px;
+        background: var(--ink);
+        opacity: 0.55;
+      }
+      .fab {
+        position: absolute;
+        right: 18px;
+        bottom: 82px;
+        z-index: 20;
+        height: 56px;
+        padding: 0 20px 0 16px;
+        border-radius: 18px;
+        border: 0;
+        background: var(--ink);
+        color: var(--on-ink);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 650;
+        cursor: pointer;
+        box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+        transition: transform 0.12s;
+      }
+      .fab:active {
+        transform: scale(0.96);
+      }
+
+      .p-block {
+        margin-bottom: 16px;
+      }
+      .sum {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+      }
+      .sum-cell {
+        padding: 2px 0;
+      }
+      .sum-cell + .sum-cell {
+        padding-left: 14px;
+        border-left: 1px solid var(--line);
+      }
+      .sum-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ink-2);
+        font-size: 12.5px;
+        margin-bottom: 4px;
+      }
+      .money-lg {
+        font-family: var(--font-num);
+        font-weight: 650;
+        font-size: 30px;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+        display: block;
+      }
+      .money-md {
+        font-family: var(--font-num);
+        font-weight: 600;
+        font-size: 21px;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+        display: block;
+        color: var(--ink-2);
+      }
+      .conv {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 10px;
+        color: var(--ink-3);
+        font-size: 12.5px;
+        border: 0;
+        background: none;
+        padding: 0;
+        cursor: help;
+      }
+
+      .rem {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .rem:last-child {
+        border-bottom: 0;
+      }
+      .rem-ic {
+        width: 36px;
+        height: 36px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--red) 12%, transparent);
+        color: var(--red);
+      }
+      .rem-tx {
+        flex: 1;
+        min-width: 0;
+      }
+      .rem-t {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .rem-d {
+        color: var(--ink-2);
+        font-size: 12.5px;
+      }
+      .rem.leaving {
+        animation: leave 0.25s ease forwards;
+      }
+      @keyframes leave {
+        to {
+          opacity: 0;
+          transform: translateX(30px);
+        }
+      }
+
+      .review-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 48px;
+        padding: 0 14px;
+        border-radius: 14px;
+        border: 1px dashed color-mix(in srgb, var(--red) 55%, var(--line));
+        background: transparent;
+        color: var(--red);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .review-link .grow {
+        flex: 1;
+        text-align: left;
+      }
+
+      .tl {
+        display: grid;
+        gap: 12px;
+      }
+      .tl-day {
+        display: grid;
+        grid-template-columns: 50px 1fr;
+        gap: 10px;
+        align-items: start;
+      }
+      .tl-date {
+        display: grid;
+        justify-items: center;
+        padding-top: 8px;
+        position: sticky;
+        top: 0;
+      }
+      .tl-dd {
+        font-family: var(--font-num);
+        font-weight: 700;
+        font-size: 30px;
+        line-height: 1;
+      }
+      .tl-mm {
+        font-size: 11.5px;
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+      .tl-day.is-soon .tl-dd {
+        color: var(--red);
+      }
+      .tl-stack {
+        display: grid;
+        gap: 8px;
+      }
+      .tl-sec {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 22px 0 12px;
+        font-weight: 650;
+      }
+      .tl-sec .rule {
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+
+      .searchbox {
+        position: relative;
+      }
+      .searchbox svg {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--ink-3);
+      }
+      .searchbox .input {
+        padding-left: 42px;
+      }
+      .list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .p-appbar {
+        height: 56px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 8px;
+      }
+      .p-appbar .ttl {
+        font-weight: 650;
+        font-size: 16px;
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .p-detail {
+        position: absolute;
+        inset: 0;
+        z-index: 25;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        animation: slide-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      @keyframes slide-in {
+        from {
+          transform: translateX(30px);
+          opacity: 0;
+        }
+      }
+      .p-detail .p-scroll {
+        padding-bottom: 32px;
+      }
+
+      .hero {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 104px;
+        filter: var(--drop);
+        margin-bottom: 14px;
+      }
+      .hero > .h-main,
+      .hero > .h-stub {
+        background: var(--card);
+      }
+      .h-main {
+        padding: 18px 16px;
+        border-radius: 18px 0 0 18px;
+        display: grid;
+        gap: 10px;
+        min-width: 0;
+        -webkit-mask:
+          radial-gradient(circle 10px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat,
+          radial-gradient(circle 10px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+        mask:
+          radial-gradient(circle 10px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat,
+          radial-gradient(circle 10px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+      }
+      .h-stub {
+        border-radius: 0 18px 18px 0;
+        border-left: 2px dashed var(--line);
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        padding: 10px 4px;
+        -webkit-mask:
+          radial-gradient(circle 10px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat,
+          radial-gradient(circle 10px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+        mask:
+          radial-gradient(circle 10px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat,
+          radial-gradient(circle 10px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+      }
+      .hero.tone-urgent .h-stub {
+        color: var(--red);
+      }
+      .hero.tone-trial .h-stub {
+        background: var(--yellow);
+        color: var(--yellow-ink);
+        border-left-color: rgba(24, 36, 61, 0.25);
+      }
+      .hero .stamp {
+        right: 118px;
+        top: 14px;
+      }
+      .h-name {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.15;
+      }
+      .h-plan {
+        color: var(--ink-2);
+      }
+      .h-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .h-days {
+        font-family: var(--font-num);
+        font-weight: 700;
+        font-size: 54px;
+        line-height: 0.9;
+        font-variant-numeric: tabular-nums;
+      }
+      .h-ev {
+        font-size: 12.5px;
+        text-align: center;
+        margin-top: 4px;
+      }
+      .h-date {
+        font-family: var(--font-num);
+        font-size: 16px;
+        opacity: 0.75;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .act {
+        min-height: 70px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--card);
+        cursor: pointer;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 6px;
+        font-size: 12.5px;
+        color: var(--ink);
+        transition:
+          background 0.15s,
+          transform 0.1s;
+      }
+      .act:active {
+        transform: scale(0.97);
+      }
+      .act:hover {
+        background: var(--sel);
+      }
+      .act.danger {
+        color: var(--red);
+      }
+      .act[disabled] {
+        opacity: 0.38;
+        pointer-events: none;
+      }
+
+      .ent {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+        display: grid;
+        gap: 8px;
+      }
+      .ent:last-child {
+        border-bottom: 0;
+      }
+      .ent-h {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ent-h .name {
+        font-weight: 650;
+        flex: 1;
+      }
+      .ent-v {
+        font-family: var(--font-num);
+        font-weight: 650;
+        font-size: 24px;
+        font-variant-numeric: tabular-nums;
+      }
+      .ent-v small {
+        font-family: var(--font-cn);
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--ink-2);
+        margin-left: 4px;
+      }
+      .ent .track {
+        height: 8px;
+        border-radius: 8px;
+        background: var(--sunk);
+        position: relative;
+        overflow: hidden;
+      }
+      .ent .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 8px;
+        background: var(--green);
+      }
+      .ent .fill.over {
+        background: repeating-linear-gradient(
+          90deg,
+          var(--green) 0 10px,
+          color-mix(in srgb, var(--green) 65%, var(--card)) 10px 13px
+        );
+      }
+      .ent .track.unknown {
+        background: repeating-linear-gradient(135deg, var(--sunk) 0 6px, transparent 6px 12px);
+        border: 1px dashed var(--line);
+      }
+      .ent-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        color: var(--ink-2);
+        font-size: 12.5px;
+      }
+      .ent-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .batches {
+        display: grid;
+        gap: 6px;
+        margin-top: 2px;
+      }
+      .batch {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: var(--sunk);
+        font-size: 13px;
+      }
+      .batch .grow {
+        flex: 1;
+      }
+      .batch.soon {
+        background: color-mix(in srgb, var(--red) 12%, transparent);
+        color: var(--red);
+      }
+
+      .pay {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 10px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .pay:last-child {
+        border-bottom: 0;
+      }
+      .pay .amt {
+        font-family: var(--font-num);
+        font-size: 19px;
+        font-weight: 650;
+        text-align: right;
+      }
+
+      .mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 48px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        cursor: pointer;
+        text-align: left;
+      }
+      .mini:hover {
+        border-color: var(--ink-3);
+      }
+      .mini .grow {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .tagrow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 8px;
+        background: var(--sunk);
+        font-size: 13px;
+      }
+
+      .rows {
+        display: grid;
+      }
+      .rowbtn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 54px;
+        padding: 0 4px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: none;
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+      }
+      .rowbtn:last-child {
+        border-bottom: 0;
+      }
+      .rowbtn .ic {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--sunk);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .rowbtn .grow {
+        flex: 1;
+      }
+      .rowbtn .val {
+        color: var(--ink-3);
+        font-size: 13px;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .rowbtn:active {
+        background: var(--sunk);
+      }
+
+      .sheet-back {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        background: rgba(8, 12, 20, 0.45);
+        animation: fade 0.2s ease;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 41;
+        max-height: 90%;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        border-radius: 24px 24px 0 0;
+        animation: up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      @keyframes up {
+        from {
+          transform: translateY(40px);
+          opacity: 0.4;
+        }
+      }
+      .sheet-grab {
+        width: 40px;
+        height: 4px;
+        border-radius: 4px;
+        background: var(--line);
+        margin: 10px auto 4px;
+      }
+      .sheet-h {
+        display: flex;
+        align-items: center;
+        padding: 4px 8px 8px 18px;
+        font-weight: 700;
+        font-size: 17px;
+      }
+      .sheet-h .grow {
+        flex: 1;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        padding: 4px 18px 18px;
+      }
+      .sheet-foot {
+        padding: 12px 18px 20px;
+        border-top: 1px solid var(--line);
+        background: var(--bg);
+      }
+      .sheet-foot .btn {
+        width: 100%;
+        height: 50px;
+        font-size: 16px;
+      }
+
+      /* 花费 */
+      .charts {
+        display: grid;
+        gap: 12px;
+      }
+      .chart-h {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ink-2);
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .bars {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        align-items: end;
+        height: 120px;
+      }
+      .bar-col {
+        height: 100%;
+        display: grid;
+        grid-template-rows: 1fr auto;
+        gap: 6px;
+        justify-items: center;
+        cursor: default;
+      }
+      .bar-col .bwrap {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .bar {
+        width: 70%;
+        max-width: 34px;
+        border-radius: 6px 6px 2px 2px;
+        background: color-mix(in srgb, var(--ink) 22%, var(--card));
+        transition: background 0.15s;
+      }
+      .bar-col.is-now .bar {
+        background: var(--ink);
+      }
+      .bar-col:hover .bar {
+        background: color-mix(in srgb, var(--ink) 60%, var(--card));
+      }
+      .bar-m {
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+      .rank {
+        display: grid;
+        gap: 2px;
+      }
+      .rank-it {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 10px;
+        align-items: center;
+        padding: 8px 0;
+      }
+      .rank-it .nm {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .rank-it .nm span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rank-it .am {
+        font-family: var(--font-num);
+        font-size: 17px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .rank-it .rb {
+        grid-column: 1 / -1;
+        height: 4px;
+        border-radius: 4px;
+        background: var(--sunk);
+        overflow: hidden;
+      }
+      .rank-it .rb i {
+        display: block;
+        height: 100%;
+        background: color-mix(in srgb, var(--ink) 55%, var(--card));
+        border-radius: 4px;
+      }
+      .cur-h {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 14px 0 4px;
+        font-weight: 650;
+      }
+      .cur-h:first-child {
+        margin-top: 0;
+      }
+      .cur-h .code {
+        font-family: var(--font-num);
+        font-size: 15px;
+        color: var(--ink-2);
+      }
+      .tip-ic {
+        display: inline-grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border: 0;
+        background: none;
+        color: var(--ink-3);
+        cursor: help;
+        padding: 0;
+        border-radius: 6px;
+      }
+
+      /* ---------- 桌面 ---------- */
+      .win {
+        width: 1440px;
+        height: 900px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.55);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .titlebar {
+        height: 36px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding-left: 14px;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--ink-2);
+        user-select: none;
+        background: var(--sunk);
+        border-bottom: 1px solid var(--line);
+      }
+      .titlebar .grow {
+        flex: 1;
+      }
+      .wc {
+        width: 46px;
+        height: 36px;
+        border: 0;
+        background: transparent;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        color: var(--ink-2);
+      }
+      .wc:hover {
+        background: var(--line);
+      }
+      .wc.close:hover {
+        background: #c42b1c;
+        color: #fff;
+      }
+      .wc svg {
+        width: 14px;
+        height: 14px;
+        stroke-width: 1.4;
+      }
+      .d-body {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 78px 1fr;
+      }
+      .rail {
+        background: var(--card);
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 12px 0;
+        gap: 4px;
+      }
+      .rail-logo {
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 12px;
+        color: var(--ink);
+      }
+      .rail-it {
+        width: 64px;
+        min-height: 58px;
+        border: 0;
+        border-radius: 12px;
+        background: none;
+        cursor: pointer;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--ink-3);
+        position: relative;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .rail-it:hover {
+        background: var(--sunk);
+        color: var(--ink);
+      }
+      .rail-it.is-on {
+        color: var(--ink);
+        font-weight: 600;
+        background: var(--sunk);
+      }
+      .rail-it.is-on::before {
+        content: "";
+        position: absolute;
+        left: -7px;
+        top: 16px;
+        bottom: 16px;
+        width: 3px;
+        border-radius: 3px;
+        background: var(--ink);
+      }
+      .rail .grow {
+        flex: 1;
+      }
+      .conn {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      .conn i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent);
+      }
+      .d-main {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .topbar {
+        height: 60px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar .grow {
+        flex: 1;
+      }
+      .search-trigger {
+        width: 440px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink-3);
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .search-trigger:hover {
+        border-color: var(--ink-3);
+      }
+      .search-trigger .grow {
+        flex: 1;
+        text-align: left;
+      }
+      kbd {
+        font-family: var(--font-num);
+        font-size: 13px;
+        padding: 1px 6px;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+        background: var(--sunk);
+        color: var(--ink-2);
+      }
+      .d-page {
+        flex: 1;
+        min-height: 0;
+      }
+      .cols {
+        height: 100%;
+        display: grid;
+        min-height: 0;
+      }
+      .col {
+        min-height: 0;
+        overflow-y: auto;
+      }
+      .col-pad {
+        padding: 18px 20px;
+      }
+      .cols.subs {
+        grid-template-columns: 420px 1fr;
+      }
+      .cols.subs > .col:first-child {
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .list-head {
+        padding: 14px 16px 10px;
+        display: grid;
+        gap: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .list-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 16px 20px;
+      }
+      .detail-wrap {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 22px 28px 40px;
+      }
+      .desk .hero {
+        grid-template-columns: 1fr 150px;
+      }
+      .desk .h-name {
+        font-size: 28px;
+      }
+      .desk .h-days {
+        font-size: 72px;
+      }
+      .desk .hero .stamp {
+        right: 166px;
+      }
+      .desk .actions {
+        grid-template-columns: repeat(4, minmax(0, 170px));
+      }
+      .desk .act {
+        min-height: 48px;
+        grid-auto-flow: column;
+        justify-content: center;
+        gap: 8px;
+        font-size: 13.5px;
+        border: 1px solid var(--line);
+      }
+      .d-grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+      .cols.up {
+        grid-template-columns: 1fr 400px;
+      }
+      .cols.up > .col:last-child {
+        border-left: 1px solid var(--line);
+      }
+      .up-wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 18px 28px 40px;
+      }
+      .side-stack {
+        display: grid;
+        gap: 14px;
+        padding: 18px 20px 30px;
+      }
+      .spend-wrap {
+        padding: 22px 28px 40px;
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(12, 1fr);
+        align-content: start;
+      }
+      .spend-wrap > .panel {
+        min-width: 0;
+      }
+      .span4 {
+        grid-column: span 4;
+      }
+      .span6 {
+        grid-column: span 6;
+      }
+      .span8 {
+        grid-column: span 8;
+      }
+      .span12 {
+        grid-column: span 12;
+      }
+      .desk .bars {
+        height: 170px;
+      }
+      .tbl-wrap {
+        height: 100%;
+        overflow: auto;
+      }
+      table.tbl {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      .tbl th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--sunk);
+        text-align: left;
+        font-weight: 600;
+        color: var(--ink-2);
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      .tbl th span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .tbl td {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        background: var(--card);
+        white-space: nowrap;
+      }
+      .tbl tr {
+        transition: background 0.15s;
+      }
+      .tbl tbody tr:hover td {
+        background: var(--sel);
+      }
+      .tbl .num {
+        font-size: 16px;
+      }
+      .data-tabs {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .set-wrap {
+        padding: 22px 28px 40px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        align-content: start;
+        max-width: 1180px;
+      }
+      .tok {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .tok:last-child {
+        border-bottom: 0;
+      }
+      .tok .grow {
+        flex: 1;
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 36px 0 0 0;
+        z-index: 50;
+        background: rgba(8, 12, 20, 0.42);
+        display: grid;
+        justify-items: center;
+        align-items: start;
+        padding-top: 90px;
+        animation: fade 0.15s ease;
+      }
+      .cmdk {
+        width: 620px;
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.55);
+        overflow: hidden;
+        animation: pop 0.16s ease;
+      }
+      .cmdk-in {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .cmdk-in input {
+        flex: 1;
+        height: 56px;
+        border: 0;
+        outline: none;
+        background: none;
+        font: inherit;
+        font-size: 17px;
+        color: var(--ink);
+      }
+      .cmdk-list {
+        max-height: 380px;
+        overflow-y: auto;
+        padding: 8px;
+      }
+      .cmdk-it {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 52px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        cursor: pointer;
+        text-align: left;
+      }
+      .cmdk-it.is-act,
+      .cmdk-it:hover {
+        background: var(--sunk);
+      }
+      .cmdk-it .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .cmdk-it .sub {
+        color: var(--ink-3);
+        font-size: 12.5px;
+      }
+      .dialog {
+        width: 680px;
+        max-height: 760px;
+        display: flex;
+        flex-direction: column;
+        border-radius: 18px;
+        background: var(--bg);
+        box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.55);
+        animation: pop 0.16s ease;
+        overflow: hidden;
+      }
+      .dialog .sheet-h {
+        padding: 16px 12px 8px 22px;
+      }
+      .dialog .sheet-body {
+        padding: 6px 22px 20px;
+      }
+      .dialog .sheet-foot {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 22px;
+      }
+      .dialog .sheet-foot .btn {
+        width: auto;
+        height: 42px;
+        font-size: 14px;
+      }
+      .desk .form {
+        grid-template-columns: 1fr 1fr;
+        column-gap: 14px;
+      }
+      .desk .form .full {
+        grid-column: 1 / -1;
+      }
+      .desk .input,
+      .desk .picker {
+        height: 42px;
+        font-size: 14px;
+      }
+      .desk .toast-wrap {
+        bottom: 28px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar" role="toolbar" aria-label="原型视图">
+      <a class="tb-btn tb-link" href="../index.html" id="tb-back"></a>
+      <div class="tb-group">
+        <button class="tb-btn" data-act="mode" data-mode="phone" id="tb-phone"></button>
+        <button class="tb-btn" data-act="mode" data-mode="desk" id="tb-desk"></button>
+      </div>
+      <div class="tb-group">
+        <button class="tb-btn" data-act="theme" data-theme-v="light" id="tb-light"></button>
+        <button class="tb-btn" data-act="theme" data-theme-v="dark" id="tb-dark"></button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="fit" id="phone-fit">
+        <div class="device phone" data-ctx="p">
+          <div class="screen">
+            <div class="statusbar">
+              <span class="num" style="font-size: 15px">9:41</span><span class="cam"></span
+              ><span class="sb-icons" id="sb-icons"></span>
+            </div>
+            <div class="app" id="p-app"></div>
+            <div class="gesture"><span></span></div>
+            <div class="toast-wrap" id="p-toast"></div>
+          </div>
+        </div>
+      </div>
+      <div class="fit is-hidden" id="desk-fit">
+        <div class="win desk" data-ctx="d">
+          <div class="titlebar">
+            <span id="tb-logo"></span><span>Tessera</span><span class="grow"></span>
+            <button class="wc" aria-label="最小化" id="wc-min"></button>
+            <button class="wc" aria-label="最大化" id="wc-max"></button>
+            <button class="wc close" aria-label="关闭" id="wc-close"></button>
+          </div>
+          <div class="d-body">
+            <nav class="rail" id="d-rail" aria-label="主导航"></nav>
+            <div class="d-main">
+              <div class="topbar" id="d-top"></div>
+              <div class="d-page" id="d-page"></div>
+            </div>
+          </div>
+          <div id="d-overlay"></div>
+          <div class="toast-wrap" id="d-toast"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="../data.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        const D = window.TESSERA;
+        const subs = D.subscriptions.map((s) => Object.assign({}, s));
+        const byId = () => Object.fromEntries(subs.map((s) => [s.id, s]));
+        let reminders = D.reminders.slice();
+        const TODAY = new Date(D.today + "T00:00:00");
+
+        /* ---------- 图标（Lucide 路径） ---------- */
+        const P = {
+          calendar:
+            '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+          ticket:
+            '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/>',
+          chart: '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+          user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+          plus: '<path d="M5 12h14M12 5v14"/>',
+          search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+          left: '<path d="m15 18-6-6 6-6"/>',
+          right: '<path d="m9 18 6-6-6-6"/>',
+          down: '<path d="m6 9 6 6 6-6"/>',
+          ext: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+          receipt:
+            '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/>',
+          xcircle: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+          repeatoff:
+            '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M3 3l18 18"/>',
+          repeat:
+            '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+          check: '<path d="M20 6 9 17l-5-5"/>',
+          bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+          alert:
+            '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+          clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+          coins:
+            '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/>',
+          infinity:
+            '<path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"/>',
+          help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',
+          layers: '<path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+          tag: '<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42Z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+          folder:
+            '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+          gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C9.5 3 12 8 12 8s2.5-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+          activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+          gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+          db: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+          key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+          download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+          server:
+            '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/>',
+          sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+          moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+          phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+          monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+          back: '<path d="m12 19-7-7 7-7M19 12H5"/>',
+          x: '<path d="M18 6 6 18M6 6l12 12"/>',
+          minus: '<path d="M5 12h14"/>',
+          square: '<rect x="5" y="5" width="14" height="14" rx="1"/>',
+          link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+          target:
+            '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+          history:
+            '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+          banknote:
+            '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+          trend: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+          shield:
+            '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+          pencil:
+            '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+          hourglass:
+            '<path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
+          box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
+          wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>',
+          battery:
+            '<rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/><rect x="4" y="9" width="10" height="6" rx="1" fill="currentColor" stroke="none"/>',
+          upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+          globe:
+            '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
+          note: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/>',
+          pause:
+            '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+          trash:
+            '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+        };
+        const ic = (n, cls) =>
+          '<svg class="i' +
+          (cls ? " " + cls : "") +
+          '" viewBox="0 0 24 24" aria-hidden="true">' +
+          (P[n] || "") +
+          "</svg>";
+
+        /* ---------- 工具函数 ---------- */
+        const esc = (v) =>
+          String(v == null ? "" : v).replace(
+            /[&<>"']/g,
+            (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+          );
+        const SYM = { USD: "$", CNY: "¥", EUR: "€", HKD: "HK$", JPY: "¥" };
+        const num = (s) => (s == null ? null : parseFloat(String(s).replace(/,/g, "")));
+        function money(amount, cur) {
+          if (amount == null) return "未知";
+          if (!cur) return amount + "（币种未知）";
+          const sym = SYM[cur];
+          return sym ? sym + amount : amount + " " + cur;
+        }
+        const fmtN = (n) => (n == null ? "未知" : Number(n).toLocaleString("en-US"));
+        const md = (d) => {
+          if (!d) return "";
+          const [, m, dd] = d.split("-");
+          return m + "-" + dd;
+        };
+        const WD = ["日", "一", "二", "三", "四", "五", "六"];
+        const dayDiff = (d) => Math.round((new Date(d + "T00:00:00") - TODAY) / 86400000);
+        const CYC = { 按月: "/月", 按年: "/年" };
+        const L = {
+          usage: {
+            active: "使用中",
+            trial: "试用中",
+            pending_activation: "待激活",
+            pending_claim: "待领取",
+            paused: "暂停",
+            expired: "已到期",
+            revoked: "已撤销",
+            unknown: "未知",
+          },
+          renew: { on: "开启", off: "关闭", not_applicable: "无需续费", unknown: "未知" },
+          avail: {
+            available: "可用",
+            unavailable: "不可用",
+            pending: "待生效",
+            needs_review: "需核对",
+            unknown: "未知",
+          },
+          source: {
+            self_purchase: "自购",
+            bundle_pass: "权益包 / Pass",
+            gift: "赠送",
+            trial: "试用",
+            other: "其他",
+            unknown: "未知",
+          },
+        };
+        const EV_SHORT = { 预计扣费: "扣费", 服务到期: "到期" };
+        const evShort = (l) => EV_SHORT[l] || l;
+
+        function priceText(s) {
+          if (s.price.amount == null) return s.source_type === "gift" ? "赠送" : "价格未知";
+          const suf = CYC[s.price.cycle] || (s.price.cycle === "一次性" ? " 一次性" : "");
+          return money(s.price.amount, s.price.currency) + suf;
+        }
+        function monthlyText(s) {
+          if (s.monthly.amount == null) return "未知";
+          return money(s.monthly.amount, s.monthly.currency) + "/月";
+        }
+        function toneOf(s, ev) {
+          if (s.usage_status === "expired") return "tone-muted";
+          if (
+            s.usage_status === "trial" ||
+            s.usage_status === "pending_activation" ||
+            s.usage_status === "pending_claim"
+          )
+            return "tone-trial";
+          if (ev && ev.days_left <= 3) return "tone-urgent";
+          return "";
+        }
+        function stampOf(s) {
+          if (s.availability === "needs_review") return '<span class="stamp">需核对</span>';
+          if (s.usage_status === "expired") return '<span class="stamp grey">已到期</span>';
+          return "";
+        }
+        function availBadge(s) {
+          const cls =
+            { available: "ok", needs_review: "bad", unavailable: "", pending: "warn", unknown: "" }[
+              s.availability
+            ] || "";
+          const icn =
+            {
+              available: "shield",
+              needs_review: "alert",
+              pending: "hourglass",
+              unavailable: "xcircle",
+              unknown: "help",
+            }[s.availability] || "help";
+          return (
+            '<span class="badge ' + cls + '">' + ic(icn, "sm") + L.avail[s.availability] + "</span>"
+          );
+        }
+        function mainBalance(s) {
+          if (s.credit_based !== "yes") return null;
+          return (s.entitlements || []).find((e) => e.balance != null && e.per_period) || null;
+        }
+        const parentOf = (id) => subs.find((s) => (s.children || []).includes(id));
+        function sortSubs(list) {
+          return list.slice().sort((a, b) => {
+            const ex = (s) => (s.usage_status === "expired" ? 1 : 0);
+            if (ex(a) !== ex(b)) return ex(a) - ex(b);
+            const da = a.next_event ? a.next_event.days_left : 999;
+            const db = b.next_event ? b.next_event.days_left : 999;
+            return da - db;
+          });
+        }
+
+        /* ---------- 票根 ---------- */
+        function ticket(s, o) {
+          o = o || {};
+          const ev = o.event
+            ? { label: o.event.label, date: o.event.date, days_left: o.event.days_left }
+            : s.next_event;
+          const tone = toneOf(s, ev);
+          const amount = o.event
+            ? o.event.amount
+              ? money(o.event.amount, o.event.currency)
+              : null
+            : priceText(s);
+          const bal = mainBalance(s);
+          let meter = "";
+          if (bal && !o.event) {
+            const r = bal.balance / bal.per_period;
+            meter =
+              '<span class="t-meter"><span class="track"><span class="fill' +
+              (r > 1 ? " over" : "") +
+              '" style="width:' +
+              Math.min(r, 1) * 100 +
+              '%"></span></span><span><span class="num" style="font-size:14px;color:var(--ink)">' +
+              fmtN(bal.balance) +
+              "</span> " +
+              esc(bal.unit) +
+              "</span></span>";
+          }
+          let stub;
+          if (ev)
+            stub =
+              '<span class="t-days">' +
+              (ev.days_left === 0 ? "今" : ev.days_left) +
+              '</span><span class="t-unit">' +
+              (ev.days_left === 0 ? "天" : "天") +
+              '</span><span class="t-ev">' +
+              esc(evShort(ev.label)) +
+              "</span>";
+          else if (s.usage_status === "expired")
+            stub =
+              '<span class="t-days">—</span><span class="t-ev">已结束 ' + md(s.end_at) + "</span>";
+          else stub = '<span class="t-days">?</span><span class="t-ev">日期未知</span>';
+          const info = [];
+          if (ev && !o.event)
+            info.push(
+              '<span class="t-chip">' +
+                ic("calendar", "sm") +
+                esc(evShort(ev.label)) +
+                " " +
+                '<span class="num">' +
+                md(ev.date) +
+                "</span></span>",
+            );
+          if (amount)
+            info.push(
+              '<span class="t-chip">' +
+                ic("banknote", "sm") +
+                '<span class="num">' +
+                esc(amount) +
+                "</span></span>",
+            );
+          if (o.event && o.event.note)
+            info.push('<span class="t-chip">' + ic("coins", "sm") + esc(o.event.note) + "</span>");
+          if (o.event && !amount && !o.event.note)
+            info.push('<span class="t-chip">' + ic("clock", "sm") + esc(o.event.label) + "</span>");
+          if (!o.event && s.source_type === "bundle_pass")
+            info.push('<span class="t-chip">' + ic("layers", "sm") + "Pass</span>");
+          return (
+            '<button class="ticket ' +
+            tone +
+            (o.sel ? " is-sel" : "") +
+            (o.compact ? " is-compact" : "") +
+            '" data-act="open" data-id="' +
+            s.id +
+            '" aria-label="' +
+            esc(s.service) +
+            '">' +
+            '<span class="t-main"><span class="t-top"><span class="t-mark">' +
+            esc(s.service[0]) +
+            '</span><span class="t-title"><span class="t-name">' +
+            esc(s.service) +
+            '</span><span class="t-plan">' +
+            esc(s.plan) +
+            "</span></span></span>" +
+            '<span class="t-info">' +
+            info.join("") +
+            "</span>" +
+            meter +
+            "</span>" +
+            '<span class="t-stub">' +
+            stub +
+            "</span>" +
+            stampOf(s) +
+            "</button>"
+          );
+        }
+
+        /* ---------- 状态 ---------- */
+        const st = {
+          mode: "phone",
+          p: { tab: "upcoming", detail: null, seg: "overview", filter: "all", q: "", sheet: false },
+          d: {
+            tab: "subs",
+            sel: "sub_lumen",
+            seg: "overview",
+            filter: "all",
+            q: "",
+            dataTab: "services",
+            search: false,
+            dialog: false,
+            sq: "",
+            sIdx: 0,
+          },
+        };
+        let F;
+        function resetForm() {
+          F = {
+            service: "",
+            plan: "",
+            price: "",
+            currency: "USD",
+            cycle: "按月",
+            date: null,
+            renew: true,
+            more: false,
+            account: "",
+            category: null,
+            source: "self_purchase",
+            note: "",
+            curOpen: false,
+            calOpen: false,
+            calY: 2026,
+            calM: 10,
+            err: false,
+            sugOpen: false,
+          };
+        }
+        resetForm();
+
+        const FILTERS = [
+          ["all", "全部", "ticket", () => true],
+          ["active", "使用中", "activity", (s) => s.usage_status === "active"],
+          ["trial", "试用", "hourglass", (s) => s.usage_status === "trial"],
+          [
+            "pending",
+            "待激活",
+            "gift",
+            (s) => s.usage_status === "pending_activation" || s.usage_status === "pending_claim",
+          ],
+          ["expired", "已到期", "pause", (s) => s.usage_status === "expired"],
+          ["review", "需核对", "alert", (s) => s.availability === "needs_review"],
+        ];
+        function filtered(c) {
+          const f = FILTERS.find((x) => x[0] === c.filter)[3];
+          const q = c.q.trim().toLowerCase();
+          return sortSubs(
+            subs.filter(f).filter(
+              (s) =>
+                !q ||
+                [s.service, s.plan, s.category]
+                  .concat(s.use_cases || [], s.tags || [])
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(q),
+            ),
+          );
+        }
+        function filterChips(c) {
+          return (
+            '<div class="chips" role="tablist">' +
+            FILTERS.map(
+              ([k, label, icn, fn]) =>
+                '<button class="chip' +
+                (c.filter === k ? " is-on" : "") +
+                '" data-act="filter" data-f="' +
+                k +
+                '" role="tab" aria-selected="' +
+                (c.filter === k) +
+                '">' +
+                ic(icn, "sm") +
+                label +
+                ' <span class="cnt">' +
+                subs.filter(fn).length +
+                "</span></button>",
+            ).join("") +
+            "</div>"
+          );
+        }
+
+        /* ---------- 共享片段 ---------- */
+        function spendSummary() {
+          const sp = D.spending;
+          return (
+            '<div class="panel"><div class="sum">' +
+            '<div class="sum-cell"><div class="sum-label">' +
+            ic("banknote", "sm") +
+            esc(sp.month_label) +
+            "实付</div>" +
+            sp.actual
+              .map((a) => '<span class="money-lg">' + money(a.amount, a.currency) + "</span>")
+              .join("") +
+            "</div>" +
+            '<div class="sum-cell"><div class="sum-label">' +
+            ic("trend", "sm") +
+            "30 天预计</div>" +
+            sp.forecast_30d
+              .map((a) => '<span class="money-md">' + money(a.amount, a.currency) + "</span>")
+              .join("") +
+            "</div>" +
+            "</div>" +
+            '<button class="conv" data-tip="按 ' +
+            esc(sp.converted_note.rate_date) +
+            ' 汇率折算，仅供参考" data-act="toast" data-msg="按 ' +
+            esc(sp.converted_note.rate_date) +
+            ' 汇率折算，仅供参考">' +
+            ic("help", "sm") +
+            "折合约 " +
+            money(sp.converted_note.amount, sp.converted_note.currency) +
+            "</button></div>"
+          );
+        }
+        function remindersBlock() {
+          if (!reminders.length)
+            return (
+              '<div class="panel"><div class="empty">' +
+              ic("check", "lg") +
+              "<span>提醒都处理完了</span></div></div>"
+            );
+          return (
+            '<div class="panel"><div class="p-head">' +
+            ic("bell") +
+            '<span class="grow">待处理</span><span class="num faint" style="font-size:16px">' +
+            reminders.length +
+            "</span></div>" +
+            reminders
+              .map(
+                (r) =>
+                  '<div class="rem" data-rem="' +
+                  r.id +
+                  '"><span class="rem-ic">' +
+                  ic("bell", "sm") +
+                  '</span><span class="rem-tx"><div class="rem-t">' +
+                  esc(r.title) +
+                  '</div><div class="rem-d">' +
+                  esc(r.event) +
+                  ' <span class="num">' +
+                  md(r.event_at) +
+                  '</span></div></span><button class="icon-btn" data-act="ack" data-id="' +
+                  r.id +
+                  '" data-tip="标记已处理" aria-label="标记已处理">' +
+                  ic("check") +
+                  "</button></div>",
+              )
+              .join("") +
+            "</div>"
+          );
+        }
+        function reviewLink() {
+          const n = subs.filter((s) => s.availability === "needs_review").length;
+          if (!n) return "";
+          return (
+            '<button class="review-link" data-act="review">' +
+            ic("alert") +
+            '<span class="grow">' +
+            n +
+            " 个订阅需核对</span>" +
+            ic("right") +
+            "</button>"
+          );
+        }
+        function timeline() {
+          const groups = {};
+          D.upcoming.forEach((u) => (groups[u.date] = groups[u.date] || []).push(u));
+          const m = byId();
+          return (
+            '<div class="tl">' +
+            Object.keys(groups)
+              .map((date) => {
+                const dt = new Date(date + "T00:00:00");
+                const soon = groups[date][0].days_left <= 3;
+                return (
+                  '<div class="tl-day' +
+                  (soon ? " is-soon" : "") +
+                  '"><div class="tl-date"><span class="tl-dd">' +
+                  date.slice(8) +
+                  '</span><span class="tl-mm">' +
+                  (dt.getMonth() + 1) +
+                  "月 周" +
+                  WD[dt.getDay()] +
+                  '</span></div><div class="tl-stack">' +
+                  groups[date]
+                    .map((u) =>
+                      m[u.subscription_id]
+                        ? ticket(m[u.subscription_id], { event: u, compact: true })
+                        : "",
+                    )
+                    .join("") +
+                  "</div></div>"
+                );
+              })
+              .join("") +
+            "</div>"
+          );
+        }
+        function chart(cur) {
+          const ms = D.spending.monthly;
+          const vals = ms.map((x) => num(x[cur]) || 0);
+          const max = Math.max.apply(null, vals) || 1;
+          return (
+            '<div><div class="chart-h">' +
+            ic("banknote", "sm") +
+            '<span class="num" style="font-size:15px">' +
+            cur +
+            '</span></div><div class="bars">' +
+            ms
+              .map(
+                (x, i) =>
+                  '<div class="bar-col' +
+                  (i === ms.length - 1 ? " is-now" : "") +
+                  '" data-tip="' +
+                  esc(x.month) +
+                  " " +
+                  esc(money(x[cur], cur)) +
+                  '"><div class="bwrap"><div class="bar" style="height:' +
+                  Math.max(4, (vals[i] / max) * 100) +
+                  '%"></div></div><span class="bar-m">' +
+                  esc(x.month) +
+                  "</span></div>",
+              )
+              .join("") +
+            "</div></div>"
+          );
+        }
+        function ranking() {
+          const groups = {};
+          const unknown = [];
+          subs
+            .filter((s) => s.usage_status !== "expired")
+            .forEach((s) => {
+              if (s.monthly.amount == null) unknown.push(s);
+              else (groups[s.monthly.currency] = groups[s.monthly.currency] || []).push(s);
+            });
+          let html = "";
+          Object.keys(groups).forEach((cur) => {
+            const list = groups[cur].sort((a, b) => num(b.monthly.amount) - num(a.monthly.amount));
+            const max = num(list[0].monthly.amount) || 1;
+            html +=
+              '<div class="cur-h">' +
+              ic("coins", "sm") +
+              '<span class="code">' +
+              cur +
+              '</span></div><div class="rank">' +
+              list
+                .map(
+                  (s) =>
+                    '<div class="rank-it"><span class="nm"><span>' +
+                    esc(s.service) +
+                    '</span></span><span class="am">' +
+                    money(s.monthly.amount, cur) +
+                    '<button class="tip-ic" data-tip="' +
+                    esc(s.monthly.basis) +
+                    '" data-act="toast" data-msg="' +
+                    esc(s.monthly.basis) +
+                    '" aria-label="折算依据">' +
+                    ic("help", "sm") +
+                    '</button></span><span class="rb"><i style="width:' +
+                    (num(s.monthly.amount) / max) * 100 +
+                    '%"></i></span></div>',
+                )
+                .join("") +
+              "</div>";
+          });
+          if (unknown.length) {
+            html +=
+              '<div class="cur-h">' +
+              ic("help", "sm") +
+              '<span class="code">无法折算</span></div><div class="rank">' +
+              unknown
+                .map(
+                  (s) =>
+                    '<div class="rank-it"><span class="nm"><span>' +
+                    esc(s.service) +
+                    '</span></span><span class="am faint">未知</span></div>',
+                )
+                .join("") +
+              "</div>";
+          }
+          return html;
+        }
+        function yearly() {
+          return (
+            '<div class="sum">' +
+            D.spending.yearly_total
+              .map(
+                (a) =>
+                  '<div class="sum-cell"><div class="sum-label">' +
+                  ic("coins", "sm") +
+                  a.currency +
+                  '</div><span class="money-lg">' +
+                  money(a.amount, a.currency) +
+                  "</span></div>",
+              )
+              .join("") +
+            "</div>"
+          );
+        }
+
+        /* ---------- 详情 ---------- */
+        function linkOf(s, kind) {
+          return (s.links || []).find((l) => l.kind === kind);
+        }
+        function detail(s, seg, ctx) {
+          const ev = s.next_event;
+          const tone = toneOf(s, ev);
+          const stub = ev
+            ? '<span class="h-days">' +
+              ev.days_left +
+              '</span><span class="h-ev">' +
+              esc(ev.label) +
+              '</span><span class="h-date">' +
+              md(ev.date) +
+              "</span>"
+            : s.usage_status === "expired"
+              ? '<span class="h-days">—</span><span class="h-ev">已结束</span><span class="h-date">' +
+                md(s.end_at) +
+                "</span>"
+              : '<span class="h-days">?</span><span class="h-ev">日期未知</span>';
+          const parent = parentOf(s.id);
+          const f = linkOf(s, "feature") || linkOf(s, "legacy");
+          const m = linkOf(s, "manage");
+          const c = linkOf(s, "cancel");
+          const canOff = s.auto_renew === "on";
+          const hero =
+            '<div class="hero ' +
+            tone +
+            '"><div class="h-main"><div><div class="h-name">' +
+            esc(s.service) +
+            '</div><div class="h-plan">' +
+            esc(s.plan) +
+            "</div></div>" +
+            '<div class="h-badges">' +
+            availBadge(s) +
+            '<span class="badge">' +
+            ic("activity", "sm") +
+            L.usage[s.usage_status] +
+            '</span><span class="badge' +
+            (s.auto_renew === "unknown" ? " warn" : "") +
+            '">' +
+            ic(s.auto_renew === "off" ? "repeatoff" : "repeat", "sm") +
+            "续费" +
+            L.renew[s.auto_renew] +
+            "</span>" +
+            (parent
+              ? '<span class="badge">' + ic("layers", "sm") + esc(parent.service) + "</span>"
+              : "") +
+            "</div></div>" +
+            '<div class="h-stub">' +
+            stub +
+            "</div>" +
+            stampOf(s) +
+            "</div>";
+          const actions =
+            '<div class="actions">' +
+            '<button class="act" data-act="link" data-msg="' +
+            (f ? esc(f.label) : "") +
+            '"' +
+            (f ? "" : " disabled") +
+            ">" +
+            ic("ext", "lg") +
+            "功能入口</button>" +
+            '<button class="act" data-act="link" data-msg="' +
+            (m ? esc(m.label) : "") +
+            '"' +
+            (m ? "" : " disabled") +
+            ">" +
+            ic("receipt", "lg") +
+            "管理账单</button>" +
+            '<button class="act" data-act="link" data-msg="' +
+            (c ? esc(c.label) : "") +
+            '"' +
+            (c ? "" : " disabled") +
+            ">" +
+            ic("xcircle", "lg") +
+            "取消入口</button>" +
+            '<button class="act danger" data-act="renew-off" data-id="' +
+            s.id +
+            '"' +
+            (canOff ? "" : " disabled") +
+            ">" +
+            ic("repeatoff", "lg") +
+            "关闭续费</button></div>";
+          const SEGS = [
+            ["overview", "概况", "note"],
+            ["ent", "权益与余额", "coins"],
+            ["pay", "付款", "receipt"],
+            ["more", "更多", "layers"],
+          ];
+          const segs =
+            '<div class="seg" role="tablist" style="margin-bottom:14px">' +
+            SEGS.map(
+              ([k, l, i]) =>
+                '<button data-act="seg" data-seg="' +
+                k +
+                '" role="tab" aria-selected="' +
+                (seg === k) +
+                '" class="' +
+                (seg === k ? "is-on" : "") +
+                '">' +
+                ic(i, "sm") +
+                l +
+                "</button>",
+            ).join("") +
+            "</div>";
+          let body = "";
+          if (seg === "overview") body = overview(s, ctx);
+          else if (seg === "ent") body = ents(s);
+          else if (seg === "pay") body = pays(s);
+          else body = more(s);
+          return hero + actions + segs + body;
+        }
+        function prop(icn, k, v) {
+          return '<div class="k">' + ic(icn, "sm") + k + '</div><div class="v">' + v + "</div>";
+        }
+        function overview(s, ctx) {
+          let html = "";
+          if (s.attention && s.attention.length)
+            html +=
+              '<div class="warnbox" style="margin-bottom:12px">' +
+              ic("alert") +
+              "<ul>" +
+              s.attention.map((a) => "<li>" + esc(a) + "</li>").join("") +
+              "</ul></div>";
+          const left =
+            '<div class="panel"><div class="props">' +
+            prop("banknote", "价格", '<span class="num">' + esc(priceText(s)) + "</span>") +
+            prop(
+              "coins",
+              "月均",
+              '<span class="num">' +
+                esc(monthlyText(s)) +
+                '</span><button class="tip-ic" data-tip="' +
+                esc(s.monthly.basis) +
+                '" data-act="toast" data-msg="' +
+                esc(s.monthly.basis) +
+                '" aria-label="折算依据">' +
+                ic("help", "sm") +
+                "</button>",
+            ) +
+            prop(
+              "calendar",
+              "下次扣费",
+              s.next_charge_at
+                ? '<span class="num">' + esc(s.next_charge_at) + "</span>"
+                : '<span class="faint">' + (s.auto_renew === "on" ? "未知" : "无") + "</span>",
+            ) +
+            prop(
+              "clock",
+              "开始",
+              s.start_at
+                ? '<span class="num">' + esc(s.start_at) + "</span>"
+                : '<span class="faint">未知</span>',
+            ) +
+            prop(
+              "hourglass",
+              "结束",
+              s.end_at
+                ? '<span class="num">' + esc(s.end_at) + "</span>"
+                : '<span class="faint">' +
+                    (s.auto_renew === "on" ? "随续费延续" : "未知") +
+                    "</span>",
+            ) +
+            prop("repeat", "自动续费", esc(L.renew[s.auto_renew])) +
+            "</div></div>";
+          const right =
+            '<div class="panel"><div class="props">' +
+            prop("gift", "来源", esc(L.source[s.source_type])) +
+            prop("user", "账号", esc(s.account)) +
+            prop("folder", "分类", esc(s.category)) +
+            prop(
+              "tag",
+              "标签",
+              '<span class="tagrow" style="justify-content:flex-end">' +
+                (s.tags || []).map((t) => '<span class="tag">' + esc(t) + "</span>").join("") +
+                "</span>",
+            ) +
+            "</div></div>";
+          html +=
+            ctx === "d"
+              ? '<div class="d-grid2">' + left + right + "</div>"
+              : left + '<div style="height:12px"></div>' + right;
+          const m = byId();
+          if (s.children && s.children.length) {
+            html +=
+              '<div class="panel" style="margin-top:12px"><div class="p-head">' +
+              ic("layers") +
+              '包含</div><div style="display:grid;gap:8px">' +
+              s.children
+                .map((id) => m[id])
+                .filter(Boolean)
+                .map(
+                  (c) =>
+                    '<button class="mini" data-act="open" data-id="' +
+                    c.id +
+                    '"><span class="t-mark">' +
+                    esc(c.service[0]) +
+                    '</span><span class="grow">' +
+                    esc(c.service) +
+                    ' <span class="faint">' +
+                    esc(c.plan) +
+                    "</span></span>" +
+                    ic("right", "sm") +
+                    "</button>",
+                )
+                .join("") +
+              "</div></div>";
+          }
+          const parent = parentOf(s.id);
+          if (parent)
+            html +=
+              '<div class="panel" style="margin-top:12px"><div class="p-head">' +
+              ic("layers") +
+              '所属 Pass</div><button class="mini" data-act="open" data-id="' +
+              parent.id +
+              '"><span class="t-mark">' +
+              esc(parent.service[0]) +
+              '</span><span class="grow">' +
+              esc(parent.service) +
+              "</span>" +
+              ic("right", "sm") +
+              "</button></div>";
+          return html;
+        }
+        function ents(s) {
+          const list = s.entitlements || [];
+          if (!list.length)
+            return (
+              '<div class="panel"><div class="empty">' +
+              ic("box", "lg") +
+              '<span>没有权益记录</span><button class="btn" data-act="toast" data-msg="原型中未展开">' +
+              ic("plus", "sm") +
+              "添加权益</button></div></div>"
+            );
+          return (
+            '<div class="panel">' +
+            list
+              .map((e) => {
+                let val, bar;
+                if (e.kind === "unlimited") {
+                  val = '<span class="badge ok">' + ic("infinity", "sm") + "明确不限量</span>";
+                  bar = "";
+                } else if (e.balance == null) {
+                  val = '<span class="badge warn">' + ic("help", "sm") + "余额未知</span>";
+                  bar = '<div class="track unknown"></div>';
+                } else {
+                  const r = e.per_period ? e.balance / e.per_period : null;
+                  val =
+                    '<span class="ent-v">' +
+                    fmtN(e.balance) +
+                    "<small>" +
+                    (e.per_period ? "/ " + fmtN(e.per_period) + " " : "") +
+                    esc(e.unit) +
+                    "</small></span>";
+                  bar =
+                    r != null
+                      ? '<div class="track"><div class="fill' +
+                        (r > 1 ? " over" : "") +
+                        '" style="width:' +
+                        Math.min(r, 1) * 100 +
+                        '%"></div></div>'
+                      : "";
+                }
+                const meta = [];
+                if (e.used_label)
+                  meta.push("<span>" + ic("box", "sm") + esc(e.used_label) + "</span>");
+                if (e.observed_at)
+                  meta.push(
+                    "<span>" +
+                      ic("clock", "sm") +
+                      '<span class="num" style="font-size:14px">' +
+                      md(e.observed_at) +
+                      "</span> " +
+                      esc(e.value_kind) +
+                      "</span>",
+                  );
+                else if (e.kind !== "unlimited")
+                  meta.push("<span>" + ic("clock", "sm") + "未观测</span>");
+                if (e.refresh && e.refresh !== "不刷新")
+                  meta.push(
+                    "<span>" +
+                      ic("repeat", "sm") +
+                      esc(e.refresh) +
+                      (e.refresh_at
+                        ? ' <span class="num" style="font-size:14px">' +
+                          md(e.refresh_at) +
+                          "</span>"
+                        : "") +
+                      "</span>",
+                  );
+                if (e.rollover)
+                  meta.push("<span>" + ic("layers", "sm") + esc(e.rollover) + "</span>");
+                let batches = "";
+                if (e.batches)
+                  batches =
+                    '<div class="batches">' +
+                    e.batches
+                      .map((b) => {
+                        const d = dayDiff(b.expires_at);
+                        return (
+                          '<div class="batch' +
+                          (d <= 7 ? " soon" : "") +
+                          '">' +
+                          ic(d <= 7 ? "alert" : "coins", "sm") +
+                          '<span class="grow"><span class="num" style="font-size:16px">' +
+                          fmtN(b.amount) +
+                          "</span> " +
+                          esc(e.unit) +
+                          "</span><span>" +
+                          (d <= 7
+                            ? d + " 天后失效"
+                            : '<span class="num" style="font-size:15px">' +
+                              md(b.expires_at) +
+                              "</span> 失效") +
+                          "</span></div>"
+                        );
+                      })
+                      .join("") +
+                    "</div>";
+                const stale = e.stale
+                  ? '<div class="f-err">' + ic("alert", "sm") + "超过 30 天未更新</div>"
+                  : "";
+                return (
+                  '<div class="ent"><div class="ent-h"><span class="name">' +
+                  esc(e.name) +
+                  "</span>" +
+                  (e.kind !== "unlimited"
+                    ? '<button class="btn ghost" style="height:36px;padding:0 10px" data-act="toast" data-msg="原型中未展开">' +
+                      ic("pencil", "sm") +
+                      "记录余额</button>"
+                    : "") +
+                  "</div>" +
+                  val +
+                  bar +
+                  '<div class="ent-meta">' +
+                  meta.join("") +
+                  "</div>" +
+                  batches +
+                  stale +
+                  "</div>"
+                );
+              })
+              .join("") +
+            "</div>"
+          );
+        }
+        function pays(s) {
+          if (!s.payments || !s.payments.length)
+            return (
+              '<div class="panel"><div class="empty">' +
+              ic("receipt", "lg") +
+              '<span>还没有付款记录</span><button class="btn" data-act="toast" data-msg="原型中未展开">' +
+              ic("plus", "sm") +
+              "记录付款</button></div></div>"
+            );
+          return (
+            '<div class="panel"><div class="p-head">' +
+            ic("receipt") +
+            '<span class="grow">付款</span><button class="btn ghost" style="height:36px;padding:0 10px" data-act="toast" data-msg="原型中未展开">' +
+            ic("plus", "sm") +
+            "记录</button></div>" +
+            s.payments
+              .map(
+                (p) =>
+                  '<div class="pay"><span class="num" style="font-size:17px">' +
+                  esc(p.date) +
+                  '</span><span class="amt">' +
+                  money(p.amount, p.currency) +
+                  '</span><span class="muted" style="font-size:12.5px">' +
+                  esc(p.kind) +
+                  '</span><span class="muted" style="font-size:12.5px;text-align:right">' +
+                  esc(p.confirmation) +
+                  "</span></div>",
+              )
+              .join("") +
+            "</div>"
+          );
+        }
+        function more(s) {
+          const rem = D.upcoming.filter((u) => u.subscription_id === s.id);
+          return (
+            '<div class="panel"><div class="p-head">' +
+            ic("target") +
+            '用途</div><div class="tagrow">' +
+            (s.use_cases || []).map((u) => '<span class="tag">' + esc(u) + "</span>").join("") +
+            "</div></div>" +
+            '<div class="panel" style="margin-top:12px"><div class="p-head">' +
+            ic("link") +
+            '入口</div><div style="display:grid;gap:8px">' +
+            (s.links || [])
+              .map(
+                (l) =>
+                  '<button class="mini" data-act="link" data-msg="' +
+                  esc(l.label) +
+                  '">' +
+                  ic(
+                    { feature: "ext", manage: "receipt", cancel: "xcircle", legacy: "history" }[
+                      l.kind
+                    ] || "link",
+                    "sm",
+                  ) +
+                  '<span class="grow">' +
+                  esc(l.label) +
+                  '</span><span class="faint" style="font-size:12px">' +
+                  esc(l.url.replace("https://", "")) +
+                  "</span></button>",
+              )
+              .join("") +
+            "</div></div>" +
+            '<div class="panel" style="margin-top:12px"><div class="p-head">' +
+            ic("bell") +
+            "提醒</div>" +
+            (rem.length
+              ? rem
+                  .map(
+                    (r) =>
+                      '<div class="rem"><span class="rem-ic" style="background:var(--sunk);color:var(--ink)">' +
+                      ic("bell", "sm") +
+                      '</span><span class="rem-tx"><div class="rem-t">' +
+                      esc(r.label) +
+                      '</div><div class="rem-d"><span class="num">' +
+                      esc(r.date) +
+                      "</span></div></span></div>",
+                  )
+                  .join("")
+              : '<div class="muted">30 天内没有</div>') +
+            "</div>" +
+            '<div class="panel" style="margin-top:12px"><div class="p-head">' +
+            ic("history") +
+            "历史</div>" +
+            '<div class="rem"><span class="rem-ic" style="background:var(--sunk);color:var(--ink)">' +
+            ic("pencil", "sm") +
+            '</span><span class="rem-tx"><div class="rem-t">修改价格</div><div class="rem-d">MCP <span class="num">10-20</span></div></span></div>' +
+            '<div class="rem"><span class="rem-ic" style="background:var(--sunk);color:var(--ink)">' +
+            ic("plus", "sm") +
+            '</span><span class="rem-tx"><div class="rem-t">新建</div><div class="rem-d">界面 <span class="num">' +
+            esc(s.start_at || "") +
+            "</span></div></span></div></div>"
+          );
+        }
+
+        /* ---------- 新建表单 ---------- */
+        const CURS = ["USD", "CNY", "EUR", "HKD", "JPY", null];
+        const CYCLES = ["按月", "按年", "一次性", "自定义"];
+        const SOURCES = [
+          ["self_purchase", "自购"],
+          ["bundle_pass", "Pass"],
+          ["gift", "赠送"],
+          ["trial", "试用"],
+        ];
+        function services() {
+          return Array.from(new Set(subs.map((s) => s.service)));
+        }
+        function sugHTML() {
+          const q = F.service.trim().toLowerCase();
+          if (!F.sugOpen || !q) return "";
+          const list = services()
+            .filter((n) => n.toLowerCase().includes(q) && n.toLowerCase() !== q)
+            .slice(0, 5);
+          if (!list.length) return "";
+          return (
+            '<div class="menu sug">' +
+            list
+              .map(
+                (n) =>
+                  '<button data-act="f-sug" data-v="' +
+                  esc(n) +
+                  '">' +
+                  ic("box", "sm") +
+                  esc(n) +
+                  "</button>",
+              )
+              .join("") +
+            "</div>"
+          );
+        }
+        function calHTML() {
+          const y = F.calY,
+            m = F.calM;
+          const first = new Date(y, m, 1).getDay();
+          const days = new Date(y, m + 1, 0).getDate();
+          let cells = WD.map((w) => '<span class="wd">' + w + "</span>").join("");
+          for (let i = 0; i < first; i++) cells += "<span></span>";
+          for (let d = 1; d <= days; d++) {
+            const v = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+            cells +=
+              '<button data-act="f-day" data-v="' +
+              v +
+              '" class="' +
+              (v === F.date ? "is-on" : "") +
+              (v === D.today ? " is-today" : "") +
+              '">' +
+              d +
+              "</button>";
+          }
+          return (
+            '<div class="cal"><div class="cal-h"><button class="icon-btn" data-act="f-cal" data-v="-1" aria-label="上个月">' +
+            ic("left") +
+            "</button><span>" +
+            y +
+            " 年 " +
+            (m + 1) +
+            ' 月</span><button class="icon-btn" data-act="f-cal" data-v="1" aria-label="下个月">' +
+            ic("right") +
+            '</button></div><div class="cal-g">' +
+            cells +
+            "</div></div>"
+          );
+        }
+        function formHTML() {
+          return (
+            '<div class="form">' +
+            '<div class="field full"><label>' +
+            ic("box", "sm") +
+            '服务</label><input class="input' +
+            (F.err ? " err" : "") +
+            '" data-field="service" value="' +
+            esc(F.service) +
+            '" placeholder="搜索或输入新服务" autocomplete="off" />' +
+            "<div data-sug>" +
+            sugHTML() +
+            "</div>" +
+            (F.err ? '<span class="f-err">' + ic("alert", "sm") + "填写服务名</span>" : "") +
+            "</div>" +
+            '<div class="field full"><label>' +
+            ic("ticket", "sm") +
+            '套餐</label><input class="input" data-field="plan" value="' +
+            esc(F.plan) +
+            '" placeholder="例如 Pro" /></div>' +
+            '<div class="field full"><label>' +
+            ic("banknote", "sm") +
+            '价格</label><div class="row"><input class="input num" style="font-size:19px" data-field="price" inputmode="decimal" value="' +
+            esc(F.price) +
+            '" placeholder="未知" />' +
+            '<div style="position:relative;flex:none"><button class="picker" data-act="f-cur-toggle" aria-haspopup="listbox" aria-expanded="' +
+            F.curOpen +
+            '">' +
+            (F.currency
+              ? '<span class="num" style="font-size:17px">' + F.currency + "</span>"
+              : "币种未知") +
+            ic("down", "sm") +
+            "</button>" +
+            (F.curOpen
+              ? '<div class="menu" style="right:0" role="listbox">' +
+                CURS.map(
+                  (c) =>
+                    '<button role="option" data-act="f-cur" data-v="' +
+                    (c || "") +
+                    '" class="' +
+                    (c === F.currency ? "is-on" : "") +
+                    '">' +
+                    (c ? '<span class="num" style="font-size:16px">' + c + "</span>" : "未知") +
+                    (c === F.currency
+                      ? '<span style="margin-left:auto">' + ic("check", "sm") + "</span>"
+                      : "") +
+                    "</button>",
+                ).join("") +
+                "</div>"
+              : "") +
+            "</div></div></div>" +
+            '<div class="field full"><span class="f-label">' +
+            ic("repeat", "sm") +
+            '周期</span><div class="seg">' +
+            CYCLES.map(
+              (c) =>
+                '<button data-act="f-cycle" data-v="' +
+                c +
+                '" class="' +
+                (F.cycle === c ? "is-on" : "") +
+                '">' +
+                c +
+                "</button>",
+            ).join("") +
+            "</div></div>" +
+            '<div class="field full"><span class="f-label">' +
+            ic("calendar", "sm") +
+            '下次扣费</span><div class="row"><button class="picker" style="flex:1;justify-content:space-between" data-act="f-cal-toggle" aria-expanded="' +
+            F.calOpen +
+            '">' +
+            (F.date
+              ? '<span class="num" style="font-size:18px">' + F.date + "</span>"
+              : '<span class="faint">未知</span>') +
+            ic("calendar", "sm") +
+            '</button><button class="picker" data-act="f-day" data-v="2026-12-02">下月今天</button></div>' +
+            (F.calOpen ? calHTML() : "") +
+            "</div>" +
+            '<div class="field full"><div class="sw-row"><span class="f-label" style="font-size:15px;color:var(--ink)">' +
+            ic("repeat", "sm") +
+            '自动续费</span><button class="switch" role="switch" aria-checked="' +
+            F.renew +
+            '" data-act="f-renew" aria-label="自动续费"></button></div></div>' +
+            '<button class="btn ghost more-toggle full" data-act="f-more" aria-expanded="' +
+            F.more +
+            '">' +
+            ic(F.more ? "down" : "right", "sm") +
+            "更多</button>" +
+            (F.more
+              ? '<div class="field"><label>' +
+                ic("user", "sm") +
+                '账号</label><input class="input" data-field="account" value="' +
+                esc(F.account) +
+                '" placeholder="未知" /></div>' +
+                '<div class="field full"><span class="f-label">' +
+                ic("folder", "sm") +
+                '分类</span><div class="chips" style="flex-wrap:wrap">' +
+                D.categories
+                  .map(
+                    (c) =>
+                      '<button class="chip' +
+                      (F.category === c ? " is-on" : "") +
+                      '" data-act="f-cat" data-v="' +
+                      esc(c) +
+                      '">' +
+                      esc(c) +
+                      "</button>",
+                  )
+                  .join("") +
+                "</div></div>" +
+                '<div class="field full"><span class="f-label">' +
+                ic("gift", "sm") +
+                '来源</span><div class="seg">' +
+                SOURCES.map(
+                  ([k, l]) =>
+                    '<button data-act="f-src" data-v="' +
+                    k +
+                    '" class="' +
+                    (F.source === k ? "is-on" : "") +
+                    '">' +
+                    l +
+                    "</button>",
+                ).join("") +
+                "</div></div>" +
+                '<div class="field full"><label>' +
+                ic("note", "sm") +
+                '备注</label><textarea class="input" data-field="note">' +
+                esc(F.note) +
+                "</textarea></div>"
+              : "") +
+            "</div>"
+          );
+        }
+        function saveForm(ctx) {
+          if (!F.service.trim()) {
+            F.err = true;
+            rerenderForm(ctx);
+            return;
+          }
+          const id = "sub_new_" + Date.now();
+          const d = F.date ? dayDiff(F.date) : null;
+          subs.push({
+            id,
+            service: F.service.trim(),
+            plan: F.plan.trim() || "未填写",
+            account: F.account || "未知",
+            category: F.category || "未分类",
+            tags: [],
+            usage_status: "active",
+            auto_renew: F.renew ? "on" : "off",
+            availability: "available",
+            source_type: F.source,
+            price: { amount: F.price ? F.price : null, currency: F.currency, cycle: F.cycle },
+            monthly:
+              F.price && F.cycle === "按月"
+                ? { amount: F.price, currency: F.currency, basis: "按当前价格折算" }
+                : { amount: null, currency: null, basis: "无法折算" },
+            start_at: D.today,
+            end_at: null,
+            next_charge_at: F.date,
+            next_event: F.date && d >= 0 ? { label: "预计扣费", date: F.date, days_left: d } : null,
+            credit_based: "unknown",
+            entitlements: [],
+            links: [],
+            use_cases: [],
+            payments: [],
+            attention: [],
+          });
+          if (ctx === "p") {
+            st.p.sheet = false;
+            st.p.tab = "subs";
+            st.p.filter = "all";
+          } else {
+            st.d.dialog = false;
+            st.d.tab = "subs";
+            st.d.sel = id;
+            st.d.filter = "all";
+          }
+          resetForm();
+          render();
+          toast(ctx, "已保存订阅");
+        }
+        function rerenderForm(ctx) {
+          const el = document.getElementById(ctx === "p" ? "p-form" : "d-form");
+          if (el) el.innerHTML = formHTML();
+        }
+
+        /* ---------- 手机渲染 ---------- */
+        function renderPhone() {
+          const c = st.p;
+          const app = document.getElementById("p-app");
+          const keep = {};
+          app.querySelectorAll("[data-sk]").forEach((e) => (keep[e.dataset.sk] = e.scrollTop));
+          let main = "";
+          if (c.tab === "upcoming") {
+            main =
+              '<div class="p-scroll" data-sk="up"><div class="p-block">' +
+              spendSummary() +
+              '</div><div class="p-block">' +
+              remindersBlock() +
+              '</div><div class="p-block">' +
+              reviewLink() +
+              '</div><div class="tl-sec">' +
+              ic("calendar") +
+              '<span>30 天内</span><span class="rule"></span></div>' +
+              timeline() +
+              "</div>";
+          } else if (c.tab === "subs") {
+            main =
+              '<div class="p-scroll" data-sk="subs"><div class="p-block searchbox">' +
+              ic("search") +
+              '<input class="input" data-q="p" value="' +
+              esc(c.q) +
+              '" placeholder="名称或用途" /></div><div class="p-block">' +
+              filterChips(c) +
+              '</div><div class="list" id="p-list">' +
+              listHTML(c, false) +
+              "</div></div>";
+          } else if (c.tab === "spend") {
+            main =
+              '<div class="p-scroll" data-sk="spend"><div class="p-block">' +
+              spendSummary() +
+              '</div><div class="p-block panel"><div class="p-head">' +
+              ic("chart") +
+              '近 6 个月实付</div><div class="charts">' +
+              chart("USD") +
+              chart("CNY") +
+              '</div></div><div class="p-block panel"><div class="p-head">' +
+              ic("trend") +
+              "月均排行</div>" +
+              ranking() +
+              '</div><div class="p-block panel"><div class="p-head">' +
+              ic("coins") +
+              "今年实付</div>" +
+              yearly() +
+              "</div></div>";
+          } else {
+            main =
+              '<div class="p-scroll" data-sk="me"><div class="p-block panel"><div class="rows">' +
+              meRow("box", "服务与账号", subs.length + " 个服务") +
+              meRow("folder", "分类与标签", D.categories.length + " 个分类") +
+              meRow("bell", "提醒规则", "3 条") +
+              '</div></div><div class="p-block panel"><div class="rows">' +
+              meRow("key", "MCP 令牌", "2 个") +
+              meRow("bell", "ntfy 通知", "已配置") +
+              meRow("download", "导出与备份", "") +
+              '</div></div><div class="p-block panel"><div class="rows">' +
+              meRow("server", "服务器", D.settings.server.replace("https://", "")) +
+              meRow(
+                "globe",
+                "时区与币种",
+                D.settings.time_zone.split("/")[1] + " " + D.settings.display_currency,
+              ) +
+              '<button class="rowbtn" data-act="theme-flip"><span class="ic">' +
+              ic(document.documentElement.dataset.theme === "dark" ? "moon" : "sun") +
+              '</span><span class="grow">外观</span><span class="val">' +
+              (document.documentElement.dataset.theme === "dark" ? "暗色" : "亮色") +
+              "</span>" +
+              ic("right", "sm") +
+              "</button>" +
+              "</div></div></div>";
+          }
+          const NAV = [
+            ["upcoming", "近期", "calendar"],
+            ["subs", "订阅", "ticket"],
+            ["spend", "花费", "chart"],
+            ["me", "我的", "user"],
+          ];
+          let html =
+            main +
+            '<button class="fab" data-act="new">' +
+            ic("plus") +
+            "新建</button>" +
+            '<nav class="navbar" aria-label="主导航">' +
+            NAV.map(
+              ([k, l, i]) =>
+                '<button class="nav-it' +
+                (c.tab === k ? " is-on" : "") +
+                '" data-act="tab" data-tab="' +
+                k +
+                '" aria-current="' +
+                (c.tab === k ? "page" : "false") +
+                '"><span class="pill">' +
+                ic(i) +
+                "</span>" +
+                l +
+                (k === "upcoming" && reminders.length
+                  ? '<span class="nav-dot num">' + reminders.length + "</span>"
+                  : "") +
+                "</button>",
+            ).join("") +
+            "</nav>";
+          if (c.detail) {
+            const s = byId()[c.detail];
+            html +=
+              '<div class="p-detail"><div class="p-appbar"><button class="icon-btn" data-act="back" aria-label="返回">' +
+              ic("back") +
+              '</button><span class="ttl">' +
+              esc(s.service) +
+              '</span><button class="icon-btn" data-act="toast" data-msg="原型中未展开" aria-label="编辑">' +
+              ic("pencil") +
+              '</button></div><div class="p-scroll" data-sk="detail-' +
+              s.id +
+              '">' +
+              detail(s, c.seg, "p") +
+              "</div></div>";
+          }
+          if (c.sheet) {
+            html +=
+              '<div class="sheet-back" data-act="close-new"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="新建订阅"><div class="sheet-grab"></div><div class="sheet-h"><span class="grow">新建订阅</span><button class="icon-btn" data-act="close-new" aria-label="关闭">' +
+              ic("x") +
+              '</button></div><div class="sheet-body" id="p-form">' +
+              formHTML() +
+              '</div><div class="sheet-foot"><button class="btn primary" data-act="f-save">' +
+              ic("check") +
+              "保存订阅</button></div></div>";
+          }
+          app.innerHTML = html;
+          app.querySelectorAll("[data-sk]").forEach((e) => {
+            if (keep[e.dataset.sk]) e.scrollTop = keep[e.dataset.sk];
+          });
+        }
+        function meRow(icn, label, val) {
+          return (
+            '<button class="rowbtn" data-act="toast" data-msg="原型中未展开"><span class="ic">' +
+            ic(icn) +
+            '</span><span class="grow">' +
+            label +
+            '</span><span class="val">' +
+            esc(val) +
+            "</span>" +
+            ic("right", "sm") +
+            "</button>"
+          );
+        }
+        function listHTML(c, desk) {
+          const list = filtered(c);
+          if (!list.length)
+            return (
+              '<div class="empty">' +
+              ic("search", "lg") +
+              '<span>没有匹配的订阅</span><button class="btn" data-act="clear-filter">' +
+              ic("x", "sm") +
+              "清除筛选</button></div>"
+            );
+          return list
+            .map((s) => ticket(s, { sel: desk && st.d.sel === s.id, compact: desk }))
+            .join("");
+        }
+
+        /* ---------- 桌面渲染 ---------- */
+        function renderDesk() {
+          const c = st.d;
+          const keep = {};
+          const page = document.getElementById("d-page");
+          page.querySelectorAll("[data-sk]").forEach((e) => (keep[e.dataset.sk] = e.scrollTop));
+          const NAV = [
+            ["upcoming", "近期", "calendar"],
+            ["subs", "订阅", "ticket"],
+            ["spend", "花费", "chart"],
+            ["data", "资料", "db"],
+            ["settings", "设置", "gear"],
+          ];
+          document.getElementById("d-rail").innerHTML =
+            '<div class="rail-logo">' +
+            ic("ticket", "lg") +
+            "</div>" +
+            NAV.map(
+              ([k, l, i]) =>
+                '<button class="rail-it' +
+                (c.tab === k ? " is-on" : "") +
+                '" data-act="tab" data-tab="' +
+                k +
+                '" aria-current="' +
+                (c.tab === k ? "page" : "false") +
+                '">' +
+                ic(i, "lg") +
+                l +
+                (k === "upcoming" && reminders.length
+                  ? '<span class="nav-dot num" style="top:6px;left:38px">' +
+                    reminders.length +
+                    "</span>"
+                  : "") +
+                "</button>",
+            ).join("") +
+            '<span class="grow"></span><div class="conn" data-tip="' +
+            esc(D.settings.server.replace("https://", "")) +
+            '"><i></i>已连接</div>';
+          document.getElementById("d-top").innerHTML =
+            '<button class="search-trigger" data-act="search-open">' +
+            ic("search") +
+            '<span class="grow">搜索订阅、用途</span><kbd>Ctrl K</kbd></button><span class="grow"></span>' +
+            '<button class="btn primary" data-act="new">' +
+            ic("plus", "sm") +
+            "新建</button>";
+          let html = "";
+          if (c.tab === "subs") {
+            const sel = byId()[c.sel];
+            html =
+              '<div class="cols subs"><div class="col"><div class="list-head"><div class="searchbox">' +
+              ic("search") +
+              '<input class="input" data-q="d" value="' +
+              esc(c.q) +
+              '" placeholder="筛选列表" /></div>' +
+              filterChips(c) +
+              '</div><div class="list-scroll" data-sk="dlist"><div class="list" id="d-list">' +
+              listHTML(c, true) +
+              "</div></div></div>" +
+              '<div class="col" data-sk="ddetail">' +
+              (sel
+                ? '<div class="detail-wrap">' + detail(sel, c.seg, "d") + "</div>"
+                : '<div class="empty" style="height:100%;align-content:center">' +
+                  ic("ticket", "lg") +
+                  "<span>选择一个订阅</span></div>") +
+              "</div></div>";
+          } else if (c.tab === "upcoming") {
+            html =
+              '<div class="cols up"><div class="col" data-sk="dup"><div class="up-wrap"><div class="tl-sec" style="margin-top:0">' +
+              ic("calendar") +
+              '<span>30 天内</span><span class="rule"></span></div>' +
+              timeline() +
+              '</div></div><div class="col" data-sk="dside"><div class="side-stack">' +
+              spendSummary() +
+              remindersBlock() +
+              reviewLink() +
+              "</div></div></div>";
+          } else if (c.tab === "spend") {
+            html =
+              '<div class="col" style="height:100%" data-sk="dspend"><div class="spend-wrap">' +
+              '<div class="span6">' +
+              spendSummary() +
+              "</div>" +
+              '<div class="panel span6"><div class="p-head">' +
+              ic("coins") +
+              "今年实付</div>" +
+              yearly() +
+              "</div>" +
+              '<div class="panel span8"><div class="p-head">' +
+              ic("chart") +
+              '近 6 个月实付</div><div class="d-grid2">' +
+              chart("USD") +
+              chart("CNY") +
+              "</div></div>" +
+              '<div class="panel span4" style="grid-row:span 2"><div class="p-head">' +
+              ic("trend") +
+              "月均排行</div>" +
+              ranking() +
+              "</div>" +
+              '<div class="panel span8"><div class="p-head">' +
+              ic("calendar") +
+              '30 天预计扣费</div><div class="rank">' +
+              D.upcoming
+                .filter((u) => u.event === "charge")
+                .map(
+                  (u) =>
+                    '<div class="rank-it" style="grid-template-columns:70px 1fr auto"><span class="num" style="font-size:16px">' +
+                    md(u.date) +
+                    '</span><span class="nm"><span>' +
+                    esc(u.title) +
+                    '</span></span><span class="am">' +
+                    money(u.amount, u.currency) +
+                    "</span></div>",
+                )
+                .join("") +
+              "</div></div></div></div>";
+          } else if (c.tab === "data") {
+            const DT = [
+              ["services", "服务", "box"],
+              ["accounts", "账号", "user"],
+              ["categories", "分类", "folder"],
+              ["tags", "标签", "tag"],
+            ];
+            let body;
+            if (c.dataTab === "services") {
+              body =
+                '<table class="tbl"><thead><tr><th><span>' +
+                ic("box", "sm") +
+                "服务</span></th><th><span>" +
+                ic("folder", "sm") +
+                "分类</span></th><th><span>" +
+                ic("user", "sm") +
+                "账号</span></th><th><span>" +
+                ic("shield", "sm") +
+                "可用性</span></th><th><span>" +
+                ic("coins", "sm") +
+                "月均</span></th><th><span>" +
+                ic("tag", "sm") +
+                "标签</span></th></tr></thead><tbody>" +
+                subs
+                  .map(
+                    (s) =>
+                      '<tr data-act="open" data-id="' +
+                      s.id +
+                      '" style="cursor:pointer"><td><b>' +
+                      esc(s.service) +
+                      '</b> <span class="faint">' +
+                      esc(s.plan) +
+                      "</span></td><td>" +
+                      esc(s.category) +
+                      "</td><td>" +
+                      esc(s.account) +
+                      "</td><td>" +
+                      availBadge(s) +
+                      '</td><td class="num">' +
+                      esc(monthlyText(s)) +
+                      '</td><td><span class="tagrow">' +
+                      (s.tags || [])
+                        .map((t) => '<span class="tag">' + esc(t) + "</span>")
+                        .join("") +
+                      "</span></td></tr>",
+                  )
+                  .join("") +
+                "</tbody></table>";
+            } else {
+              const key =
+                c.dataTab === "accounts"
+                  ? "account"
+                  : c.dataTab === "categories"
+                    ? "category"
+                    : "tags";
+              const counts = {};
+              subs.forEach((s) =>
+                [].concat(s[key]).forEach((v) => (counts[v] = (counts[v] || 0) + 1)),
+              );
+              body =
+                '<table class="tbl"><thead><tr><th><span>' +
+                ic(DT.find((x) => x[0] === c.dataTab)[2], "sm") +
+                "名称</span></th><th><span>" +
+                ic("ticket", "sm") +
+                "订阅数</span></th></tr></thead><tbody>" +
+                Object.keys(counts)
+                  .map(
+                    (k) => "<tr><td>" + esc(k) + '</td><td class="num">' + counts[k] + "</td></tr>",
+                  )
+                  .join("") +
+                "</tbody></table>";
+            }
+            html =
+              '<div style="height:100%;display:flex;flex-direction:column"><div class="data-tabs"><div class="seg" style="width:440px">' +
+              DT.map(
+                ([k, l, i]) =>
+                  '<button data-act="dtab" data-v="' +
+                  k +
+                  '" class="' +
+                  (c.dataTab === k ? "is-on" : "") +
+                  '">' +
+                  ic(i, "sm") +
+                  l +
+                  "</button>",
+              ).join("") +
+              '</div><span style="flex:1"></span><button class="btn">' +
+              ic("plus", "sm") +
+              '添加</button></div><div class="tbl-wrap" data-sk="dtbl">' +
+              body +
+              "</div></div>";
+          } else {
+            const dark = document.documentElement.dataset.theme === "dark";
+            html =
+              '<div class="col" style="height:100%" data-sk="dset"><div class="set-wrap">' +
+              '<div class="panel"><div class="p-head">' +
+              ic("server") +
+              '服务器</div><div class="props">' +
+              prop(
+                "globe",
+                "地址",
+                '<span class="num">' + esc(D.settings.server.replace("https://", "")) + "</span>",
+              ) +
+              prop(
+                "activity",
+                "状态",
+                '<span class="badge ok">' + ic("check", "sm") + "已连接</span>",
+              ) +
+              prop("clock", "时区", esc(D.settings.time_zone)) +
+              prop("coins", "展示币种", esc(D.settings.display_currency)) +
+              "</div></div>" +
+              '<div class="panel"><div class="p-head">' +
+              ic("bell") +
+              '提醒</div><div class="props">' +
+              prop(
+                "bell",
+                "ntfy",
+                '<span class="badge ok">' + ic("check", "sm") + "已配置</span>",
+              ) +
+              prop("banknote", "扣费前", '<span class="num">3</span> 天') +
+              prop("hourglass", "到期前", '<span class="num">7</span> 天') +
+              prop("coins", "额度失效前", '<span class="num">7</span> 天') +
+              "</div></div>" +
+              '<div class="panel"><div class="p-head">' +
+              ic("key") +
+              '<span class="grow">MCP 令牌</span><button class="btn ghost" style="height:34px">' +
+              ic("plus", "sm") +
+              "创建</button></div>" +
+              '<div class="tok">' +
+              ic("key", "sm") +
+              '<span class="grow">Claude Code <span class="badge">读写</span></span><span class="num faint" style="font-size:15px">10-24</span><button class="btn ghost" style="height:34px" data-act="toast" data-msg="原型中未展开">' +
+              ic("trash", "sm") +
+              "吊销</button></div>" +
+              '<div class="tok">' +
+              ic("key", "sm") +
+              '<span class="grow">Codex <span class="badge">只读</span></span><span class="num faint" style="font-size:15px">10-26</span><button class="btn ghost" style="height:34px" data-act="toast" data-msg="原型中未展开">' +
+              ic("trash", "sm") +
+              "吊销</button></div></div>" +
+              '<div class="panel"><div class="p-head">' +
+              ic("download") +
+              '数据</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="toast" data-msg="已导出 JSON">' +
+              ic("download", "sm") +
+              '导出 JSON</button><button class="btn" data-act="toast" data-msg="已生成备份">' +
+              ic("upload", "sm") +
+              "立即备份</button></div></div>" +
+              '<div class="panel"><div class="p-head">' +
+              ic(dark ? "moon" : "sun") +
+              '外观</div><div class="seg" style="max-width:280px"><button data-act="theme" data-theme-v="light" class="' +
+              (dark ? "" : "is-on") +
+              '">' +
+              ic("sun", "sm") +
+              '亮色</button><button data-act="theme" data-theme-v="dark" class="' +
+              (dark ? "is-on" : "") +
+              '">' +
+              ic("moon", "sm") +
+              "暗色</button></div></div>" +
+              "</div></div>";
+          }
+          page.innerHTML = html;
+          page.querySelectorAll("[data-sk]").forEach((e) => {
+            if (keep[e.dataset.sk]) e.scrollTop = keep[e.dataset.sk];
+          });
+          renderDeskOverlay();
+        }
+        function cmdkResults() {
+          const q = st.d.sq.trim().toLowerCase();
+          return subs
+            .filter(
+              (s) =>
+                !q ||
+                [s.service, s.plan]
+                  .concat(s.use_cases || [], s.tags || [])
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(q),
+            )
+            .slice(0, 8);
+        }
+        function cmdkListHTML() {
+          const list = cmdkResults();
+          if (!list.length)
+            return '<div class="empty">' + ic("search", "lg") + "<span>没有匹配的订阅</span></div>";
+          return list
+            .map(
+              (s, i) =>
+                '<button class="cmdk-it' +
+                (i === st.d.sIdx ? " is-act" : "") +
+                '" data-act="open" data-id="' +
+                s.id +
+                '"><span class="t-mark">' +
+                esc(s.service[0]) +
+                '</span><span class="grow"><div>' +
+                esc(s.service) +
+                ' <span class="faint">' +
+                esc(s.plan) +
+                '</span></div><div class="sub">' +
+                esc((s.use_cases || []).join("、")) +
+                "</div></span>" +
+                availBadge(s) +
+                "</button>",
+            )
+            .join("");
+        }
+        function renderDeskOverlay() {
+          const o = document.getElementById("d-overlay");
+          if (st.d.search) {
+            o.innerHTML =
+              '<div class="overlay" data-act="search-close"><div class="cmdk" role="dialog" aria-modal="true" aria-label="搜索" data-stop><div class="cmdk-in">' +
+              ic("search") +
+              '<input id="cmdk-input" value="' +
+              esc(st.d.sq) +
+              '" placeholder="名称、套餐或用途" autocomplete="off" /><kbd>Esc</kbd></div><div class="cmdk-list" id="cmdk-list">' +
+              cmdkListHTML() +
+              "</div></div></div>";
+            const inp = document.getElementById("cmdk-input");
+            inp.focus();
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+          } else if (st.d.dialog) {
+            o.innerHTML =
+              '<div class="overlay" data-act="close-new" style="padding-top:60px"><div class="dialog" role="dialog" aria-modal="true" aria-label="新建订阅" data-stop><div class="sheet-h"><span class="grow">新建订阅</span><button class="icon-btn" data-act="close-new" aria-label="关闭">' +
+              ic("x") +
+              '</button></div><div class="sheet-body" id="d-form">' +
+              formHTML() +
+              '</div><div class="sheet-foot"><button class="btn" data-act="close-new">取消</button><button class="btn primary" data-act="f-save">' +
+              ic("check", "sm") +
+              "保存订阅</button></div></div></div>";
+          } else o.innerHTML = "";
+        }
+
+        /* ---------- 通用 ---------- */
+        function toast(ctx, msg) {
+          const w = document.getElementById(ctx === "p" ? "p-toast" : "d-toast");
+          const t = document.createElement("div");
+          t.className = "toast";
+          t.innerHTML = ic("check", "sm") + "<span>" + esc(msg) + "</span>";
+          w.appendChild(t);
+          setTimeout(() => t.remove(), 2600);
+        }
+        function render() {
+          renderPhone();
+          renderDesk();
+          renderToolbar();
+        }
+        function renderToolbar() {
+          document.getElementById("tb-back").innerHTML = ic("back", "sm") + "全部方向";
+          document.getElementById("tb-phone").innerHTML = ic("phone", "sm") + "手机";
+          document.getElementById("tb-desk").innerHTML = ic("monitor", "sm") + "桌面";
+          document.getElementById("tb-light").innerHTML = ic("sun", "sm") + "亮";
+          document.getElementById("tb-dark").innerHTML = ic("moon", "sm") + "暗";
+          const dark = document.documentElement.dataset.theme === "dark";
+          document.getElementById("tb-phone").classList.toggle("is-on", st.mode === "phone");
+          document.getElementById("tb-desk").classList.toggle("is-on", st.mode === "desk");
+          document.getElementById("tb-light").classList.toggle("is-on", !dark);
+          document.getElementById("tb-dark").classList.toggle("is-on", dark);
+          document.getElementById("phone-fit").classList.toggle("is-hidden", st.mode !== "phone");
+          document.getElementById("desk-fit").classList.toggle("is-hidden", st.mode !== "desk");
+          fit();
+        }
+        function fit() {
+          const W = window.innerWidth - 40,
+            H = window.innerHeight - 64 - 24;
+          const ph = document.getElementById("phone-fit");
+          const dk = document.getElementById("desk-fit");
+          ph.style.transform = "scale(" + Math.min(1, H / 892, W / 412) + ")";
+          dk.style.transform = "scale(" + Math.min(1, H / 900, W / 1440) + ")";
+        }
+        function setTheme(v) {
+          document.documentElement.dataset.theme = v;
+          render();
+        }
+
+        /* ---------- 事件 ---------- */
+        document.addEventListener("click", (e) => {
+          const stopEl = e.target.closest("[data-stop]");
+          const el = e.target.closest("[data-act]");
+          if (!el) return;
+          if (stopEl && !stopEl.contains(el)) return;
+          if (stopEl && el.classList.contains("overlay")) return;
+          const ctxEl = el.closest("[data-ctx]");
+          const ctx = ctxEl ? ctxEl.dataset.ctx : null;
+          const c = ctx ? st[ctx] : null;
+          const a = el.dataset.act;
+          const v = el.dataset.v;
+          switch (a) {
+            case "mode":
+              st.mode = el.dataset.mode;
+              renderToolbar();
+              return;
+            case "theme":
+              setTheme(el.dataset.themeV);
+              return;
+            case "theme-flip":
+              setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+              return;
+            case "tab":
+              c.tab = el.dataset.tab;
+              if (ctx === "p") c.detail = null;
+              break;
+            case "open":
+              if (ctx === "p") {
+                c.detail = el.dataset.id;
+                c.seg = "overview";
+              } else {
+                c.tab = "subs";
+                c.sel = el.dataset.id;
+                c.seg = "overview";
+                c.search = false;
+                if (!filtered(c).some((s) => s.id === c.sel)) {
+                  c.filter = "all";
+                  c.q = "";
+                }
+              }
+              break;
+            case "back":
+              c.detail = null;
+              break;
+            case "seg":
+              c.seg = el.dataset.seg;
+              break;
+            case "filter":
+              c.filter = el.dataset.f;
+              break;
+            case "clear-filter":
+              c.filter = "all";
+              c.q = "";
+              break;
+            case "review":
+              c.tab = "subs";
+              c.filter = "review";
+              c.q = "";
+              if (ctx === "d") {
+                const f = filtered(c)[0];
+                if (f) c.sel = f.id;
+              }
+              break;
+            case "dtab":
+              c.dataTab = v;
+              break;
+            case "link":
+              toast(ctx, "打开「" + el.dataset.msg + "」");
+              return;
+            case "toast":
+              toast(ctx, el.dataset.msg);
+              return;
+            case "renew-off": {
+              const s = byId()[el.dataset.id];
+              s.auto_renew = "off";
+              render();
+              toast(ctx, "已记录关闭续费，供应商侧需自行取消");
+              return;
+            }
+            case "ack": {
+              const row = el.closest(".rem");
+              reminders = reminders.filter((r) => r.id !== el.dataset.id);
+              if (row) {
+                row.classList.add("leaving");
+                setTimeout(render, 230);
+              } else render();
+              toast(ctx, "已标记为已处理");
+              return;
+            }
+            case "new":
+              resetForm();
+              if (ctx === "p") c.sheet = true;
+              else c.dialog = true;
+              break;
+            case "close-new":
+              if (ctx === "p") c.sheet = false;
+              else c.dialog = false;
+              break;
+            case "search-open":
+              c.search = true;
+              c.sq = "";
+              c.sIdx = 0;
+              renderDeskOverlay();
+              return;
+            case "search-close":
+              c.search = false;
+              renderDeskOverlay();
+              return;
+            case "f-cur-toggle":
+              F.curOpen = !F.curOpen;
+              rerenderForm(ctx);
+              return;
+            case "f-cur":
+              F.currency = v || null;
+              F.curOpen = false;
+              rerenderForm(ctx);
+              return;
+            case "f-cycle":
+              F.cycle = v;
+              rerenderForm(ctx);
+              return;
+            case "f-cal-toggle":
+              F.calOpen = !F.calOpen;
+              rerenderForm(ctx);
+              return;
+            case "f-cal":
+              F.calM += Number(v);
+              if (F.calM < 0) {
+                F.calM = 11;
+                F.calY--;
+              }
+              if (F.calM > 11) {
+                F.calM = 0;
+                F.calY++;
+              }
+              rerenderForm(ctx);
+              return;
+            case "f-day":
+              F.date = v;
+              F.calOpen = false;
+              rerenderForm(ctx);
+              return;
+            case "f-renew":
+              F.renew = !F.renew;
+              rerenderForm(ctx);
+              return;
+            case "f-more":
+              F.more = !F.more;
+              rerenderForm(ctx);
+              return;
+            case "f-cat":
+              F.category = F.category === v ? null : v;
+              rerenderForm(ctx);
+              return;
+            case "f-src":
+              F.source = v;
+              rerenderForm(ctx);
+              return;
+            case "f-sug": {
+              F.service = v;
+              F.sugOpen = false;
+              F.err = false;
+              const ex = subs.find((s) => s.service === v);
+              if (ex) F.category = ex.category;
+              rerenderForm(ctx);
+              return;
+            }
+            case "f-save":
+              saveForm(ctx);
+              return;
+            default:
+              return;
+          }
+          if (ctx === "p") renderPhone();
+          else renderDesk();
+        });
+        document.addEventListener("input", (e) => {
+          const t = e.target;
+          if (t.dataset.q) {
+            const c = st[t.dataset.q];
+            c.q = t.value;
+            document.getElementById(t.dataset.q === "p" ? "p-list" : "d-list").innerHTML = listHTML(
+              c,
+              t.dataset.q === "d",
+            );
+          } else if (t.dataset.field) {
+            F[t.dataset.field] = t.value;
+            if (t.dataset.field === "service") {
+              F.sugOpen = true;
+              if (F.err && t.value.trim()) {
+                F.err = false;
+                t.classList.remove("err");
+                const er = t.parentNode.querySelector(".f-err");
+                if (er) er.remove();
+              }
+              const box = t.parentNode.querySelector("[data-sug]");
+              if (box) box.innerHTML = sugHTML();
+            }
+          } else if (t.id === "cmdk-input") {
+            st.d.sq = t.value;
+            st.d.sIdx = 0;
+            document.getElementById("cmdk-list").innerHTML = cmdkListHTML();
+          }
+        });
+        document.addEventListener("keydown", (e) => {
+          if (st.mode !== "desk") return;
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            st.d.search = true;
+            st.d.sq = "";
+            st.d.sIdx = 0;
+            st.d.dialog = false;
+            renderDeskOverlay();
+            return;
+          }
+          if (e.key === "Escape" && (st.d.search || st.d.dialog)) {
+            st.d.search = false;
+            st.d.dialog = false;
+            renderDeskOverlay();
+            return;
+          }
+          if (st.d.search && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            const n = cmdkResults().length;
+            if (!n) return;
+            st.d.sIdx = (st.d.sIdx + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+            document.getElementById("cmdk-list").innerHTML = cmdkListHTML();
+            return;
+          }
+          if (st.d.search && e.key === "Enter") {
+            const r = cmdkResults()[st.d.sIdx];
+            if (r) {
+              st.d.tab = "subs";
+              st.d.sel = r.id;
+              st.d.seg = "overview";
+              st.d.search = false;
+              if (!filtered(st.d).some((s) => s.id === r.id)) {
+                st.d.filter = "all";
+                st.d.q = "";
+              }
+              renderDesk();
+            }
+          }
+        });
+        window.addEventListener("resize", fit);
+
+        /* ---------- 静态图标 ---------- */
+        document.getElementById("sb-icons").innerHTML = ic("wifi", "sm") + ic("battery", "sm");
+        document.getElementById("tb-logo").innerHTML = ic("ticket", "sm");
+        document.getElementById("wc-min").innerHTML = ic("minus");
+        document.getElementById("wc-max").innerHTML = ic("square");
+        document.getElementById("wc-close").innerHTML = ic("x");
+
+        document.documentElement.dataset.theme =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        render();
+      })();
+    </script>
+  </body>
+</html>
