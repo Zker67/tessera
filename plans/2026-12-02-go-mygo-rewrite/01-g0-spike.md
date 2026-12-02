@@ -1,6 +1,8 @@
 # G0 环境与验证
 
-上级：[00-overview.md](./00-overview.md)。状态：`[planned]`。
+上级：[00-overview.md](./00-overview.md)。状态：`[in-progress]`。
+
+> 执行调整（2026-12-02）：S1、S2、S4 不另写一次性的 `spikes/` 代码，直接在 G1 的正式包里用测试验证；S3 在 G2 实现 MCP 时验证；S5 由 G4 的客户端骨架完成。每项结论仍写在本文「结论」一节。
 
 ## 目标
 
