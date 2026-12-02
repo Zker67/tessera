@@ -1,0 +1,621 @@
+@import "tailwindcss";
+
+/*
+ * Tessera 客户端的主题。颜色、字体、形状、阴影都按 .ui/tokens.md，亮暗各一套。
+ * 窗口外观由 Go 设置（Appearance.setTheme → mygo.Theme），页面只跟随 prefers-color-scheme，
+ * 所以亮暗切换全在 CSS 里完成，组件不写判断。
+ */
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./fonts/BarlowCondensed-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./fonts/BarlowCondensed-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./fonts/BarlowCondensed-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --page: #dce2ea;
+  --bg: #e9edf2;
+  --card: #ffffff;
+  --sunk: #f2f5f8;
+  --sel: #eef2f8;
+  --ink: #18243d;
+  --ink-2: #56637b;
+  --ink-3: #8994a7;
+  --line: #d4dbe5;
+  --on-ink: #ffffff;
+  --green: #1e9e6a;
+  --red: #d2353f;
+  --yellow: #f2c84b;
+  --yellow-ink: #18243d;
+  --grout: #cdd5df;
+  --scrim: rgb(8 12 20 / 0.42);
+
+  /* 阴影沿真实轮廓绘制（filter: drop-shadow），不用矩形阴影 */
+  --drop: drop-shadow(0 1px 0 rgb(24 36 61 / 0.06)) drop-shadow(0 4px 10px rgb(24 36 61 / 0.07));
+  --drop-hi: drop-shadow(0 1px 0 rgb(24 36 61 / 0.08)) drop-shadow(0 10px 18px rgb(24 36 61 / 0.14));
+  --shadow-soft: 0 1px 0 rgb(24 36 61 / 0.05);
+  --shadow-pop: 0 16px 40px -16px rgb(24 36 61 / 0.35);
+  --shadow-modal: 0 30px 80px -20px rgb(8 12 20 / 0.45);
+
+  /* 分类色：色块底色 / 色块上的文字与花纹 */
+  --c-ai: #2b4170;
+  --c-ai-ink: #ffffff;
+  --c-dev: #9a6a3a;
+  --c-dev-ink: #ffffff;
+  --c-design: #7a3e6e;
+  --c-design-ink: #ffffff;
+  --c-storage: #4a6fa5;
+  --c-storage-ink: #ffffff;
+  --c-media: #f2c84b;
+  --c-media-ink: #18243d;
+  --c-net: #7f9c7a;
+  --c-net-ink: #18243d;
+  --c-eff: #5b6270;
+  --c-eff-ink: #ffffff;
+  --c-other: #8a94a6;
+  --c-other-ink: #18243d;
+
+  /* 防伪纹：只作遮罩形状，颜色由使用处决定（路径来自原型 .ui/prototypes/d-ticket-mosaic） */
+  --p-ai: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cg fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M0 7C7 0 7 0 14 7S21 14 28 7'/%3E%3Cpath d='M0 7C7 14 7 14 14 7S21 0 28 7'/%3E%3C/g%3E%3C/svg%3E");
+  --p-dev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M7 0V7H0' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+  --p-design: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='2' cy='2' r='1.2'/%3E%3Ccircle cx='6' cy='6' r='1.2'/%3E%3C/svg%3E");
+  --p-storage: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Cpath d='M0 .5H4' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+  --p-media: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cg fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='7' cy='7' r='2.4'/%3E%3Ccircle cx='7' cy='7' r='5.4'/%3E%3C/g%3E%3C/svg%3E");
+  --p-net: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0L8 8M8 0L0 8' stroke='%23000' stroke-width='.8'/%3E%3C/svg%3E");
+  --p-eff: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 6L6 2L12 6' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+  --p-other: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Ccircle cx='5' cy='5' r='1'/%3E%3C/svg%3E");
+
+  /* 动效 token（.ui/components.md）：fast 120ms、base 200ms、slow 320ms */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+
+  /* 桌面窗口顶栏：MyGo 在 Windows 上给出高度和窗口按钮占的宽度 */
+  --titlebar-h: var(--mygo-titlebar-height, 48px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d121c;
+    --bg: #121826;
+    --card: #1b2335;
+    --sunk: #161d2d;
+    --sel: #232d44;
+    --ink: #e6ebf3;
+    --ink-2: #a5b0c3;
+    --ink-3: #6e7a91;
+    --line: #2c3753;
+    --on-ink: #121826;
+    --green: #3cc48c;
+    --red: #f0646d;
+    --yellow: #f5d36b;
+    --yellow-ink: #18243d;
+    --grout: #0b0f17;
+    --scrim: rgb(3 6 12 / 0.6);
+
+    --drop: drop-shadow(0 1px 0 rgb(0 0 0 / 0.35)) drop-shadow(0 4px 10px rgb(0 0 0 / 0.25));
+    --drop-hi: drop-shadow(0 1px 0 rgb(0 0 0 / 0.4)) drop-shadow(0 10px 18px rgb(0 0 0 / 0.4));
+    --shadow-soft: 0 1px 0 rgb(0 0 0 / 0.3);
+    --shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.6);
+    --shadow-modal: 0 30px 80px -20px rgb(0 0 0 / 0.7);
+
+    --c-ai: #6c88c6;
+    --c-ai-ink: #121826;
+    --c-dev: #c99a66;
+    --c-dev-ink: #121826;
+    --c-design: #b06aa0;
+    --c-design-ink: #121826;
+    --c-storage: #7d9fd6;
+    --c-storage-ink: #121826;
+    --c-media: #f5d36b;
+    --c-media-ink: #121826;
+    --c-net: #a3be9e;
+    --c-net-ink: #121826;
+    --c-eff: #8c94a3;
+    --c-eff-ink: #121826;
+    --c-other: #9aa3b4;
+    --c-other-ink: #121826;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-sunk: var(--sunk);
+  --color-sel: var(--sel);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-on-ink: var(--on-ink);
+  --color-green: var(--green);
+  --color-red: var(--red);
+  --color-yellow: var(--yellow);
+  --color-yellow-ink: var(--yellow-ink);
+  --color-scrim: var(--scrim);
+
+  /* 中文用系统字体（Windows 雅黑、Android 思源黑体），不打包中文字体 */
+  --font-sans:
+    "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --font-num: "Barlow Condensed", var(--font-sans);
+
+  --breakpoint-desk: 720px;
+}
+
+/* 缓动：ui = easeOutCubic（fast、base），slow = Cubic(0.2, 0.7, 0.2, 1)；自定义 CSS 也会用到，所以总是输出 */
+@theme static {
+  --ease-ui: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-slow: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------- 基础 ---------- */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 720px) {
+  body {
+    font-size: 14px;
+  }
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* 桌面：栏内细滚动条；颜色不做过渡 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* 数字：日期、天数、金额、余额 */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- 顶栏（桌面窗口，自绘在窗口按钮下方） ---------- */
+
+.titlebar {
+  --app-region: drag;
+  height: var(--titlebar-h);
+  padding-left: var(--mygo-titlebar-inset-left, 0px);
+  padding-right: var(--mygo-titlebar-inset-right, 0px);
+  user-select: none;
+}
+.titlebar button,
+.titlebar input,
+.titlebar a,
+.titlebar [role="button"],
+.titlebar .no-drag {
+  --app-region: no-drag;
+}
+
+/* ---------- 分类：颜色 + 花纹 ---------- */
+
+[data-cat="ai"] {
+  --tc: var(--c-ai);
+  --tk: var(--c-ai-ink);
+  --pm: var(--p-ai);
+}
+[data-cat="dev"] {
+  --tc: var(--c-dev);
+  --tk: var(--c-dev-ink);
+  --pm: var(--p-dev);
+}
+[data-cat="design"] {
+  --tc: var(--c-design);
+  --tk: var(--c-design-ink);
+  --pm: var(--p-design);
+}
+[data-cat="storage"] {
+  --tc: var(--c-storage);
+  --tk: var(--c-storage-ink);
+  --pm: var(--p-storage);
+}
+[data-cat="media"] {
+  --tc: var(--c-media);
+  --tk: var(--c-media-ink);
+  --pm: var(--p-media);
+}
+[data-cat="net"] {
+  --tc: var(--c-net);
+  --tk: var(--c-net-ink);
+  --pm: var(--p-net);
+}
+[data-cat="eff"] {
+  --tc: var(--c-eff);
+  --tk: var(--c-eff-ink);
+  --pm: var(--p-eff);
+}
+[data-cat="other"] {
+  --tc: var(--c-other);
+  --tk: var(--c-other-ink);
+  --pm: var(--p-other);
+}
+
+/* 小方章：分类色方块 + 同分类花纹 */
+.seal {
+  position: relative;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 4px;
+  background: var(--tc);
+  overflow: hidden;
+}
+.seal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tk);
+  opacity: 0.38;
+  mask: var(--pm) 0 0 repeat;
+}
+
+/* ---------- 票根 TicketCard（.ui/components.md） ---------- */
+
+.ticket {
+  --stub: 84px;
+  --r: 14px;
+  --notch: 8px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stub);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  filter: var(--drop);
+  transition:
+    transform var(--dur-fast) var(--ease-ui),
+    filter var(--dur-fast) var(--ease-ui);
+}
+.ticket > .t-main,
+.ticket > .t-stub {
+  background: var(--card);
+  transition: background-color var(--dur-fast) var(--ease-ui);
+}
+.t-main {
+  min-width: 0;
+  padding: 14px 12px 14px 16px;
+  border-radius: var(--r) 0 0 var(--r);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  mask:
+    radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+}
+.t-stub {
+  position: relative;
+  isolation: isolate;
+  border-radius: 0 var(--r) var(--r) 0;
+  border-left: 2px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+}
+/* 防伪纹：从打孔线向外缘由淡到浓，数字压在纹上 */
+.t-stub::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tc, transparent);
+  opacity: 0.42;
+  mask:
+    var(--pm) 0 0 repeat,
+    linear-gradient(100deg, transparent 8%, #000 92%);
+  mask-composite: intersect;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-ui);
+}
+/* 票面：首字母方块 + 服务名 / 套餐；信息胶囊；积分制订阅的余额条 */
+.t-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.t-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--sunk);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+}
+.t-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.t-name,
+.t-plan {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.t-name {
+  font-weight: 650;
+  font-size: 15px;
+}
+.t-plan {
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.t-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.t-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.t-chip svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.t-chip .num {
+  font-size: 15px;
+  color: var(--ink);
+}
+.t-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.t-meter .num {
+  font-size: 14px;
+  color: var(--ink);
+}
+.t-track {
+  position: relative;
+  flex: 1;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+/* 余额未知：虚线空条，不画 0 */
+.t-track[data-unknown] {
+  height: 6px;
+  background: none;
+  border: 1px dashed var(--line);
+}
+.t-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  background: var(--green);
+  transition: width var(--dur-slow) var(--ease-slow);
+}
+/* 超过每期发放量（滚存等）：条加斜纹标出 */
+.t-fill[data-over] {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--green) 0 8px,
+    color-mix(in srgb, var(--green) 70%, var(--card)) 8px 10px
+  );
+}
+
+.t-days {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+.t-unit {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 1px;
+}
+.t-ev {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  margin-top: 3px;
+  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ticket[data-tone="urgent"] .t-stub,
+.ticket[data-tone="urgent"] .t-ev {
+  color: var(--red);
+}
+.ticket[data-tone="trial"] .t-stub {
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  border-left-color: rgb(24 36 61 / 0.25);
+}
+.ticket[data-tone="trial"] .t-ev {
+  color: var(--yellow-ink);
+  opacity: 0.8;
+}
+.ticket[data-tone="trial"] .t-stub::before {
+  background: var(--yellow-ink);
+  opacity: 0.16;
+}
+.ticket[data-tone="muted"] .t-name,
+.ticket[data-tone="muted"] .t-mark,
+.ticket[data-tone="muted"] .t-stub {
+  color: var(--ink-3);
+}
+.ticket[data-tone="muted"] .t-stub::before {
+  filter: grayscale(1);
+  opacity: 0.18;
+}
+
+/* 印章：只有「需核对」（红）和「已到期」（灰） */
+.stamp {
+  position: absolute;
+  top: 9px;
+  right: calc(var(--stub) + 12px);
+  transform: rotate(-9deg);
+  padding: 1px 8px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  color: var(--red);
+  font-weight: 800;
+  font-size: 12.5px;
+  letter-spacing: 0.18em;
+  opacity: 0.82;
+  pointer-events: none;
+}
+.stamp[data-kind="expired"] {
+  color: var(--ink-3);
+}
+
+/* 选中：沿整张票的轮廓描 1.5px 边并抬高，不用左侧竖条 */
+.ticket[data-selected] {
+  --sel-edge: color-mix(in srgb, var(--ink) 78%, transparent);
+  filter: drop-shadow(1.5px 0 0 var(--sel-edge)) drop-shadow(-1.5px 0 0 var(--sel-edge))
+    drop-shadow(0 1.5px 0 var(--sel-edge)) drop-shadow(0 -1.5px 0 var(--sel-edge)) var(--drop-hi);
+}
+.ticket[data-selected] .t-main,
+.ticket[data-selected]:not([data-tone="trial"]) .t-stub {
+  background: var(--sel);
+}
+.ticket[data-selected] .t-stub::before {
+  opacity: 0.55;
+}
+.ticket:focus-visible {
+  outline-offset: 3px;
+  border-radius: var(--r);
+}
+@media (hover: hover) {
+  .ticket:not([data-selected], [data-static]):hover {
+    transform: translateY(-2px);
+    filter: var(--drop-hi);
+  }
+}
+.ticket:not([data-static]):active {
+  transform: scale(0.985);
+}
+/* 不可点的票根（详情头部）：没有悬停、按压 */
+.ticket[data-static] {
+  cursor: default;
+}
+
+@media (min-width: 720px) {
+  .t-main {
+    padding: 12px 10px 12px 14px;
+    gap: 7px;
+  }
+  .t-days {
+    font-size: 34px;
+  }
+}
+
+/* ---------- 骨架屏：与最终内容同尺寸的灰色占位 ---------- */
+
+.skeleton {
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--card) 55%, transparent) 50%,
+      transparent 70%
+    )
+    var(--sunk);
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.4s linear infinite;
+}
+@keyframes skeleton-sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* ---------- 弹层：滚动不传到下面的页面（不改 html / body 的 overflow） ---------- */
+
+.overlay-backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.overlay-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------- 减少动态效果：所有时长变为 0 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+  }
+}

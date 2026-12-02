@@ -1,0 +1,37 @@
+{
+  "name": "@tessera/app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tessera 客户端：MyGo + React，覆盖 Windows 桌面和 Android",
+  "type": "module",
+  "scripts": {
+    "dev:web": "vp dev",
+    "build": "tsc --noEmit && vp build",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@animate-ui/react": "catalog:",
+    "@base-ui/react": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "cn": "catalog:",
+    "lucide-react": "catalog:",
+    "motion": "catalog:",
+    "mygo-runtime": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "sonner": "catalog:"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "mygo-cli": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

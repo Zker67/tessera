@@ -1,4 +1,5 @@
 packages:
+  - app
   - apps/*
   - packages/*
 
@@ -22,6 +23,9 @@ catalog:
   "@types/better-sqlite3": ^9.6.0
   "@types/express": ^5.0.6
   "@types/node": ^24
+  "@types/react": ^19.3.3
+  "@types/react-dom": ^19.3.0
+  "@vitejs/plugin-react": ^6.3.0
   better-sqlite3: ^13.0.3
   class-variance-authority: ^0.7.1
   cn: ^0.5.0
@@ -30,6 +34,11 @@ catalog:
   express: ^5.3.0
   lucide-react: ^1.61.0
   motion: ^14.6.0
+  # MyGo 的命令行和页面运行时，版本与 app/go.mod 里的 github.com/egoist/mygo 保持一致
+  mygo-cli: 0.11.1
+  mygo-runtime: 0.11.1
+  react: ^19.3.1
+  react-dom: ^19.3.1
   shadcn: ^4.22.1
   sonner: ^2.0.8
   tailwindcss: ^4.3.3
@@ -58,3 +67,12 @@ minimumReleaseAgeExclude:
   - vite-plus@1.4.0
   - "@tanstack/react-router@1.170.46"
   - "@tanstack/router-core@1.171.39"
+  # MyGo 0.11.1 于 2026-12-02 发布，客户端（app/）锁定这一版
+  - mygo-cli@0.11.1
+  - mygo-runtime@0.11.1
+  - "@egoist/mygo-cli-darwin-arm64@0.11.1"
+  - "@egoist/mygo-cli-darwin-x64@0.11.1"
+  - "@egoist/mygo-cli-linux-arm64@0.11.1"
+  - "@egoist/mygo-cli-linux-x64@0.11.1"
+  - "@egoist/mygo-cli-win32-arm64@0.11.1"
+  - "@egoist/mygo-cli-win32-x64@0.11.1"
