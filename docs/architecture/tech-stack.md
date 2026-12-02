@@ -1,6 +1,6 @@
 # 技术选型
 
-状态：**已确认**（2026-10-23）。选型依据是 `docs/requirements/` 需求包和作者技术偏好（pro-stack）。版本以 `pnpm-workspace.yaml` 的 catalog 和 lockfile 为准，本文只记录初始化时的版本。
+状态：**已确认**（2026-10-23）；**2026-12-02 重新选型**为 Go + MyGo，见 [下一节](#2026-12-02-重新选型go--mygo)，执行见 [重写计划](../../plans/2026-12-02-go-mygo-rewrite/00-overview.md)。"决定选型的需求"之后各节描述的是当前运行的 Node 实现，在计划 G6 下线前仍然有效。选型依据是 `docs/requirements/` 需求包和作者技术偏好（pro-stack）。版本以 `pnpm-workspace.yaml` 的 catalog 和 lockfile 为准，本文只记录初始化时的版本。
 
 ## 用户确认的决定
 
@@ -14,7 +14,33 @@
 | 软件清单关联     | 暂不考虑，先做好产品本身（见 [产品范围](../product-scope.md)）                                                                                                                                                                                                                                            |
 | 前端组件         | 优先使用 Animate UI（2026-10-23 用户指定），缺少的组件再用 shadcn/ui 补                                                                                                                                                                                                                                   |
 | 客户端路线调整   | 2026-11-02 用户确认：客户端改为 Flutter 原生 App，覆盖 Android 手机和 Windows 桌面；服务端、数据库、MCP 和部署方式不变；不采用 WebDAV 同步。下文"交付形态"一行以本决定为准，客户端的具体选型和执行见 [Flutter 客户端计划](../../plans/archive/2026-11-02-flutter-client/00-overview.md)，落地后再更新本文 |
-| 客户端路线再调整 | 2026-12-02 用户确认：Flutter 客户端归档，改用 MyGo（桌面 + 手机）；服务端是否同时改写、`apps/web` 去留，待重新选型后更新本文                                                                                                                                                                              |
+| 客户端路线再调整 | 2026-12-02 用户确认：Flutter 客户端归档，客户端改用 MyGo（Windows 桌面 + Android，不做 iOS），服务端改写为 Go；不再提供浏览器访问，`apps/web` 下线；先部署上云；SQLite 表结构保持不变。见 [下一节](#2026-12-02-重新选型go--mygo)                                                                          |
+
+## 2026-12-02 重新选型（Go + MyGo）
+
+状态：路线已由用户确认；标"待验证"的项在 [G0](../../plans/2026-12-02-go-mygo-rewrite/01-g0-spike.md) 验证后更新。版本为 2026-12-02 核对的最新版本，开工时以 `go.mod` 锁定为准。
+
+**路线**：一个 Go module。服务端是一个 Go 进程，提供 REST、`/mcp` 和提醒调度；客户端是 MyGo 应用，Go 层通过 HTTPS 调用服务端，界面是 React 页面。服务端和客户端共用同一组请求、响应类型，MyGo 再从 Go 类型生成前端的 TypeScript 客户端，所以不引入 OpenAPI。
+
+| 层次          | 选择                                                                                                      | 理由                                                                                                        | 限制或待验证                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 语言          | Go 1.27.x                                                                                                 | 与 CuePad、vibe-atlas、appshelf 一致；服务端和客户端只用一种后端语言                                        | —                                                                                |
+| 服务端 HTTP   | 标准库 `net/http`（按方法匹配的 `ServeMux`）                                                              | 接口数量不多，不需要框架；保持"入口层只做参数转换"                                                          | —                                                                                |
+| MCP           | 官方 `github.com/modelcontextprotocol/go-sdk` v1.x，Streamable HTTP，`auth.RequireBearerToken`            | 官方 SDK；工具参数 schema 由 Go 结构体生成                                                                  | 待验证（S3）：16 个工具的输出与现有版本逐个对照                                  |
+| 数据库驱动    | `modernc.org/sqlite`（纯 Go，不需要 cgo）                                                                 | 同栈项目在用；交叉编译 Linux 镜像简单                                                                       | 待验证（S1）：直接打开现有数据库                                                 |
+| 迁移          | 现有两份 drizzle 迁移作为基线，之后用嵌入二进制的 SQL 迁移文件                                            | 表结构保持不变                                                                                              | 执行器要识别 `__drizzle_migrations`；"只用 drizzle-kit 生成迁移"的规则在 G6 改写 |
+| 查询          | `database/sql` 手写 SQL，不用 ORM                                                                         | 13 类对象共用通用增删改查和乐观锁，静态代码生成不一定划算                                                   | G1 视情况局部引入 sqlc                                                           |
+| 校验与 schema | Go 结构体 + `github.com/google/jsonschema-go`                                                             | MCP SDK 自身依赖它；`describe_schema` 和表单共用一份 schema                                                 | 待验证（S2）：能否覆盖现有 Zod 规则                                              |
+| 金额          | 标准库 `math/big` 定点运算，十进制字符串存储                                                              | 与现有 BigInt 方案对应                                                                                      | 待验证（S4）                                                                     |
+| 日期          | 标准库 `time` + 自定义"带精度日期"类型；嵌入 `time/tzdata`                                                | 替代 Node `Temporal`                                                                                        | 待验证（S4）：`AddDate` 会把 1/31 + 1 月算成 3/3，月末对齐必须自己实现           |
+| 提醒          | 服务端 goroutine 定时扫描提醒任务表；外部通知继续用 ntfy                                                  | 规则不变；App 不在前台也能收到                                                                              | —                                                                                |
+| 客户端外壳    | MyGo 0.11.1，Web 页面窗口；Windows 桌面 + Android                                                         | 方向 D 的票根、防伪纹、月均拼图是定制视觉，用 HTML/CSS 最合适，原型 CSS 可以借用；MyGo 原生 UI 适合标准组件 | 待验证（S5）：0.11 改动大，手机端是新能力；同栈项目仍在 0.10                     |
+| 客户端调用    | 前端调用 MyGo 绑定的 Go 方法，Go 层请求服务端；设备令牌存系统 secrets                                     | 令牌不进前端；没有跨域问题；Go 层复用服务端类型                                                             | —                                                                                |
+| 前端          | React 19 + TypeScript 7 + Tailwind CSS 4 + Vite+；Animate UI 为主、shadcn/ui 补缺；Lucide；TanStack Query | 与 CuePad 同一套写法；交互按 `zker67-ui-way`，视觉按 [.ui/](../../.ui/README.md)                            | `apps/web` 只作参考，不直接沿用                                                  |
+| 测试          | Go `testing` + `httptest`，每个测试用临时的真实 SQLite 文件；MCP 用 SDK 客户端                            | 延续"集成测试连真实环境"；现有 85 个测试逐条移植，作为行为基准                                              | —                                                                                |
+| 部署          | 单个静态二进制 + 时区数据的 Docker 镜像，`compose.yaml` + HTTPS 反向代理                                  | 比 Node 镜像小，运行依赖少                                                                                  | 目标服务器由用户在 G3 前指定，部署需单独授权                                     |
+
+不采用：iOS（需要 Mac 和 Xcode）、浏览器访问（MyGo 已覆盖电脑和手机）、MyGo 原生 UI（视觉定制程度高）、ORM。
 
 ## 决定选型的需求
 
