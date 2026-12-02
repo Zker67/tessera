@@ -41,6 +41,19 @@ vp run --filter @tessera/web build
 TESSERA_WEB_DIST=../web/dist vp run --filter @tessera/server start
 ```
 
+## 客户端（MyGo）
+
+`app/` 是 Windows 桌面和 Android 客户端，完整命令见 [app/README.md](../app/README.md)。常用的几条（在 `app/` 下执行）：
+
+```bash
+vp run mygo:dev             # 开发：Vite 端口 5175，打开「Tessera Dev」窗口
+vp run mygo:build           # Windows：build/windows-amd64/Tessera.exe 和安装包
+vp run mygo:build:android   # Android：build/android/tessera-*.apk
+vp run mygo:doctor          # 检查 Go、WebView2、Android SDK / NDK / JDK
+```
+
+开发时先用演示库启动服务端（`TESSERA_DATA_DIR=data/demo PORT=3001`，不要占用 3000），再在客户端的首次使用页填 `http://127.0.0.1:3001` 和访问密码。手机连服务端：服务端用 `HOST=0.0.0.0` 启动后填电脑的局域网地址，或者 `adb reverse tcp:3001 tcp:3001`。
+
 ## 配置
 
 服务端从环境变量读取配置；本地开发时会自动读取 `apps/server/.env`（存在时）。

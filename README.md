@@ -59,6 +59,8 @@ vp run -r build                 # 构建
 ```text
 tessera/
 ├── AGENTS.md                     # AI 协作入口
+├── app/                          # MyGo 客户端（Windows + Android）
+├── internal/                     # Go 服务端：业务核心、存储（重写中）
 ├── apps/web/                     # Web 界面
 ├── apps/server/                  # 服务进程
 ├── packages/core/                # 业务核心
