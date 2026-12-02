@@ -1,4 +1,4 @@
-// 演示数据：把 plans/2026-11-02-flutter-client/prototypes/data.js 里的虚构数据写进一个独立的演示库，
+// 演示数据：把 .ui/prototypes/data.js 里的虚构数据写进一个独立的演示库，
 // 用于在 App 里看效果。所有写入都走 @tessera/core 的领域函数（与 REST / MCP 同一套校验和审计）。
 //
 // 用法（在 apps/server 下）：

@@ -1,16 +1,18 @@
 # Tessera 界面设计合同
 
-本目录是 Flutter 客户端（`apps/app/`）的设计依据，来自 2026-11-02 用户选定的方向 D「票根 + 镶嵌」。实现界面时以本目录为准；有冲突时先改合同，再改代码。
+本目录是 Tessera 客户端的设计依据，来自 2026-11-02 用户选定的方向 D「票根 + 镶嵌」。最初为 Flutter 客户端制定，2026-12-02 起客户端改用 MyGo 重做，美术风格保留并继续打磨；本合同与实现技术无关。实现界面时以本目录为准；有冲突时先改合同，再改代码。
 
-参考原型：[plans/2026-11-02-flutter-client/prototypes/d-ticket-mosaic/](../plans/2026-11-02-flutter-client/prototypes/d-ticket-mosaic/index.html)（直接用浏览器打开）。原型是 HTML，只表达外观和交互，不是实现代码。
+参考原型：[prototypes/d-ticket-mosaic/](./prototypes/d-ticket-mosaic/index.html)（直接用浏览器打开）。原型是 HTML，只表达外观和交互，不是实现代码。
 
 ## 文件
 
-| 文件                             | 内容                                                       |
-| -------------------------------- | ---------------------------------------------------------- |
-| [tokens.md](./tokens.md)         | 颜色（亮 / 暗）、分类色与防伪纹、字体、圆角、间距、阴影    |
-| [components.md](./components.md) | 票根、印章、小方章、月均拼图、导航、面板与对话框等组件规则 |
-| [layouts.md](./layouts.md)       | 手机和桌面的页面结构、每页内容、交互                       |
+| 文件                                  | 内容                                                       |
+| ------------------------------------- | ---------------------------------------------------------- |
+| [tokens.md](./tokens.md)              | 颜色（亮 / 暗）、分类色与防伪纹、字体、圆角、间距、阴影    |
+| [components.md](./components.md)      | 票根、印章、小方章、月均拼图、导航、面板与对话框等组件规则 |
+| [layouts.md](./layouts.md)            | 手机和桌面的页面结构、每页内容、交互                       |
+| [prototypes/](./prototypes/README.md) | 四个视觉方向的 HTML 原型，选定的是 D                       |
+| [fonts/](./fonts/OFL.txt)             | 数字字体 Barlow Condensed（OFL 许可）                      |
 
 ## 总原则
 

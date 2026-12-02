@@ -2,9 +2,8 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   fmt: {
-    // 原始需求包保持原样；迁移文件由 drizzle-kit 生成，不参与格式化；
-    // apps/app 是 Flutter 工程，用 dart format / flutter analyze 检查
-    ignorePatterns: ["docs/requirements/**", "packages/core/drizzle/**", "apps/app/**"],
+    // 原始需求包保持原样；迁移文件由 drizzle-kit 生成，不参与格式化
+    ignorePatterns: ["docs/requirements/**", "packages/core/drizzle/**"],
   },
   lint: {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],

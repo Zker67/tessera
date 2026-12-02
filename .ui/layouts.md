@@ -1,6 +1,6 @@
 # 页面与布局
 
-上级：[README.md](./README.md)。信息架构的来由见 [F1 设计记录](../plans/2026-11-02-flutter-client/01-design.md)。
+上级：[README.md](./README.md)。信息架构的来由见 [F1 设计记录](../plans/archive/2026-11-02-flutter-client/01-design.md)。
 
 ## 手机（Android 竖屏）
 

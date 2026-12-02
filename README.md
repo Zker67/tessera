@@ -8,14 +8,14 @@
 
 ## 当前状态
 
-| 阶段               | 状态                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| 需求包             | 已就绪，见 [docs/requirements/](docs/requirements/README.md)                                    |
-| 产品范围与技术选型 | 已确认，见 [产品范围](docs/product-scope.md)、[技术选型](docs/architecture/tech-stack.md)       |
-| M0–M4              | 已完成：业务核心、REST、MCP、提醒与 ntfy、Web 界面、Docker 部署文件；75 个集成测试通过          |
-| M5 验收            | 记录见 [验收记录](plans/2026-10-23-tessera-v1/90-acceptance.md)；界面外观和手机布局待浏览器确认 |
-| 部署               | 暂不部署；以后自行部署到云服务器                                                                |
-| Flutter 客户端     | 已规划（Android + Windows），见 [计划](plans/2026-11-02-flutter-client/00-overview.md)          |
+| 阶段               | 状态                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| 需求包             | 已就绪，见 [docs/requirements/](docs/requirements/README.md)                                            |
+| 产品范围与技术选型 | 已确认，见 [产品范围](docs/product-scope.md)、[技术选型](docs/architecture/tech-stack.md)               |
+| M0–M4              | 已完成：业务核心、REST、MCP、提醒与 ntfy、Web 界面、Docker 部署文件；75 个集成测试通过                  |
+| M5 验收            | 记录见 [验收记录](plans/archive/2026-10-23-tessera-v1/90-acceptance.md)；界面外观和手机布局待浏览器确认 |
+| 部署               | 暂不部署；以后自行部署到云服务器                                                                        |
+| 客户端             | 改用 MyGo 重做（桌面 + 手机），待技术选型；Flutter 版已归档，见 [计划索引](plans/README.md)             |
 
 ## 核心需求
 

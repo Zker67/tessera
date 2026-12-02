@@ -4,13 +4,12 @@
 
 ## 环境要求
 
-| 工具    | 版本                    | 说明                                                                          |
-| ------- | ----------------------- | ----------------------------------------------------------------------------- |
-| Node.js | 26.x（初始化时 26.8.1） | 服务端直接运行 `.ts`（Node 内置类型剥离），日期计算用内置 `Temporal`          |
-| pnpm    | 12.15.0                 | 由根 `package.json` 的 `devEngines` 锁定                                      |
-| Vite+   | 1.4.0                   | 作为开发依赖安装在仓库内，命令为 `vp`                                         |
-| Docker  | 可选                    | 只有构建部署镜像时需要                                                        |
-| Flutter | 3.47.x stable           | 只有开发 `apps/app`（Android / Windows 客户端）时需要，见下文"Flutter 客户端" |
+| 工具    | 版本                    | 说明                                                                 |
+| ------- | ----------------------- | -------------------------------------------------------------------- |
+| Node.js | 26.x（初始化时 26.8.1） | 服务端直接运行 `.ts`（Node 内置类型剥离），日期计算用内置 `Temporal` |
+| pnpm    | 12.15.0                 | 由根 `package.json` 的 `devEngines` 锁定                             |
+| Vite+   | 1.4.0                   | 作为开发依赖安装在仓库内，命令为 `vp`                                |
+| Docker  | 可选                    | 只有构建部署镜像时需要                                               |
 
 ### 关于 pnpm 版本
 
@@ -71,7 +70,7 @@ vp run -r build   # 构建（apps/web 产出 dist/）
 vp run ready      # 以上三项依次执行
 ```
 
-`docs/requirements/`、`packages/core/drizzle/`（生成的迁移）和 `apps/app/`（Flutter 工程）不参与格式化（见根 `vite.config.ts` 的 `fmt.ignorePatterns`）。`vp` 命令不覆盖 `apps/app`，它用 Flutter 自己的工具检查。
+`docs/requirements/` 和 `packages/core/drizzle/`（生成的迁移）不参与格式化（见根 `vite.config.ts` 的 `fmt.ignorePatterns`）。
 
 ### 修改数据库结构
 
@@ -85,7 +84,7 @@ npx --no-install drizzle-kit generate --name <变更名>
 
 ### 演示数据
 
-想在界面或 App 里看一套完整的虚构数据（与设计原型 `plans/2026-11-02-flutter-client/prototypes/data.js` 一致），用独立的演示库，不碰日常数据库：
+想在界面或 App 里看一套完整的虚构数据（与设计原型 `.ui/prototypes/data.js` 一致），用独立的演示库，不碰日常数据库：
 
 ```bash
 cd apps/server
@@ -98,28 +97,6 @@ TESSERA_DATA_DIR=data/demo PORT=3001 pnpm start   # 用演示库启动（端口�
 - 日期以运行当天为基准平移（原型里的"今天"是 2026-11-02），所以近期事件、提醒和余额陈旧度每次重建都和原型的相对关系一致。
 - 内容：13 个订阅（含 Pass 与其附带订阅、试用、待激活、已到期、需核对）、权益与余额观测、额度批次、付款、链接、用途、默认提醒规则外加一条"扣费前 7 天"全局规则、USD→CNY 7.11 汇率。全部通过 `@tessera/core` 的领域函数写入，操作历史记为"演示数据"。
 - 重建前先停掉正在使用演示库的服务（Windows 下文件被占用时无法删除）。
-
-## Flutter 客户端
-
-`apps/app` 是 Android / Windows 原生客户端，连接上面的服务端。详细说明见 [apps/app/README.md](../apps/app/README.md)。
-
-| 工具        | 说明                                                                                                  |
-| ----------- | ----------------------------------------------------------------------------------------------------- |
-| Flutter SDK | 3.47.x stable（Dart 3.13）                                                                            |
-| Android     | Android SDK（platform 36、build-tools 36.1、NDK 28.2）+ JDK 21                                        |
-| Windows     | Visual Studio Build Tools（C++ 桌面开发工作负载）；需要开启 Windows「开发者模式」（插件依赖符号链接） |
-
-```bash
-cd apps/app
-flutter analyze                 # 静态检查
-flutter test                    # 单元 / 组件测试 + 连接真实服务端的集成测试
-flutter run -d windows          # 在 Windows 上运行
-flutter build apk --debug       # Android 调试包
-```
-
-- 集成测试 `test/api_integration_test.dart`、`test/api_full_integration_test.dart` 会用临时数据目录和随机端口自动启动 `apps/server`，不读取 `.env`，结束后清理。
-- 手机连接开发服务器：服务端默认只监听 `127.0.0.1`，需要用 `HOST=0.0.0.0` 启动，App 里填电脑的局域网地址（如 `http://192.168.1.10:3000`）。明文 HTTP 只在 debug 构建允许。
-- App 用访问密码换取 `tsa_` 开头的设备令牌，保存在系统安全存储里；接口见 [API 说明](./api.md)。
 
 ## 部署
 
@@ -136,7 +113,7 @@ flutter build apk --debug       # Android 调试包
 | 在线备份（界面“设置”或 `POST /api/backup`） | 完整的数据库文件副本，包含令牌哈希和会话 | 整库恢复             |
 | JSON 导出（`GET /api/export`）              | 全部业务数据，不含令牌、会话             | 自己留存、查看或迁移 |
 
-从备份恢复：停止服务 → 用备份文件替换数据目录里的 `tessera.db`，并删除 `tessera.db-wal`、`tessera.db-shm` → 启动。恢复验证见 [验收记录](../plans/2026-10-23-tessera-v1/90-acceptance.md)。
+从备份恢复：停止服务 → 用备份文件替换数据目录里的 `tessera.db`，并删除 `tessera.db-wal`、`tessera.db-shm` → 启动。恢复验证见 [验收记录](../plans/archive/2026-10-23-tessera-v1/90-acceptance.md)。
 
 ## 故障排查
 

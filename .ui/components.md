@@ -1,6 +1,6 @@
 # 组件
 
-上级：[README.md](./README.md)。Token 见 [tokens.md](./tokens.md)。基础控件（按钮、输入框、选择器、分段控件、tooltip、toast、对话框、底部面板）优先使用 Forui，再用 token 调整；下面列的是 Tessera 自己的组件和对基础控件的约束。
+上级：[README.md](./README.md)。Token 见 [tokens.md](./tokens.md)。基础控件（按钮、输入框、选择器、分段控件、tooltip、toast、对话框、底部面板）优先使用所选 UI 组件库，再用 token 调整；下面列的是 Tessera 自己的组件和对基础控件的约束。
 
 ## 票根 `TicketCard`（记忆点）
 
