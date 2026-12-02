@@ -1,0 +1,48 @@
+[
+  {
+    "op": "create:payments",
+    "payload": {
+      "subscription_id": "sub_1",
+      "amount": "100",
+      "currency": "CNY",
+      "paid_at": "2027-01-02"
+    },
+    "text": "{\"op\":\"create:payments\",\"payload\":{\"amount\":\"100\",\"currency\":\"CNY\",\"paid_at\":\"2027-01-02\",\"subscription_id\":\"sub_1\"}}",
+    "hash": "76a37349e5656d7d7be68ff141acb57ab688ef747899dc1b3aab62d5f440e0eb"
+  },
+  {
+    "op": "create:services",
+    "payload": { "name": "示例 <A&B> \"引号\" \\ \n", "tags": ["b", "a"], "notes": null },
+    "text": "{\"op\":\"create:services\",\"payload\":{\"name\":\"示例 <A&B> \\\"引号\\\" \\\\ \\n\",\"notes\":null,\"tags\":[\"b\",\"a\"]}}",
+    "hash": "6c0086d8859ec9dfd84bf50984ccb08ce3dee0982108bf3a8954a7ca1bca0161"
+  },
+  {
+    "op": "record_balance",
+    "payload": {
+      "entitlement_id": "ent_1",
+      "value": 0.1,
+      "observed_at": null,
+      "value_kind": "measured"
+    },
+    "text": "{\"op\":\"record_balance\",\"payload\":{\"entitlement_id\":\"ent_1\",\"observed_at\":null,\"value\":0.1,\"value_kind\":\"measured\"}}",
+    "hash": "025af2f0619f16de46f7b20370421eabe85cf651ef12ad81c3564d5d9ef0a15d"
+  },
+  {
+    "op": "renewal:sub_1",
+    "payload": { "auto_renew": "off", "version": 2, "checked_at": "2027-01-01", "note": "备注 " },
+    "text": "{\"op\":\"renewal:sub_1\",\"payload\":{\"auto_renew\":\"off\",\"checked_at\":\"2027-01-01\",\"note\":\"备注 \",\"version\":2}}",
+    "hash": "3c60558075515910b8fa90d028cd09655ed87eaebbbab58b4542243e750ffe46"
+  },
+  {
+    "op": "create:reminder_rules",
+    "payload": { "event_type": "charge", "lead_days": 3, "enabled": true, "channel": "ntfy" },
+    "text": "{\"op\":\"create:reminder_rules\",\"payload\":{\"channel\":\"ntfy\",\"enabled\":true,\"event_type\":\"charge\",\"lead_days\":3}}",
+    "hash": "85a175cd176ce24a12fbbeb0fb3ecd5b670abd147de318fe78ae5126d8815501"
+  },
+  {
+    "op": "create:x",
+    "payload": { "b": 1e21, "a": 1e-7, "c": [1, "2", null, true, { "z": 1, "y": 2 }] },
+    "text": "{\"op\":\"create:x\",\"payload\":{\"a\":1e-7,\"b\":1e+21,\"c\":[1,\"2\",null,true,{\"y\":2,\"z\":1}]}}",
+    "hash": "e584b87cc7932ded72a2a5dcf2108d1aa80e9f00a3c0e05bfa4bf110e823d77a"
+  }
+]

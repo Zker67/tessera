@@ -1,0 +1,2008 @@
+{
+  "all": {
+    "entity_types": [
+      {
+        "type": "categories",
+        "label": "分类",
+        "prefix": "cat_",
+        "archivable": false
+      },
+      {
+        "type": "tags",
+        "label": "标签",
+        "prefix": "tag_",
+        "archivable": false
+      },
+      {
+        "type": "services",
+        "label": "服务",
+        "prefix": "svc_",
+        "archivable": true
+      },
+      {
+        "type": "accounts",
+        "label": "账号",
+        "prefix": "acc_",
+        "archivable": true
+      },
+      {
+        "type": "subscriptions",
+        "label": "订阅",
+        "prefix": "sub_",
+        "archivable": true
+      },
+      {
+        "type": "entitlements",
+        "label": "权益",
+        "prefix": "ent_",
+        "archivable": false
+      },
+      {
+        "type": "balance_observations",
+        "label": "余额观测",
+        "prefix": "bal_",
+        "archivable": false
+      },
+      {
+        "type": "credit_batches",
+        "label": "额度批次",
+        "prefix": "bat_",
+        "archivable": false
+      },
+      {
+        "type": "payments",
+        "label": "付款记录",
+        "prefix": "pay_",
+        "archivable": false
+      },
+      {
+        "type": "links",
+        "label": "入口",
+        "prefix": "lnk_",
+        "archivable": false
+      },
+      {
+        "type": "use_cases",
+        "label": "用途场景",
+        "prefix": "use_",
+        "archivable": false
+      },
+      {
+        "type": "reminder_rules",
+        "label": "提醒规则",
+        "prefix": "rmr_",
+        "archivable": false
+      },
+      {
+        "type": "exchange_rates",
+        "label": "汇率",
+        "prefix": "fx_",
+        "archivable": false
+      }
+    ],
+    "enums": {
+      "usage_status": [
+        "pending_claim",
+        "pending_activation",
+        "trial",
+        "active",
+        "paused",
+        "expired",
+        "revoked",
+        "unknown"
+      ],
+      "auto_renew": ["on", "off", "not_applicable", "unknown"],
+      "validity_kind": ["finite", "perpetual", "unknown"],
+      "source_type": ["self_purchase", "bundle_pass", "gift", "trial", "other", "unknown"],
+      "parent_dependency": ["independent", "depends_on_parent", "unknown"],
+      "billing_cycle": ["monthly", "yearly", "one_time", "custom", "not_applicable", "unknown"],
+      "cycle_anchor": ["same_day", "month_end"],
+      "credit_based": ["yes", "no", "unknown"],
+      "entitlement_kind": ["consumable", "periodic", "capacity", "feature", "unlimited", "unknown"],
+      "refresh_method": [
+        "calendar_month",
+        "subscription_cycle",
+        "fixed_period",
+        "rolling_window",
+        "manual",
+        "not_applicable",
+        "unknown"
+      ],
+      "rollover": ["none", "supported", "unknown"],
+      "rollover_term_kind": ["fixed_duration", "fixed_deadline", "no_expiry", "unknown"],
+      "value_kind": ["measured", "user_recorded", "estimated", "unknown"],
+      "sync_status": ["not_configured", "unsupported", "success", "failed"],
+      "payment_kind": ["payment", "refund", "adjustment"],
+      "payment_confirmation": ["user_confirmed", "trusted_record", "api_confirmed", "pending"],
+      "link_kind": ["feature", "manage", "cancel", "pricing", "website", "legacy", "other"],
+      "reminder_event": [
+        "charge",
+        "expiry",
+        "claim_deadline",
+        "activation_deadline",
+        "cancel_deadline",
+        "credit_expiry"
+      ],
+      "reminder_channel": ["in_app", "ntfy"],
+      "token_scope": ["read", "write"]
+    },
+    "conventions": {
+      "dates": "日期可写成 YYYY-MM-DD（只有日期）、YYYY-MM-DDTHH:mm（有时间、时区未知）或带 Z / ±HH:mm 的 ISO 时间（明确时区）",
+      "money": "金额用十进制字符串（如 \"12.50\"）加 ISO 4217 币种；币种不清楚时留空，不要猜",
+      "unknown": "不知道的信息留空或使用 unknown，不要填 0；0 只表示明确的零",
+      "update": "更新时只提交要修改的字段，未提交的字段保持不变；显式 null 表示清空",
+      "version": "更新和删除必须带上读取时拿到的 version，版本不一致会返回冲突",
+      "request_id": "新增和追加类操作可带 request_id，重试时用同一个值，避免重复记录"
+    }
+  },
+  "entities": {
+    "categories": {
+      "type": "categories",
+      "label": "分类",
+      "id_prefix": "cat_",
+      "archivable": false,
+      "list_filters": [],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tags": {
+      "type": "tags",
+      "label": "标签",
+      "id_prefix": "tag_",
+      "archivable": false,
+      "list_filters": [],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "services": {
+      "type": "services",
+      "label": "服务",
+      "id_prefix": "svc_",
+      "archivable": true,
+      "list_filters": ["category_id"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "category_id": {
+            "type": ["string", "null"]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "website_url": {
+            "type": ["string", "null"]
+          },
+          "pricing_url": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "category_id": {
+            "type": ["string", "null"]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "website_url": {
+            "type": ["string", "null"]
+          },
+          "pricing_url": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "accounts": {
+      "type": "accounts",
+      "label": "账号",
+      "id_prefix": "acc_",
+      "archivable": true,
+      "list_filters": ["service_id"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          },
+          "alias": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "identifier_hint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspace_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["service_id", "alias"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "identifier_hint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspace_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "subscriptions": {
+      "type": "subscriptions",
+      "label": "订阅",
+      "id_prefix": "sub_",
+      "archivable": true,
+      "list_filters": ["service_id", "account_id", "parent_subscription_id"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          },
+          "account_id": {
+            "type": ["string", "null"]
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_type": {
+            "type": "string",
+            "enum": ["self_purchase", "bundle_pass", "gift", "trial", "other", "unknown"]
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent_subscription_id": {
+            "type": ["string", "null"]
+          },
+          "parent_dependency": {
+            "type": "string",
+            "enum": ["independent", "depends_on_parent", "unknown"]
+          },
+          "usage_status": {
+            "type": "string",
+            "enum": [
+              "pending_claim",
+              "pending_activation",
+              "trial",
+              "active",
+              "paused",
+              "expired",
+              "revoked",
+              "unknown"
+            ]
+          },
+          "auto_renew": {
+            "type": "string",
+            "enum": ["on", "off", "not_applicable", "unknown"]
+          },
+          "auto_renew_checked_at": {
+            "type": ["string", "null"]
+          },
+          "credit_based": {
+            "type": "string",
+            "enum": ["yes", "no", "unknown"]
+          },
+          "claim_deadline": {
+            "type": ["string", "null"]
+          },
+          "activation_deadline": {
+            "type": ["string", "null"]
+          },
+          "activated_at": {
+            "type": ["string", "null"]
+          },
+          "start_at": {
+            "type": ["string", "null"]
+          },
+          "end_at": {
+            "type": ["string", "null"]
+          },
+          "validity_kind": {
+            "type": "string",
+            "enum": ["finite", "perpetual", "unknown"]
+          },
+          "next_charge_at": {
+            "type": ["string", "null"]
+          },
+          "cancel_deadline": {
+            "type": ["string", "null"]
+          },
+          "billing_cycle": {
+            "type": "string",
+            "enum": ["monthly", "yearly", "one_time", "custom", "not_applicable", "unknown"]
+          },
+          "billing_cycle_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cycle_anchor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["same_day", "month_end"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_price_amount": {
+            "type": ["string", "number", "null"]
+          },
+          "current_price_currency": {
+            "type": ["string", "null"]
+          },
+          "renewal_price_amount": {
+            "type": ["string", "number", "null"]
+          },
+          "renewal_price_currency": {
+            "type": ["string", "null"]
+          },
+          "list_price_amount": {
+            "type": ["string", "number", "null"]
+          },
+          "list_price_currency": {
+            "type": ["string", "null"]
+          },
+          "legacy_monthly_fee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_actual_fee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_rollover_months": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_url": {
+            "type": ["string", "null"]
+          },
+          "status_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_checked_at": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["service_id"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": ["string", "null"]
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_type": {
+            "type": "string",
+            "enum": ["self_purchase", "bundle_pass", "gift", "trial", "other", "unknown"]
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent_subscription_id": {
+            "type": ["string", "null"]
+          },
+          "parent_dependency": {
+            "type": "string",
+            "enum": ["independent", "depends_on_parent", "unknown"]
+          },
+          "usage_status": {
+            "type": "string",
+            "enum": [
+              "pending_claim",
+              "pending_activation",
+              "trial",
+              "active",
+              "paused",
+              "expired",
+              "revoked",
+              "unknown"
+            ]
+          },
+          "auto_renew": {
+            "type": "string",
+            "enum": ["on", "off", "not_applicable", "unknown"]
+          },
+          "auto_renew_checked_at": {
+            "type": ["string", "null"]
+          },
+          "credit_based": {
+            "type": "string",
+            "enum": ["yes", "no", "unknown"]
+          },
+          "claim_deadline": {
+            "type": ["string", "null"]
+          },
+          "activation_deadline": {
+            "type": ["string", "null"]
+          },
+          "activated_at": {
+            "type": ["string", "null"]
+          },
+          "start_at": {
+            "type": ["string", "null"]
+          },
+          "end_at": {
+            "type": ["string", "null"]
+          },
+          "validity_kind": {
+            "type": "string",
+            "enum": ["finite", "perpetual", "unknown"]
+          },
+          "next_charge_at": {
+            "type": ["string", "null"]
+          },
+          "cancel_deadline": {
+            "type": ["string", "null"]
+          },
+          "billing_cycle": {
+            "type": "string",
+            "enum": ["monthly", "yearly", "one_time", "custom", "not_applicable", "unknown"]
+          },
+          "billing_cycle_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cycle_anchor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["same_day", "month_end"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_price_amount": {
+            "type": ["string", "number", "null"]
+          },
+          "current_price_currency": {
+            "type": ["string", "null"]
+          },
+          "renewal_price_amount": {
+            "type": ["string", "number", "null"]
+          },
+          "renewal_price_currency": {
+            "type": ["string", "null"]
+          },
+          "list_price_amount": {
+            "type": ["string", "number", "null"]
+          },
+          "list_price_currency": {
+            "type": ["string", "null"]
+          },
+          "legacy_monthly_fee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_actual_fee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_rollover_months": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_url": {
+            "type": ["string", "null"]
+          },
+          "status_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_checked_at": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "entitlements": {
+      "type": "entitlements",
+      "label": "权益",
+      "id_prefix": "ent_",
+      "archivable": false,
+      "list_filters": ["subscription_id", "kind"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["consumable", "periodic", "capacity", "feature", "unlimited", "unknown"]
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grant_amount": {
+            "type": ["number", "null"]
+          },
+          "refresh_method": {
+            "type": "string",
+            "enum": [
+              "calendar_month",
+              "subscription_cycle",
+              "fixed_period",
+              "rolling_window",
+              "manual",
+              "not_applicable",
+              "unknown"
+            ]
+          },
+          "next_refresh_at": {
+            "type": ["string", "null"]
+          },
+          "rollover": {
+            "type": "string",
+            "enum": ["none", "supported", "unknown"]
+          },
+          "rollover_term_kind": {
+            "type": "string",
+            "enum": ["fixed_duration", "fixed_deadline", "no_expiry", "unknown"]
+          },
+          "rollover_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rollover_deadline": {
+            "type": ["string", "null"]
+          },
+          "rollover_cap": {
+            "type": ["number", "null"]
+          },
+          "rollover_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validity_condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deduction_order": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sync_status": {
+            "type": "string",
+            "enum": ["not_configured", "unsupported", "success", "failed"]
+          },
+          "sync_error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["subscription_id", "name"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["consumable", "periodic", "capacity", "feature", "unlimited", "unknown"]
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grant_amount": {
+            "type": ["number", "null"]
+          },
+          "refresh_method": {
+            "type": "string",
+            "enum": [
+              "calendar_month",
+              "subscription_cycle",
+              "fixed_period",
+              "rolling_window",
+              "manual",
+              "not_applicable",
+              "unknown"
+            ]
+          },
+          "next_refresh_at": {
+            "type": ["string", "null"]
+          },
+          "rollover": {
+            "type": "string",
+            "enum": ["none", "supported", "unknown"]
+          },
+          "rollover_term_kind": {
+            "type": "string",
+            "enum": ["fixed_duration", "fixed_deadline", "no_expiry", "unknown"]
+          },
+          "rollover_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rollover_deadline": {
+            "type": ["string", "null"]
+          },
+          "rollover_cap": {
+            "type": ["number", "null"]
+          },
+          "rollover_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validity_condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deduction_order": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sync_status": {
+            "type": "string",
+            "enum": ["not_configured", "unsupported", "success", "failed"]
+          },
+          "sync_error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "balance_observations": {
+      "type": "balance_observations",
+      "label": "余额观测",
+      "id_prefix": "bal_",
+      "archivable": false,
+      "list_filters": ["entitlement_id"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "entitlement_id": {
+            "type": "string"
+          },
+          "value": {
+            "type": ["number", "null"]
+          },
+          "value_kind": {
+            "type": "string",
+            "enum": ["measured", "user_recorded", "estimated", "unknown"]
+          },
+          "observed_at": {
+            "type": ["string", "null"]
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["entitlement_id"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": ["number", "null"]
+          },
+          "value_kind": {
+            "type": "string",
+            "enum": ["measured", "user_recorded", "estimated", "unknown"]
+          },
+          "observed_at": {
+            "type": ["string", "null"]
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "credit_batches": {
+      "type": "credit_batches",
+      "label": "额度批次",
+      "id_prefix": "bat_",
+      "archivable": false,
+      "list_filters": ["entitlement_id"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "entitlement_id": {
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "granted_at": {
+            "type": ["string", "null"]
+          },
+          "granted_amount": {
+            "type": ["number", "null"]
+          },
+          "remaining_amount": {
+            "type": ["number", "null"]
+          },
+          "expires_at": {
+            "type": ["string", "null"]
+          },
+          "observed_at": {
+            "type": ["string", "null"]
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["entitlement_id"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "granted_at": {
+            "type": ["string", "null"]
+          },
+          "granted_amount": {
+            "type": ["number", "null"]
+          },
+          "remaining_amount": {
+            "type": ["number", "null"]
+          },
+          "expires_at": {
+            "type": ["string", "null"]
+          },
+          "observed_at": {
+            "type": ["string", "null"]
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "payments": {
+      "type": "payments",
+      "label": "付款记录",
+      "id_prefix": "pay_",
+      "archivable": false,
+      "list_filters": ["subscription_id", "kind", "confirmation"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["payment", "refund", "adjustment"]
+          },
+          "amount": {
+            "type": ["string", "number"]
+          },
+          "currency": {
+            "type": ["string", "null"]
+          },
+          "paid_at": {
+            "type": ["string", "null"]
+          },
+          "coverage_start": {
+            "type": ["string", "null"]
+          },
+          "coverage_end": {
+            "type": ["string", "null"]
+          },
+          "confirmation": {
+            "type": "string",
+            "enum": ["user_confirmed", "trusted_record", "api_confirmed", "pending"]
+          },
+          "refund_of_payment_id": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["subscription_id", "amount"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["payment", "refund", "adjustment"]
+          },
+          "amount": {
+            "type": ["string", "number"]
+          },
+          "currency": {
+            "type": ["string", "null"]
+          },
+          "paid_at": {
+            "type": ["string", "null"]
+          },
+          "coverage_start": {
+            "type": ["string", "null"]
+          },
+          "coverage_end": {
+            "type": ["string", "null"]
+          },
+          "confirmation": {
+            "type": "string",
+            "enum": ["user_confirmed", "trusted_record", "api_confirmed", "pending"]
+          },
+          "refund_of_payment_id": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "links": {
+      "type": "links",
+      "label": "入口",
+      "id_prefix": "lnk_",
+      "archivable": false,
+      "list_filters": ["service_id", "subscription_id", "kind"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          },
+          "subscription_id": {
+            "type": ["string", "null"]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["feature", "manage", "cancel", "pricing", "website", "legacy", "other"]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "url": {
+            "type": ["string", "null"]
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["service_id", "kind", "label"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": ["string", "null"]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["feature", "manage", "cancel", "pricing", "website", "legacy", "other"]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "url": {
+            "type": ["string", "null"]
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "use_cases": {
+      "type": "use_cases",
+      "label": "用途场景",
+      "id_prefix": "use_",
+      "archivable": false,
+      "list_filters": ["service_id"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limitations": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["service_id", "title"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limitations": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "reminder_rules": {
+      "type": "reminder_rules",
+      "label": "提醒规则",
+      "id_prefix": "rmr_",
+      "archivable": false,
+      "list_filters": ["subscription_id", "event_type", "channel"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": ["string", "null"]
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "expiry",
+              "claim_deadline",
+              "activation_deadline",
+              "cancel_deadline",
+              "credit_expiry"
+            ]
+          },
+          "lead_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["in_app", "ntfy"]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": ["event_type", "lead_days"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "expiry",
+              "claim_deadline",
+              "activation_deadline",
+              "cancel_deadline",
+              "credit_expiry"
+            ]
+          },
+          "lead_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["in_app", "ntfy"]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "exchange_rates": {
+      "type": "exchange_rates",
+      "label": "汇率",
+      "id_prefix": "fx_",
+      "archivable": false,
+      "list_filters": ["base_currency", "quote_currency"],
+      "create_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "base_currency": {
+            "type": "string"
+          },
+          "quote_currency": {
+            "type": "string"
+          },
+          "rate": {
+            "type": ["string", "number"]
+          },
+          "as_of": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["base_currency", "quote_currency", "rate", "as_of", "source"],
+        "additionalProperties": false
+      },
+      "update_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "base_currency": {
+            "type": "string"
+          },
+          "quote_currency": {
+            "type": "string"
+          },
+          "rate": {
+            "type": ["string", "number"]
+          },
+          "as_of": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "plain_schemas": {
+    "subscription_query": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "service_id": {
+          "type": "string"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "source_type": {
+          "type": "string",
+          "enum": ["self_purchase", "bundle_pass", "gift", "trial", "other", "unknown"]
+        },
+        "usage_status": {
+          "type": "string",
+          "enum": [
+            "pending_claim",
+            "pending_activation",
+            "trial",
+            "active",
+            "paused",
+            "expired",
+            "revoked",
+            "unknown"
+          ]
+        },
+        "auto_renew": {
+          "type": "string",
+          "enum": ["on", "off", "not_applicable", "unknown"]
+        },
+        "credit_based": {
+          "type": "string",
+          "enum": ["yes", "no", "unknown"]
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["available", "unavailable", "pending", "needs_review", "unknown"]
+        },
+        "needs_attention": {
+          "type": "boolean"
+        },
+        "include_archived": {
+          "type": "boolean"
+        },
+        "sort": {
+          "type": "string",
+          "enum": ["title", "next_event", "updated"]
+        },
+        "cursor": {
+          "type": ["string", "null"]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false
+    },
+    "reminder_job_query": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["pending", "sent", "failed", "cancelled"]
+          }
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["in_app", "ntfy"]
+        },
+        "subscription_id": {
+          "type": "string"
+        },
+        "unacknowledged_only": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "string",
+          "enum": ["asc", "desc"]
+        },
+        "cursor": {
+          "type": ["string", "null"]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false
+    },
+    "search_services": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "tag": {
+          "type": "string"
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "available_only": {
+          "type": "boolean"
+        },
+        "include_archived": {
+          "type": "boolean"
+        },
+        "cursor": {
+          "type": ["string", "null"]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false
+    },
+    "renewal": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "auto_renew": {
+          "type": "string",
+          "enum": ["on", "off", "not_applicable", "unknown"]
+        },
+        "checked_at": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "version": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["auto_renew", "version"],
+      "additionalProperties": false
+    },
+    "record_balance": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "entitlement_id": {
+          "type": "string"
+        },
+        "value": {
+          "type": ["number", "null"]
+        },
+        "value_kind": {
+          "type": "string",
+          "enum": ["measured", "user_recorded", "estimated", "unknown"]
+        },
+        "observed_at": {
+          "type": ["string", "null"]
+        },
+        "source_note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["entitlement_id", "value", "observed_at"],
+      "additionalProperties": false
+    },
+    "settings_patch": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "time_zone": {
+          "type": "string"
+        },
+        "display_currency": {
+          "type": ["string", "null"]
+        },
+        "balance_stale_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        }
+      },
+      "additionalProperties": false
+    },
+    "create_token": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["read", "write"]
+        }
+      },
+      "required": ["name", "scope"],
+      "additionalProperties": false
+    },
+    "create_app_device": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "device_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["android", "windows", "other"]
+        }
+      },
+      "required": ["device_name", "platform"],
+      "additionalProperties": false
+    }
+  }
+}

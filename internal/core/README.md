@@ -1,0 +1,51 @@
+# internal/core
+
+业务核心：把 Node 版 `packages/core/src` 逐模块移植成 Go。行为以 Node 版源码和 `packages/core/tests` 为准：校验规则与报错文案、错误码、乐观锁、幂等、操作历史、游标分页、金额和日期计算都保持一致。
+
+## 用法
+
+```go
+db, err := store.Open("data/tessera.db")        // 打开并执行迁移
+c := core.NewCtx(db, core.Owner)                 // 操作者：Owner（界面）、System，或 MCP 令牌对应的 Actor
+page, err := core.ListSubscriptions(c, query)    // query 是 JSON 解码后的值（*jscompat.Object 或 nil）
+if err != nil {
+	status, body := core.ErrorBodyOf(err)        // 领域错误 → HTTP 状态 + { error: { code, message, retryable, details } }
+}
+out, _ := jscompat.Marshal(page)                 // 与 JSON.stringify 相同的输出（不转义 <>&）
+```
+
+- 入口层把请求体、查询参数解码成 `jscompat.Decode` 的形式（`*jscompat.Object`、`[]any`、`float64`、`string`、`bool`、`nil`）再传进来，校验全部在 core 里做。
+- 一个 `Ctx` 只在一个 goroutine 里用。`WithClock` 固定时间（测试、对照），`WithContext` 传入取消信号。
+- 写操作在事务里执行；嵌套调用并入最外层事务。
+
+## 文件对照
+
+| Go 文件                                         | Node 版                                  | 内容                                                        |
+| ----------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------- |
+| `context.go`                                    | `domain/context.ts`、`index.ts`          | `Ctx`、操作者、事务、`GetHealth`                            |
+| `errors.go`                                     | `domain/errors.ts`                       | 错误码、HTTP 状态、`ErrorBodyOf`                            |
+| `enums.go`                                      | `domain/enums.ts`                        | 枚举取值（顺序与 Node 版相同）                              |
+| `values.go`、`cycles.go`、`tz.go`、`tznames.go` | `domain/values.ts`、`domain/cycles.ts`   | ID、精度日期、Temporal 语义、定点金额、日历月推算、时区     |
+| `zod.go`                                        | （Zod 4）                                | 只实现 core 用到的 Zod 子集：校验、报错文案、`toJSONSchema` |
+| `fields.go`、`entities.go`                      | `domain/fields.ts`、`domain/entities.ts` | 字段类型和 13 类实体的定义、规则、依赖                      |
+| `models.go`                                     | `db/schema.ts`                           | 表结构、行类型、查询辅助                                    |
+| `records.go`                                    | `domain/records.ts`                      | 通用增删改查、乐观锁、幂等、操作历史、分页                  |
+| `views.go`                                      | `domain/views.ts`                        | 订阅列表与详情、服务搜索、入口、近期事件、续费状态          |
+| `money.go`                                      | `domain/money.ts`                        | 月均费用、支出汇总、汇率换算                                |
+| `balances.go`                                   | `domain/balances.ts`                     | 余额观测与余额视图                                          |
+| `reminders.go`                                  | `domain/reminders.ts`                    | 领域事件、提醒规则与提醒任务                                |
+| `settings.go`                                   | `domain/settings.ts`                     | 应用设置                                                    |
+| `auth.go`                                       | `domain/auth.ts`                         | 会话、访问令牌、App 设备（只存 SHA-256）                    |
+| `describe.go`                                   | `domain/describe.ts`                     | 实体说明和输入 JSON Schema                                  |
+| `export.go`                                     | `domain/export.ts`                       | 全量导出                                                    |
+| `legacy.go`                                     | `domain/legacy.ts`                       | 旧表格状态映射                                              |
+
+## 测试
+
+```sh
+go test ./internal/core
+```
+
+- `records_test.go`、`ledger_test.go`、`reminders_test.go`、`balances_test.go`、`money_test.go`、`index_test.go`：逐条移植 `packages/core/tests` 的 49 个用例，每个用例使用临时目录里的真实 SQLite 文件。
+- `fixtures_test.go`：与 Node 版计算结果逐条比对（Zod 校验、Temporal、金额、JS 字符串、`describe`、稳定哈希），基准在 `testdata/`。
+- `TESSERA_GEN_TZNAMES=1 go test ./internal/core -run TestZoneNamesUpToDate` 重新生成 `tznames.go`。

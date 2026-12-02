@@ -1,0 +1,348 @@
+{
+  "objects": [
+    {
+      "type": "index",
+      "name": "access_tokens_token_hash_unique",
+      "tbl_name": "access_tokens",
+      "sql": "CREATE UNIQUE INDEX `access_tokens_token_hash_unique` ON `access_tokens` (`token_hash`)"
+    },
+    {
+      "type": "index",
+      "name": "app_devices_token_hash_unique",
+      "tbl_name": "app_devices",
+      "sql": "CREATE UNIQUE INDEX `app_devices_token_hash_unique` ON `app_devices` (`token_hash`)"
+    },
+    {
+      "type": "index",
+      "name": "audit_log_entity_idx",
+      "tbl_name": "audit_log",
+      "sql": "CREATE INDEX `audit_log_entity_idx` ON `audit_log` (`entity_type`,`entity_id`)"
+    },
+    {
+      "type": "index",
+      "name": "balance_observations_entitlement_idx",
+      "tbl_name": "balance_observations",
+      "sql": "CREATE INDEX `balance_observations_entitlement_idx` ON `balance_observations` (`entitlement_id`)"
+    },
+    {
+      "type": "index",
+      "name": "categories_name_unique",
+      "tbl_name": "categories",
+      "sql": "CREATE UNIQUE INDEX `categories_name_unique` ON `categories` (`name`)"
+    },
+    {
+      "type": "index",
+      "name": "payments_subscription_idx",
+      "tbl_name": "payments",
+      "sql": "CREATE INDEX `payments_subscription_idx` ON `payments` (`subscription_id`)"
+    },
+    {
+      "type": "index",
+      "name": "reminder_jobs_dedupe_idx",
+      "tbl_name": "reminder_jobs",
+      "sql": "CREATE UNIQUE INDEX `reminder_jobs_dedupe_idx` ON `reminder_jobs` (`dedupe_key`)"
+    },
+    {
+      "type": "index",
+      "name": "reminder_jobs_status_idx",
+      "tbl_name": "reminder_jobs",
+      "sql": "CREATE INDEX `reminder_jobs_status_idx` ON `reminder_jobs` (`status`,`fire_at`)"
+    },
+    {
+      "type": "index",
+      "name": "sessions_token_hash_unique",
+      "tbl_name": "sessions",
+      "sql": "CREATE UNIQUE INDEX `sessions_token_hash_unique` ON `sessions` (`token_hash`)"
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex___drizzle_migrations_1",
+      "tbl_name": "__drizzle_migrations",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_access_tokens_1",
+      "tbl_name": "access_tokens",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_accounts_1",
+      "tbl_name": "accounts",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_app_devices_1",
+      "tbl_name": "app_devices",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_audit_log_1",
+      "tbl_name": "audit_log",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_balance_observations_1",
+      "tbl_name": "balance_observations",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_categories_1",
+      "tbl_name": "categories",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_credit_batches_1",
+      "tbl_name": "credit_batches",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_entitlements_1",
+      "tbl_name": "entitlements",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_exchange_rates_1",
+      "tbl_name": "exchange_rates",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_idempotency_keys_1",
+      "tbl_name": "idempotency_keys",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_links_1",
+      "tbl_name": "links",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_payments_1",
+      "tbl_name": "payments",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_reminder_jobs_1",
+      "tbl_name": "reminder_jobs",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_reminder_rules_1",
+      "tbl_name": "reminder_rules",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_service_tags_1",
+      "tbl_name": "service_tags",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_services_1",
+      "tbl_name": "services",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_sessions_1",
+      "tbl_name": "sessions",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_settings_1",
+      "tbl_name": "settings",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_subscriptions_1",
+      "tbl_name": "subscriptions",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_tags_1",
+      "tbl_name": "tags",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_use_cases_1",
+      "tbl_name": "use_cases",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "subscriptions_service_idx",
+      "tbl_name": "subscriptions",
+      "sql": "CREATE INDEX `subscriptions_service_idx` ON `subscriptions` (`service_id`)"
+    },
+    {
+      "type": "index",
+      "name": "tags_name_unique",
+      "tbl_name": "tags",
+      "sql": "CREATE UNIQUE INDEX `tags_name_unique` ON `tags` (`name`)"
+    },
+    {
+      "type": "table",
+      "name": "__drizzle_migrations",
+      "tbl_name": "__drizzle_migrations",
+      "sql": "CREATE TABLE \"__drizzle_migrations\" (\n\t\t\t\tid SERIAL PRIMARY KEY,\n\t\t\t\thash text NOT NULL,\n\t\t\t\tcreated_at numeric\n\t\t\t)"
+    },
+    {
+      "type": "table",
+      "name": "access_tokens",
+      "tbl_name": "access_tokens",
+      "sql": "CREATE TABLE `access_tokens` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`token_hash` text NOT NULL,\n\t`scope` text NOT NULL,\n\t`created_at` text NOT NULL,\n\t`last_used_at` text,\n\t`revoked_at` text\n)"
+    },
+    {
+      "type": "table",
+      "name": "accounts",
+      "tbl_name": "accounts",
+      "sql": "CREATE TABLE `accounts` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`service_id` text NOT NULL,\n\t`alias` text NOT NULL,\n\t`identifier_hint` text,\n\t`workspace_name` text,\n\t`notes` text,\n\t`archived_at` text,\n\tFOREIGN KEY (`service_id`) REFERENCES `services`(`id`) ON UPDATE no action ON DELETE restrict\n)"
+    },
+    {
+      "type": "table",
+      "name": "app_devices",
+      "tbl_name": "app_devices",
+      "sql": "CREATE TABLE `app_devices` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`platform` text NOT NULL,\n\t`token_hash` text NOT NULL,\n\t`created_at` text NOT NULL,\n\t`last_used_at` text,\n\t`revoked_at` text\n)"
+    },
+    {
+      "type": "table",
+      "name": "audit_log",
+      "tbl_name": "audit_log",
+      "sql": "CREATE TABLE `audit_log` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`at` text NOT NULL,\n\t`actor` text NOT NULL,\n\t`channel` text NOT NULL,\n\t`action` text NOT NULL,\n\t`entity_type` text NOT NULL,\n\t`entity_id` text NOT NULL,\n\t`changes` text\n)"
+    },
+    {
+      "type": "table",
+      "name": "balance_observations",
+      "tbl_name": "balance_observations",
+      "sql": "CREATE TABLE `balance_observations` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`entitlement_id` text NOT NULL,\n\t`value` real,\n\t`value_kind` text DEFAULT 'user_recorded' NOT NULL,\n\t`observed_at` text,\n\t`source_note` text,\n\tFOREIGN KEY (`entitlement_id`) REFERENCES `entitlements`(`id`) ON UPDATE no action ON DELETE cascade\n)"
+    },
+    {
+      "type": "table",
+      "name": "categories",
+      "tbl_name": "categories",
+      "sql": "CREATE TABLE `categories` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`name` text NOT NULL,\n\t`description` text\n)"
+    },
+    {
+      "type": "table",
+      "name": "credit_batches",
+      "tbl_name": "credit_batches",
+      "sql": "CREATE TABLE `credit_batches` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`entitlement_id` text NOT NULL,\n\t`label` text,\n\t`granted_at` text,\n\t`granted_amount` real,\n\t`remaining_amount` real,\n\t`expires_at` text,\n\t`observed_at` text,\n\t`source_note` text,\n\tFOREIGN KEY (`entitlement_id`) REFERENCES `entitlements`(`id`) ON UPDATE no action ON DELETE cascade\n)"
+    },
+    {
+      "type": "table",
+      "name": "entitlements",
+      "tbl_name": "entitlements",
+      "sql": "CREATE TABLE `entitlements` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`subscription_id` text NOT NULL,\n\t`name` text NOT NULL,\n\t`kind` text DEFAULT 'unknown' NOT NULL,\n\t`unit` text,\n\t`grant_amount` real,\n\t`refresh_method` text DEFAULT 'unknown' NOT NULL,\n\t`next_refresh_at` text,\n\t`rollover` text DEFAULT 'unknown' NOT NULL,\n\t`rollover_term_kind` text DEFAULT 'unknown' NOT NULL,\n\t`rollover_months` integer,\n\t`rollover_deadline` text,\n\t`rollover_cap` real,\n\t`rollover_notes` text,\n\t`validity_condition` text,\n\t`deduction_order` text,\n\t`sync_status` text DEFAULT 'not_configured' NOT NULL,\n\t`sync_error` text,\n\t`notes` text,\n\tFOREIGN KEY (`subscription_id`) REFERENCES `subscriptions`(`id`) ON UPDATE no action ON DELETE cascade\n)"
+    },
+    {
+      "type": "table",
+      "name": "exchange_rates",
+      "tbl_name": "exchange_rates",
+      "sql": "CREATE TABLE `exchange_rates` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`base_currency` text NOT NULL,\n\t`quote_currency` text NOT NULL,\n\t`rate` text NOT NULL,\n\t`as_of` text NOT NULL,\n\t`source` text NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "idempotency_keys",
+      "tbl_name": "idempotency_keys",
+      "sql": "CREATE TABLE `idempotency_keys` (\n\t`key` text PRIMARY KEY NOT NULL,\n\t`request_hash` text NOT NULL,\n\t`response` text NOT NULL,\n\t`created_at` text NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "links",
+      "tbl_name": "links",
+      "sql": "CREATE TABLE `links` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`service_id` text NOT NULL,\n\t`subscription_id` text,\n\t`kind` text NOT NULL,\n\t`label` text NOT NULL,\n\t`url` text,\n\t`instructions` text,\n\tFOREIGN KEY (`service_id`) REFERENCES `services`(`id`) ON UPDATE no action ON DELETE cascade,\n\tFOREIGN KEY (`subscription_id`) REFERENCES `subscriptions`(`id`) ON UPDATE no action ON DELETE cascade\n)"
+    },
+    {
+      "type": "table",
+      "name": "payments",
+      "tbl_name": "payments",
+      "sql": "CREATE TABLE `payments` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`subscription_id` text NOT NULL,\n\t`kind` text DEFAULT 'payment' NOT NULL,\n\t`amount` text NOT NULL,\n\t`currency` text,\n\t`paid_at` text,\n\t`coverage_start` text,\n\t`coverage_end` text,\n\t`confirmation` text DEFAULT 'user_confirmed' NOT NULL,\n\t`refund_of_payment_id` text,\n\t`notes` text,\n\tFOREIGN KEY (`subscription_id`) REFERENCES `subscriptions`(`id`) ON UPDATE no action ON DELETE cascade\n)"
+    },
+    {
+      "type": "table",
+      "name": "reminder_jobs",
+      "tbl_name": "reminder_jobs",
+      "sql": "CREATE TABLE `reminder_jobs` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`dedupe_key` text NOT NULL,\n\t`rule_id` text,\n\t`event_type` text NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`subscription_id` text,\n\t`title` text NOT NULL,\n\t`event_at` text NOT NULL,\n\t`fire_at` text NOT NULL,\n\t`channel` text NOT NULL,\n\t`status` text NOT NULL,\n\t`attempts` integer DEFAULT 0 NOT NULL,\n\t`next_attempt_at` text,\n\t`last_error` text,\n\t`sent_at` text,\n\t`acknowledged_at` text,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "reminder_rules",
+      "tbl_name": "reminder_rules",
+      "sql": "CREATE TABLE `reminder_rules` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`subscription_id` text,\n\t`event_type` text NOT NULL,\n\t`lead_days` integer NOT NULL,\n\t`channel` text DEFAULT 'in_app' NOT NULL,\n\t`enabled` integer DEFAULT true NOT NULL,\n\tFOREIGN KEY (`subscription_id`) REFERENCES `subscriptions`(`id`) ON UPDATE no action ON DELETE cascade\n)"
+    },
+    {
+      "type": "table",
+      "name": "service_tags",
+      "tbl_name": "service_tags",
+      "sql": "CREATE TABLE `service_tags` (\n\t`service_id` text NOT NULL,\n\t`tag_id` text NOT NULL,\n\tPRIMARY KEY(`service_id`, `tag_id`),\n\tFOREIGN KEY (`service_id`) REFERENCES `services`(`id`) ON UPDATE no action ON DELETE cascade,\n\tFOREIGN KEY (`tag_id`) REFERENCES `tags`(`id`) ON UPDATE no action ON DELETE cascade\n)"
+    },
+    {
+      "type": "table",
+      "name": "services",
+      "tbl_name": "services",
+      "sql": "CREATE TABLE `services` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`name` text NOT NULL,\n\t`category_id` text,\n\t`description` text,\n\t`website_url` text,\n\t`pricing_url` text,\n\t`notes` text,\n\t`archived_at` text,\n\tFOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE set null\n)"
+    },
+    {
+      "type": "table",
+      "name": "sessions",
+      "tbl_name": "sessions",
+      "sql": "CREATE TABLE `sessions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`token_hash` text NOT NULL,\n\t`created_at` text NOT NULL,\n\t`expires_at` text NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "settings",
+      "tbl_name": "settings",
+      "sql": "CREATE TABLE `settings` (\n\t`key` text PRIMARY KEY NOT NULL,\n\t`value` text,\n\t`updated_at` text NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "subscriptions",
+      "tbl_name": "subscriptions",
+      "sql": "CREATE TABLE `subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`service_id` text NOT NULL,\n\t`account_id` text,\n\t`display_name` text,\n\t`plan_name` text,\n\t`source_type` text DEFAULT 'unknown' NOT NULL,\n\t`source_name` text,\n\t`parent_subscription_id` text,\n\t`parent_dependency` text DEFAULT 'unknown' NOT NULL,\n\t`usage_status` text DEFAULT 'unknown' NOT NULL,\n\t`auto_renew` text DEFAULT 'unknown' NOT NULL,\n\t`auto_renew_checked_at` text,\n\t`credit_based` text DEFAULT 'unknown' NOT NULL,\n\t`claim_deadline` text,\n\t`activation_deadline` text,\n\t`activated_at` text,\n\t`start_at` text,\n\t`end_at` text,\n\t`validity_kind` text DEFAULT 'unknown' NOT NULL,\n\t`next_charge_at` text,\n\t`cancel_deadline` text,\n\t`billing_cycle` text DEFAULT 'unknown' NOT NULL,\n\t`billing_cycle_months` integer,\n\t`cycle_anchor` text,\n\t`current_price_amount` text,\n\t`current_price_currency` text,\n\t`renewal_price_amount` text,\n\t`renewal_price_currency` text,\n\t`list_price_amount` text,\n\t`list_price_currency` text,\n\t`legacy_monthly_fee` text,\n\t`legacy_actual_fee` text,\n\t`legacy_currency` text,\n\t`legacy_status` text,\n\t`legacy_rollover_months` text,\n\t`legacy_url` text,\n\t`status_basis` text,\n\t`rule_source` text,\n\t`rule_checked_at` text,\n\t`notes` text,\n\t`archived_at` text,\n\tFOREIGN KEY (`service_id`) REFERENCES `services`(`id`) ON UPDATE no action ON DELETE restrict,\n\tFOREIGN KEY (`account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE restrict\n)"
+    },
+    {
+      "type": "table",
+      "name": "tags",
+      "tbl_name": "tags",
+      "sql": "CREATE TABLE `tags` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`name` text NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "use_cases",
+      "tbl_name": "use_cases",
+      "sql": "CREATE TABLE `use_cases` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`service_id` text NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`limitations` text,\n\tFOREIGN KEY (`service_id`) REFERENCES `services`(`id`) ON UPDATE no action ON DELETE cascade\n)"
+    }
+  ],
+  "migrations": [
+    {
+      "id": null,
+      "hash": "bf34e39052ceeae585c998adc87e447616f06ca81d48870c786548cf3317994f",
+      "created_at": 1792771108743,
+      "created_at_type": "integer"
+    },
+    {
+      "id": null,
+      "hash": "19f8ee4be1b76e3374262256a0e15416790705100571581535342e920e29609b",
+      "created_at": 1793680649263,
+      "created_at_type": "integer"
+    }
+  ]
+}

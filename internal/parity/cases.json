@@ -1,0 +1,210 @@
+{
+  "nows": ["2026-12-02T10:00:00Z", "2027-03-15T00:00:00Z"],
+  "mask": ["exported_at"],
+  "cases": [
+    { "name": "list_subscriptions/默认", "fn": "list_subscriptions", "args": {} },
+    {
+      "name": "list_subscriptions/含归档",
+      "fn": "list_subscriptions",
+      "args": { "include_archived": true }
+    },
+    {
+      "name": "list_subscriptions/按下一事件",
+      "fn": "list_subscriptions",
+      "args": { "sort": "next_event" }
+    },
+    {
+      "name": "list_subscriptions/按更新时间",
+      "fn": "list_subscriptions",
+      "args": { "sort": "updated" }
+    },
+    {
+      "name": "list_subscriptions/待核对",
+      "fn": "list_subscriptions",
+      "args": { "needs_attention": true }
+    },
+    {
+      "name": "list_subscriptions/无需核对",
+      "fn": "list_subscriptions",
+      "args": { "needs_attention": false }
+    },
+    {
+      "name": "list_subscriptions/可用",
+      "fn": "list_subscriptions",
+      "args": { "availability": "available" }
+    },
+    {
+      "name": "list_subscriptions/自动续费开启",
+      "fn": "list_subscriptions",
+      "args": { "auto_renew": "on" }
+    },
+    {
+      "name": "list_subscriptions/使用中",
+      "fn": "list_subscriptions",
+      "args": { "usage_status": "active" }
+    },
+    {
+      "name": "list_subscriptions/权益包来源",
+      "fn": "list_subscriptions",
+      "args": { "source_type": "bundle_pass" }
+    },
+    { "name": "list_subscriptions/标签", "fn": "list_subscriptions", "args": { "tag": "代码" } },
+    { "name": "list_subscriptions/搜索写作", "fn": "list_subscriptions", "args": { "q": "写作" } },
+    {
+      "name": "list_subscriptions/搜索多词",
+      "fn": "list_subscriptions",
+      "args": { "q": "  PRO   ai " }
+    },
+    { "name": "list_subscriptions/搜索用途", "fn": "list_subscriptions", "args": { "q": "会议" } },
+    {
+      "name": "list_subscriptions/搜索无结果",
+      "fn": "list_subscriptions",
+      "args": { "q": "不存在的关键词" }
+    },
+    {
+      "name": "list_subscriptions/分页标题",
+      "fn": "list_subscriptions",
+      "args": { "limit": 4 },
+      "pages": true
+    },
+    {
+      "name": "list_subscriptions/分页下一事件",
+      "fn": "list_subscriptions",
+      "args": { "limit": 3, "sort": "next_event" },
+      "pages": true
+    },
+    {
+      "name": "list_subscriptions/分页更新时间",
+      "fn": "list_subscriptions",
+      "args": { "limit": 5, "sort": "updated", "include_archived": true },
+      "pages": true
+    },
+    { "name": "list_subscriptions/错误-limit", "fn": "list_subscriptions", "args": { "limit": 0 } },
+    {
+      "name": "list_subscriptions/错误-游标",
+      "fn": "list_subscriptions",
+      "args": { "cursor": "不是游标" }
+    },
+    {
+      "name": "list_subscriptions/错误-字段",
+      "fn": "list_subscriptions",
+      "args": { "sort": "price", "colour": 1, "limit": 1.5 }
+    },
+    { "name": "subscription_detail", "fn": "subscription_detail", "each": "subscriptions" },
+    {
+      "name": "subscription_detail/不存在",
+      "fn": "subscription_detail",
+      "args": { "id": "sub_missing" }
+    },
+    { "name": "spending_summary/默认", "fn": "spending_summary", "args": {} },
+    {
+      "name": "spending_summary/美元",
+      "fn": "spending_summary",
+      "args": { "display_currency": "USD" }
+    },
+    {
+      "name": "spending_summary/小写币种",
+      "fn": "spending_summary",
+      "args": { "display_currency": "cny" }
+    },
+    {
+      "name": "spending_summary/不换算",
+      "fn": "spending_summary",
+      "args": { "display_currency": null }
+    },
+    {
+      "name": "spending_summary/日期范围",
+      "fn": "spending_summary",
+      "args": { "from": "2026-11-01", "to": "2026-11-30" }
+    },
+    {
+      "name": "spending_summary/带时区范围",
+      "fn": "spending_summary",
+      "args": { "from": "2026-10-15T00:00", "to": "2026-12-01T12:00:00+08:00" }
+    },
+    {
+      "name": "spending_summary/预测30天",
+      "fn": "spending_summary",
+      "args": { "forecast_days": 30 }
+    },
+    {
+      "name": "spending_summary/错误-日期",
+      "fn": "spending_summary",
+      "args": { "from": "2026/11/01" }
+    },
+    {
+      "name": "spending_summary/错误-币种",
+      "fn": "spending_summary",
+      "args": { "display_currency": "RMB1" }
+    },
+    { "name": "upcoming_events/默认", "fn": "upcoming_events", "args": {} },
+    { "name": "upcoming_events/一年", "fn": "upcoming_events", "args": { "days": 365 } },
+    { "name": "upcoming_events/错误", "fn": "upcoming_events", "args": { "days": 0 } },
+    { "name": "search_services/默认", "fn": "search_services", "args": {} },
+    {
+      "name": "search_services/含不可用",
+      "fn": "search_services",
+      "args": { "available_only": false, "include_archived": true }
+    },
+    {
+      "name": "search_services/用途",
+      "fn": "search_services",
+      "args": { "q": "翻译", "available_only": false }
+    },
+    { "name": "search_services/标签", "fn": "search_services", "args": { "tag": "笔记" } },
+    {
+      "name": "search_services/分页",
+      "fn": "search_services",
+      "args": { "limit": 3, "available_only": false },
+      "pages": true
+    },
+    { "name": "balances/各订阅", "fn": "balances", "each": "subscriptions" },
+    { "name": "balances/错误", "fn": "balances", "args": {} },
+    { "name": "service_links/各订阅", "fn": "service_links", "each": "subscriptions" },
+    { "name": "service_links/各服务", "fn": "service_links", "each": "services" },
+    { "name": "service_links/错误", "fn": "service_links", "args": {} },
+    { "name": "reminder_job_page/默认", "fn": "reminder_job_page", "args": {} },
+    {
+      "name": "reminder_job_page/倒序分页",
+      "fn": "reminder_job_page",
+      "args": { "order": "desc", "limit": 4 },
+      "pages": true
+    },
+    {
+      "name": "reminder_job_page/状态",
+      "fn": "reminder_job_page",
+      "args": { "status": ["pending", "failed"], "unacknowledged_only": true }
+    },
+    { "name": "reminder_job_page/错误", "fn": "reminder_job_page", "args": { "status": ["done"] } },
+    {
+      "name": "list_records/全部类型",
+      "fn": "list_records",
+      "each": "entity_types",
+      "args": { "include_archived": true, "limit": 100 }
+    },
+    {
+      "name": "list_records/分页",
+      "fn": "list_records",
+      "args": { "type": "subscriptions", "limit": 5 },
+      "pages": true
+    },
+    {
+      "name": "list_records/错误-筛选",
+      "fn": "list_records",
+      "args": { "type": "subscriptions", "filters": { "kind": "x" } }
+    },
+    { "name": "list_records/错误-类型", "fn": "list_records", "args": { "type": "widgets" } },
+    { "name": "describe_all", "fn": "describe_all", "args": {} },
+    { "name": "settings", "fn": "settings", "args": {} },
+    { "name": "audit_log", "fn": "audit_log", "args": { "limit": 60 } },
+    {
+      "name": "audit_log/订阅",
+      "fn": "audit_log",
+      "args": { "entity_type": "subscriptions", "limit": 500 }
+    },
+    { "name": "due_reminder_jobs", "fn": "due_reminder_jobs", "args": {} },
+    { "name": "collect_events", "fn": "collect_events", "args": {} },
+    { "name": "export", "fn": "export", "args": {} },
+    { "name": "migrations", "fn": "migrations", "args": {} }
+  ]
+}

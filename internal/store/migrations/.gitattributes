@@ -1,0 +1,3 @@
+# 迁移文件必须与 packages/core/drizzle/ 逐字节一致（drizzle 按文件内容算 hash），禁止换行符转换
+*.sql -text
+*.json -text
