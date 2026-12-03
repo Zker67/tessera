@@ -13,7 +13,7 @@ import (
 	"github.com/Zker67/tessera/internal/core"
 )
 
-// 本文件对应 apps/server/src/scheduler.ts：按间隔重算提醒任务、清理过期的幂等键、发送到期的提醒；
+// 本文件对应 Node 版服务端的 scheduler.ts（提交 bf6b048）：按间隔重算提醒任务、清理过期的幂等键、发送到期的提醒；
 // ntfy 失败的任务记录原因，由用户在界面重试（退避重试由 core 的 MarkJobFailed 安排下次时间）。
 
 // Deliver 发送一条 ntfy 提醒；返回的错误信息会写进任务的 last_error。

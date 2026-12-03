@@ -6,7 +6,7 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// 对应 packages/core/tests/money.test.ts「费用口径」。
+// 对应 Node 版核心测试 money.test.ts「费用口径」（提交 bf6b048）。
 func TestMoney(t *testing.T) {
 	const start = "2027-02-10T02:00:00Z"
 	pay := func(t *testing.T, env *testEnv, subscriptionID string, kv ...any) *WriteResult {

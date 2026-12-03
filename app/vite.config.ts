@@ -15,7 +15,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
   },
   server: {
-    // `mygo dev` 加载这个地址（mygo.config.ts 的 devUrl）；5173 留给 apps/web
+    // `mygo dev` 加载这个地址（mygo.config.ts 的 devUrl）
     port: 5175,
     strictPort: true,
     // 开发版应用和打包产物不属于页面

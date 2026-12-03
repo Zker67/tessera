@@ -17,7 +17,7 @@ import (
 	"github.com/Zker67/tessera/internal/store"
 )
 
-// 对应 apps/server/tests/helpers.ts：启动真实 HTTP 服务（随机端口 + 临时 SQLite 文件），不 mock。
+// 对应 Node 版服务端测试的 helpers.ts（提交 bf6b048）：启动真实 HTTP 服务（随机端口 + 临时 SQLite 文件），不 mock。
 
 const testPassword = "correct-horse-battery"
 

@@ -1,4 +1,4 @@
-// tessera-server 是 Tessera 的服务端（Go 版），对应 apps/server。
+// tessera-server 是 Tessera 的服务端。
 //
 //	tessera-server                  启动服务（等同 serve）
 //	tessera-server serve            启动服务：REST API（/api）、MCP（/mcp）和提醒调度

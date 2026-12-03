@@ -11,7 +11,7 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// 对应 apps/server/tests/app-devices.test.ts：App 设备令牌。
+// 对应 Node 版服务端测试 app-devices.test.ts（提交 bf6b048）：App 设备令牌。
 
 func (ts *testServer) issue(name, platform string) res {
 	ts.t.Helper()

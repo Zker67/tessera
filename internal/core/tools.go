@@ -6,7 +6,7 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// 本文件是 MCP 工具的参数 schema，对应 apps/server/src/mcp.ts 里每个工具的 Zod inputSchema。
+// 本文件是 MCP 工具的参数 schema，对应 Node 版服务端 mcp.ts 里每个工具的 Zod inputSchema（提交 bf6b048）。
 // 入口层用 ToolInputSchema 生成 tools/list 里的 inputSchema，用 ParseToolInput 在调用工具前校验参数：
 // 提示文本、问题顺序、未声明字段的处理都与 TS SDK 用 Zod 校验时相同。
 

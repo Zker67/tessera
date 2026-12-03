@@ -23,7 +23,7 @@ import type {
   WriteResult,
 } from "./types";
 
-// 请求层：移植自 apps/web/src/lib/api.ts。浏览器里的 fetch 换成 Go 的 API.request：
+// 请求层：移植自 Node 版 Web 端的 lib/api.ts（提交 bf6b048）。浏览器里的 fetch 换成 Go 的 API.request：
 // Go 带上设备令牌转发给服务端，把状态码和原始 JSON 交回来，页面拿不到令牌。
 // 错误体与 docs/api.md 一致；请求没发出去（断网、地址错）时 code 为 "network"。
 

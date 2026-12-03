@@ -2,20 +2,19 @@
 
 > **AI 助手**：请先阅读 [AGENTS.md](./AGENTS.md)，再开始任何操作。
 
-个人使用的订阅与权益台账：记录自己拥有的订阅服务、套餐来源、有效期、续费状态、费用、积分或额度、滚存规则、用途场景，以及功能、管理和取消续费入口。可以在电脑和手机的浏览器里维护；外部 Agent 通过 MCP 读写同一份数据。
+个人使用的订阅与权益台账：记录自己拥有的订阅服务、套餐来源、有效期、续费状态、费用、积分或额度、滚存规则、用途场景，以及功能、管理和取消续费入口。在 Windows 电脑和 Android 手机的客户端里维护；外部 Agent 通过 MCP 读写同一份数据。
 
 名字取自古罗马的 _tessera_：一种小骨牌或陶片，用作领取权益的凭证。
 
 ## 当前状态
 
-| 阶段               | 状态                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| 需求包             | 已就绪，见 [docs/requirements/](docs/requirements/README.md)                                                        |
-| 产品范围与技术选型 | 已确认，见 [产品范围](docs/product-scope.md)、[技术选型](docs/architecture/tech-stack.md)                           |
-| M0–M4              | 已完成：业务核心、REST、MCP、提醒与 ntfy、Web 界面、Docker 部署文件；75 个集成测试通过                              |
-| M5 验收            | 记录见 [验收记录](plans/archive/2026-10-23-tessera-v1/90-acceptance.md)；界面外观和手机布局待浏览器确认             |
-| 部署               | 暂不部署；以后自行部署到云服务器                                                                                    |
-| Go + MyGo 重写     | 已规划：服务端改 Go、客户端改 MyGo（Windows + Android），见 [计划](plans/2026-12-02-go-mygo-rewrite/00-overview.md) |
+| 阶段               | 状态                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 需求包             | 已就绪，见 [docs/requirements/](docs/requirements/README.md)                                                                                                        |
+| 产品范围与技术选型 | 已确认，见 [产品范围](docs/product-scope.md)、[技术选型](docs/architecture/tech-stack.md)                                                                           |
+| 首版（Node）       | M0–M4 完成，2026-12-02 改写为 Go + MyGo，Node 代码在 G6 删除（最后一个包含它的提交是 `bf6b048`），见 [归档计划](plans/archive/2026-10-23-tessera-v1/00-overview.md) |
+| Go + MyGo 重写     | G1、G2、G4、G5、G6 完成；G3 本地完成、上云待指定服务器；Android 真机待验证。见 [计划](plans/2026-12-02-go-mygo-rewrite/00-overview.md)                              |
+| 部署               | 暂不部署；镜像已在本地构建验证，以后部署到云服务器                                                                                                                  |
 
 ## 核心需求
 
@@ -25,51 +24,57 @@
 - [x] 状态：使用状态和自动续费分开；未知值不当成 0
 - [x] 服务端提醒：扣费、到期、激活截止、额度失效
 - [x] 通用 MCP：查询、搜索、新增、修改、删除或归档，与界面遵守同一套规则
-- [x] 可部署，电脑和手机都能用
+- [x] 可部署；Windows 客户端和 Android 客户端连同一个服务端
 
 完整的取舍见 [产品范围](docs/product-scope.md)。
 
 ## 技术选型
 
-| 层级     | 技术                                                                                   |
-| -------- | -------------------------------------------------------------------------------------- |
-| 前端     | React 19 + TypeScript 7 + Tailwind CSS 4 + shadcn/ui（base-nova）+ Animate UI + Lucide |
-| 后端     | Node.js 26 + Express 5，单进程同时负责 REST、`/mcp` 和提醒调度                         |
-| 业务核心 | `@tessera/core`：Zod + Drizzle + 领域服务（界面与 MCP 共用）                           |
-| 数据存储 | SQLite（better-sqlite3）                                                               |
-| MCP      | 官方 TypeScript SDK v2，Streamable HTTP，Bearer 令牌                                   |
-| 工具链   | Vite+（`vp`）+ pnpm 12 workspace；Vitest 集成测试                                      |
+| 层级     | 技术                                                                                                        |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| 服务端   | Go 1.27，标准库 `net/http`，一个进程同时负责 REST、`/mcp` 和提醒调度（`cmd/tessera-server`）                |
+| 业务核心 | `internal/core`：校验、状态、费用口径、余额、提醒、幂等、乐观锁（REST 与 MCP 共用）                         |
+| 数据存储 | SQLite（`modernc.org/sqlite`，纯 Go），迁移嵌入二进制                                                       |
+| MCP      | 官方 Go SDK，Streamable HTTP，Bearer 令牌                                                                   |
+| 客户端   | MyGo 0.11（Windows 桌面 + Android）+ React 19 + TypeScript 7 + Tailwind CSS 4 + Animate UI + TanStack Query |
+| 工具链   | Vite+（`vp`）+ pnpm 12（只有 `app` 一个工作区包）；Go `testing` 集成测试                                    |
+| 部署     | 单个静态二进制的 Docker 镜像（`deploy/`）                                                                   |
 
 理由和限制见 [技术选型](docs/architecture/tech-stack.md)。
 
 ## 使用方法
 
 ```bash
-pnpm dlx pnpm@12.15.0 install   # 首次安装（仓库锁定 pnpm 12.15）
-vp run dev                      # 启动前端和服务端
-vp check                        # 格式化 + lint + 类型检查
-vp run -r test                  # 测试
-vp run -r build                 # 构建
+pnpm dlx pnpm@12.15.0 install                     # 首次安装前端依赖（仓库锁定 pnpm 12.15）
+go run ./cmd/tessera-server seed-demo             # 写入演示库 data/demo/tessera.db
+TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run ./cmd/tessera-server
+vp run dev                                        # 另开终端：启动客户端开发窗口（app/ 的 mygo:dev）
 ```
 
-没有全局 `vp` 时，用 `./node_modules/.bin/vp`。更多说明见 [运行与部署说明](docs/operations.md)。
+| 检查与构建                                | 命令                                             |
+| ----------------------------------------- | ------------------------------------------------ |
+| 服务端测试                                | `go vet ./... && go test ./... && gofmt -l .`    |
+| 客户端 Go 测试（在 `app/` 下）            | `go vet ./... && go test ./...`                  |
+| 格式化 + lint + 类型检查 / 测试 / 构建    | `vp check`、`vp run -r test`、`vp run -r build`  |
+| Windows 安装包 / Android APK（`app/` 下） | `vp run mygo:build`、`vp run mygo:build:android` |
+
+没有全局 `vp` 时，用 `./node_modules/.bin/vp`。更多说明见 [运行与部署说明](docs/operations.md) 和 [客户端说明](app/README.md)。
 
 ## 文档结构
 
 ```text
 tessera/
 ├── AGENTS.md                     # AI 协作入口
+├── cmd/tessera-server/           # 服务端入口：serve、seed-demo、healthcheck
+├── internal/                     # 服务端：业务核心、存储与迁移、REST / MCP、演示数据
 ├── app/                          # MyGo 客户端（Windows + Android）
-├── internal/                     # Go 服务端：业务核心、存储（重写中）
-├── apps/web/                     # Web 界面
-├── apps/server/                  # 服务进程
-├── packages/core/                # 业务核心
 ├── deploy/                       # Dockerfile、compose.yaml
+├── .ui/                          # 界面设计合同（方向 D「票根 + 镶嵌」）
 ├── docs/
 │   ├── requirements/             # 原始需求包（只读）
 │   ├── product-scope.md          # 首版范围与取舍
 │   ├── architecture/             # 架构概览、技术选型、项目结构、信息源
-│   ├── operations.md             # 运行与部署
+│   ├── operations.md             # 运行、打包与部署
 │   ├── api.md                    # REST 接口合同
 │   └── mcp.md                    # MCP 接入说明
 ├── plans/                        # 路线图与阶段计划

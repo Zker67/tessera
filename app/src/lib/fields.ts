@@ -1,4 +1,4 @@
-// 各类记录的表单字段。字段名与后端 schema（GET /api/meta/:type）一一对应，移植自 apps/web/src/lib/fields.ts。
+// 各类记录的表单字段。字段名与后端 schema（GET /api/meta/:type）一一对应，移植自 Node 版 Web 端的 lib/fields.ts（提交 bf6b048）。
 // 必填、长度、整数范围以 schema 为准（lib/form.ts 校验）；这里只决定控件、顺序和哪些收进「更多」。
 // 订阅的新建与编辑字段多、交互特殊，表单单独写在 pages/subscriptions/subscription-form.tsx。
 

@@ -1,6 +1,6 @@
 # internal/server
 
-Go 版服务端的 HTTP 入口，对应 `apps/server/src`：REST API（`/api`）、MCP（`/mcp`，Streamable HTTP）、提醒调度和 ntfy 推送。处理函数只做参数转换，规则全部在 `internal/core`。
+服务端的 HTTP 入口（G2 从 Node 版服务端移植，源码见提交 bf6b048）：REST API（`/api`）、MCP（`/mcp`，Streamable HTTP）、提醒调度和 ntfy 推送。处理函数只做参数转换，规则全部在 `internal/core`。
 
 ## 用法
 
@@ -30,20 +30,20 @@ http.ListenAndServe(addr, srv)
 
 ## 文件
 
-| 文件           | Node 版                     | 内容                                                                                        |
-| -------------- | --------------------------- | ------------------------------------------------------------------------------------------- |
-| `config.go`    | `config.ts`                 | 环境变量和启动校验                                                                          |
-| `app.go`       | `app.ts`                    | 中间件顺序、登录与会话、App 令牌、`/api` 鉴权（Cookie / Bearer、来源检查）、登录限速        |
-| `routes.go`    | `routes.ts`                 | `/api` 下的业务路由、自动 OPTIONS、JSON 404                                                 |
-| `express.go`   | `http.ts` 和 Express 5 行为 | latin1 读取 URL 与请求头、querystring、`express.json`、`res.json`（弱 ETag、304）、HTML 404 |
-| `mcp.go`       | `mcp.ts`                    | `auth.RequireBearerToken` 校验 `tsr_` 令牌、按调用者构建 MCP 服务、16 个工具                |
-| `scheduler.go` | `scheduler.ts`              | 调度、ntfy 推送、优雅停止                                                                   |
+| 文件            | Node 版                    | 内容                                                                                     |
+| --------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `config.go`     | `config.ts`                | 环境变量和启动校验                                                                       |
+| `app.go`        | `app.ts`                   | 中间件顺序、登录与会话、App 令牌、`/api` 鉴权（Cookie / Bearer、来源检查）、登录限速     |
+| `routes.go`     | `routes.ts`                | `/api` 下的业务路由、自动 OPTIONS、JSON 404                                              |
+| `httpcompat.go` | `http.ts` 和 HTTP 框架行为 | latin1 读取 URL 与请求头、querystring、JSON 请求体、`res.json`（弱 ETag、304）、HTML 404 |
+| `mcp.go`        | `mcp.ts`                   | `auth.RequireBearerToken` 校验 `tsr_` 令牌、按调用者构建 MCP 服务、16 个工具             |
+| `scheduler.go`  | `scheduler.ts`             | 调度、ntfy 推送、优雅停止                                                                |
 
 并发：Node 版单线程，一个请求的领域操作做完才处理下一个。这里用一把锁串行化所有领域操作（REST、MCP、调度器共用），等待 ntfy 时释放。
 
 ## 测试
 
-`go test ./internal/server` 逐条移植了 `apps/server/tests` 的 4 个文件（api 10 条、app-devices 10 条、mcp 14 条、scheduler 2 条），用真实 HTTP 服务（随机端口）、真实 SQLite 临时文件、go-sdk 的 MCP 客户端和本地 httptest 服务充当 ntfy；另有配置和 ntfy 地址的测试。与 Node 版逐请求对照见 [`internal/parity`](../parity/README.md)。
+`go test ./internal/server` 逐条移植了 Node 版服务端测试的 4 个文件（api 10 条、app-devices 10 条、mcp 14 条、scheduler 2 条），用真实 HTTP 服务（随机端口）、真实 SQLite 临时文件、go-sdk 的 MCP 客户端和本地 httptest 服务充当 ntfy；另有配置和 ntfy 地址的测试。G2 时与 Node 版逐请求对照过 197 条请求（对照工具在 G6 随 Node 代码一起删除，见提交 bf6b048 的 `internal/parity`）。
 
 ## 与 Node 版的差异
 

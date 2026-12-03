@@ -18,7 +18,7 @@ import (
 	"github.com/Zker67/tessera/internal/store"
 )
 
-// 本文件用 testdata 下由 Node 版生成的基准（internal/parity/node/gen-fixtures.ts）逐条比对：
+// 本文件用 testdata 下由 Node 版生成的基准逐条比对（基准来自 Node 版，生成脚本见提交 bf6b048）：
 // Zod 校验结果、describe 的 JSON Schema、Temporal 换算、金额运算、JavaScript 字符串语义和幂等摘要。
 
 func loadFixture(t *testing.T, name string) any {

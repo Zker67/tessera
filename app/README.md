@@ -9,49 +9,87 @@ Tessera 的 MyGo 客户端，覆盖 Windows 桌面和 Android 手机。Go 只负
 
 ## 目录
 
-| 路径                                | 内容                                                                    |
-| ----------------------------------- | ----------------------------------------------------------------------- |
-| `main.go`                           | 入口：单实例、读设置、绑定服务、开窗口                                  |
-| `services.go`                       | 绑定给页面的服务：`Connection`、`API`、`Appearance`                     |
-| `system.go`                         | 绑定 `System`：`OpenURL`（只允许 http/https）、`CopyText`、`ExportData` |
-| `prefs.go`                          | 客户端设置 `settings.json`（服务地址、设备信息、外观；不含令牌）        |
-| `window.go`                         | 窗口守卫：只允许站内导航，外链交给系统浏览器，右键菜单只留编辑项        |
-| `services_test.go`                  | 集成测试：对真实服务端走一遍登录、请求、退出、令牌失效                  |
-| `system_test.go`                    | 导出文件名、拒绝非 http(s) 链接                                         |
-| [`internal/`](internal/README.md)   | 内部包：HTTP 客户端、测试用服务端                                       |
-| [`resources/`](resources/README.md) | 应用图标                                                                |
-| [`src/`](src/README.md)             | React 页面                                                              |
-| `mygo.config.ts`                    | MyGo 配置（名称、标识、开发地址、产物目录）                             |
-| `vite.config.ts`                    | Vite+ 配置和 MyGo / Go 命令（`vp run mygo:*`、`go:*`）                  |
-| `build/`、`dist/`、`.mygo/`         | 构建产物，不入库                                                        |
+| 路径                                | 内容                                                                        |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| `main.go`                           | 入口：单实例、读设置、绑定服务、开窗口                                      |
+| `services.go`                       | 绑定给页面的服务：`Connection`、`API`、`Appearance`                         |
+| `system.go`                         | 绑定 `System`：`OpenURL`（只允许 http/https）、`CopyText`、`ExportData`     |
+| `prefs.go`                          | 客户端设置 `settings.json`（服务地址、设备信息、外观；不含令牌）            |
+| `window.go`                         | 窗口守卫：只允许站内导航，外链交给系统浏览器，右键菜单只留编辑项            |
+| `services_test.go`                  | 集成测试：对真实服务端走一遍登录、请求、退出、令牌失效                      |
+| `system_test.go`                    | 导出文件名、拒绝非 http(s) 链接                                             |
+| [`internal/`](internal/README.md)   | 内部包：HTTP 客户端、测试用服务端                                           |
+| [`resources/`](resources/README.md) | 随应用分发的资源：应用图标 `icon.png`                                       |
+| [`brand/`](brand/README.md)         | 图标的 SVG 源文件、Android 自适应图标前景层、栅格化程序（`go run ./brand`） |
+| `installer.nsh`                     | Windows 安装程序的简体中文界面（`windows.installerInclude`）                |
+| [`src/`](src/README.md)             | React 页面                                                                  |
+| `mygo.config.ts`                    | MyGo 配置（名称、标识、开发地址、产物目录、安装程序、Android 图标与签名）   |
+| `vite.config.ts`                    | Vite+ 配置和 MyGo / Go 命令（`vp run mygo:*`、`go:*`）                      |
+| `build/`、`dist/`、`.mygo/`         | 构建产物，不入库                                                            |
 
 ## 常用命令
 
 在 `app/` 下执行（没有全局 `vp` 时用 `../node_modules/.bin/vp`）。依赖由仓库根统一安装，见 [docs/operations.md](../docs/operations.md)。
 
-| 命令                        | 作用                                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------------- |
-| `vp run mygo:dev`           | 开发：启动 Vite（端口 5175）并打开「Tessera Dev」窗口，改 Go 代码自动重编译重启        |
-| `vp run mygo:build`         | 打包 Windows：`build/windows-amd64/Tessera.exe` 和安装包 `tessera-setup-*.exe`         |
-| `vp run mygo:android`       | 在连着的 Android 手机或模拟器上开发（`mygo dev -platform android`）                    |
-| `vp run mygo:build:android` | 打包 Android：`build/android/tessera-*.apk` 和 `.aab`（未配置 keystore 时用调试签名）  |
-| `vp run mygo:generate`      | 改了绑定的 Go 类型或方法后，重新生成 `src/mygo.ts`（dev / build 也会自动生成）         |
-| `vp run mygo:doctor`        | 检查 Go、WebView2、Android SDK / NDK / JDK 是否就绪                                    |
-| `vp run go:test`、`go:vet`  | Go 集成测试和静态检查                                                                  |
-| `vp test`                   | 页面单元测试（票根整理、金额日期格式、表单校验、周期换算、排序、扣费计划、拼图布局等） |
-| `vp run build`              | 只构建页面（`tsc --noEmit` + `vp build`）                                              |
+| 命令                        | 作用                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `vp run mygo:dev`           | 开发：启动 Vite（端口 5175）并打开「Tessera Dev」窗口，改 Go 代码自动重编译重启             |
+| `vp run mygo:build`         | 打包 Windows：`build/windows-amd64/Tessera.exe` 和安装包 `tessera-setup-*.exe`              |
+| `vp run mygo:android`       | 在连着的 Android 手机或模拟器上开发（`mygo dev -platform android`）                         |
+| `vp run mygo:build:android` | 打包 Android：`build/android/tessera-*.apk` 和 `.aab`（没导出签名密码时用调试签名，见下文） |
+| `vp run mygo:generate`      | 改了绑定的 Go 类型或方法后，重新生成 `src/mygo.ts`（dev / build 也会自动生成）              |
+| `vp run mygo:doctor`        | 检查 Go、WebView2、Android SDK / NDK / JDK 是否就绪                                         |
+| `vp run go:test`、`go:vet`  | Go 集成测试和静态检查                                                                       |
+| `vp test`                   | 页面单元测试（票根整理、金额日期格式、表单校验、周期换算、排序、扣费计划、拼图布局等）      |
+| `vp run build`              | 只构建页面（`tsc --noEmit` + `vp build`）                                                   |
 
 `vp run mygo:*` 会把 `node_modules/.bin` 加进 PATH；直接运行 `mygo dev` 会因为找不到 `vp` 而失败。
 
 ### 连服务端
 
-开发时先在仓库根按 [docs/operations.md](../docs/operations.md) 启动服务端（演示库可用 `TESSERA_DATA_DIR=data/demo PORT=3001`，不要占用 3000），然后在首次使用页填 `http://127.0.0.1:3001` 和访问密码。
+开发时先在仓库根按 [docs/operations.md](../docs/operations.md#服务端) 启动 Go 服务端（演示库：`go run ./cmd/tessera-server seed-demo` 后用 `TESSERA_DATA_DIR=data/demo PORT=3001`，不要占用 3000），然后在首次使用页填 `http://127.0.0.1:3001` 和访问密码。
 
 手机上：服务端用 `HOST=0.0.0.0` 启动后填电脑的局域网地址，或者 `adb reverse tcp:3001 tcp:3001` 后填 `http://127.0.0.1:3001`。请求由 Go 发出，不受 WebView 的明文 HTTP 限制。
 
 ### 测试用服务端
 
-`go test` 默认在 `apps/server` 运行 `node src/index.ts`，每次用临时数据目录、随机端口和随机密码，不读 `.env`、不碰真实数据库。换成 Go 服务端时设置 `TESSERA_TEST_SERVER`（启动命令）和 `TESSERA_TEST_SERVER_DIR`（相对仓库根的工作目录），见 [internal/testserver](internal/testserver/README.md)。
+`go test` 默认在仓库根运行 `go run ./cmd/tessera-server`（Go 服务端，第一次要编译），每次用临时数据目录、随机端口和随机密码，不碰真实数据库。要换成编译好的二进制时设置 `TESSERA_TEST_SERVER`（启动命令）和 `TESSERA_TEST_SERVER_DIR`（相对仓库根的工作目录），见 [internal/testserver](internal/testserver/README.md)。
+
+## 打包
+
+### Windows
+
+`vp run mygo:build` 产出 `build/windows-amd64/Tessera.exe` 和安装包 `tessera-setup-<版本>-amd64.exe`。安装程序和卸载程序在中文系统上显示简体中文（`installer.nsh`，与 CuePad、vibe-atlas 相同）。程序图标取自 `resources/icon.png`。
+
+### Android 正式签名
+
+正式签名的密钥库放在仓库外，**仓库里不放密钥库和密码**：
+
+| 项目   | 位置                                                                                                                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------- |
+| 密钥库 | `C:\Users\Windows\.tessera\android\tessera-release.jks`（别名 `tessera`）；可用环境变量 `TESSERA_ANDROID_KEYSTORE` 换路径 |
+| 密码   | 同目录的 `tessera-release.env`，一行 `MYGO_ANDROID_KEYSTORE_PASSWORD=...`（MyGo 只从这个环境变量读密码）                  |
+
+```bash
+set -a; . ~/.tessera/android/tessera-release.env; set +a   # Git Bash，导出密码
+vp run mygo:build:android                                   # 产出正式签名的 APK 和 AAB
+```
+
+`mygo.config.ts` 只在 `MYGO_ANDROID_KEYSTORE_PASSWORD` 有值时配置 `android.keystore`；没导出时 MyGo 用调试密钥签名，并打印 `Signed with the debug key`。用 `apksigner verify --print-certs` 确认证书是 `CN=Tessera, O=Tessera`，命令见 [docs/operations.md](../docs/operations.md#android-正式签名)。
+
+**密钥库丢了**：Android 只接受同一把密钥签名的更新，丢了之后新版本装不上，只能卸载旧版重装（手机上的本地设置和登录会丢，服务端数据不受影响）。把 `.jks` 和 `.env` 一起备份到仓库以外的安全位置。
+
+Android 8.0 及以上的启动器用自适应图标：前景层 `brand/icon-foreground.png` 叠在 `#18243D` 底色上；更早的系统用 `resources/icon.png`。
+
+### 自动更新（未配置）
+
+MyGo 的签名自动更新从 GitHub Releases 拉取更新包。Tessera 没有远程仓库、也不发布 Release，所以没有配置 `updates`。以后要开（照 CuePad、vibe-atlas）：
+
+1. 建好 GitHub 仓库后，用 `mygo keygen` 生成一对更新签名密钥（MyGo 文档 `docs/updates.md`）；公钥写进 `mygo.config.ts` 的 `updates: { publicKey, github: "<所有者>/<仓库>", deltas: 0 }`，私钥只放在仓库外，打包时通过环境变量 `MYGO_UPDATER_PRIVATE_KEY` 交给 `mygo build`。
+2. 每次发布：改 `version`，`vp run mygo:build`，把安装包、便携 zip 和更新文件上传到对应版本的 Release。
+3. 在设置页加"检查更新"入口，调用 MyGo 的更新接口。
+
+Android 不走自更新：新版本用同一把密钥签名后直接覆盖安装。
 
 ## 约定
 

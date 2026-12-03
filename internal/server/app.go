@@ -50,12 +50,12 @@ func (s *Server) locked(fn func() error) error {
 	return fn()
 }
 
-// request 是一次请求在 Express 里可见的部分。
+// request 是一次请求在 Node 版路由处理函数里可见的部分。
 type request struct {
 	r      *http.Request
 	path   string           // 原始路径（latin1）
 	query  *jscompat.Object // querystring.parse 的结果
-	body   any              // express.json 解析结果；没有解析时为 jscompat.Undefined
+	body   any              // JSON 请求体的解析结果；没有解析时为 jscompat.Undefined
 	params map[string]string
 }
 
@@ -119,7 +119,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	sendNotFoundHTML(w, r, q.path)
 }
 
-// routeMatch 对应 Express 5 的路由匹配：不区分大小写，允许一个结尾斜杠，按未解码的路径比较。
+// routeMatch 对应 Node 版的路由匹配：不区分大小写，允许一个结尾斜杠，按未解码的路径比较。
 func routeMatch(path, route string) bool {
 	return strings.EqualFold(path, route) || strings.EqualFold(path, route+"/")
 }
@@ -433,7 +433,7 @@ func (l *loginLimiter) hit(key string) error {
 	return nil
 }
 
-// clientIP 对应 Express 的 req.ip（trust proxy = "loopback"）：从直连地址开始，沿 X-Forwarded-For
+// clientIP 对应 Node 版的 req.ip（trust proxy = "loopback"）：从直连地址开始，沿 X-Forwarded-For
 // 从右往左跳过可信的回环地址，返回第一个不可信的地址。
 func clientIP(r *http.Request) string {
 	socket := r.RemoteAddr

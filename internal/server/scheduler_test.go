@@ -15,7 +15,7 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// 对应 apps/server/tests/scheduler.test.ts：提醒调度与 ntfy。用一个真实的本地 HTTP 服务充当 ntfy，可以切换成功 / 失败。
+// 对应 Node 版服务端测试 scheduler.test.ts（提交 bf6b048）：提醒调度与 ntfy。用一个真实的本地 HTTP 服务充当 ntfy，可以切换成功 / 失败。
 
 type fakeNtfy struct {
 	mu       sync.Mutex

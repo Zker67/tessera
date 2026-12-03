@@ -16,7 +16,7 @@ func jobByID(t *testing.T, c *Ctx, id string) *ReminderJob {
 	return job
 }
 
-// 对应 packages/core/tests/reminders.test.ts「提醒」。
+// 对应 Node 版核心测试 reminders.test.ts「提醒」（提交 bf6b048）。
 func TestReminders(t *testing.T) {
 	const start = "2027-12-01T00:00:00Z"
 

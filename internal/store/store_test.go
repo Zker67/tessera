@@ -1,7 +1,6 @@
 package store
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -11,7 +10,7 @@ import (
 	"testing"
 )
 
-// freshSchema 是 Node 版新建数据库的结构（internal/parity/node/gen-fixtures.ts 生成）。
+// freshSchema 是 Node 版新建数据库的结构（基准来自 Node 版，生成脚本见提交 bf6b048）。
 type freshSchema struct {
 	Objects []struct {
 		Type    string  `json:"type"`
@@ -221,46 +220,37 @@ func TestBackup(t *testing.T) {
 	assertSchema(t, schemaOf(t, copyDB.SQL()), loadFreshSchema(t))
 }
 
-// 嵌入的迁移 SQL 必须与 packages/core/drizzle 逐字节一致（hash 按文件内容计算），_journal.json 内容一致
-// （仓库的格式化工具会给它补上末尾换行，所以按 JSON 比较）。Node 版新增迁移后这里会失败，提醒同步。
-func TestEmbeddedMigrationsMatchNode(t *testing.T) {
-	src := filepath.Join("..", "..", "packages", "core", "drizzle")
-	if _, err := os.Stat(src); err != nil {
-		t.Skipf("找不到 %s", src)
-	}
-	nodeJournal, err := os.ReadFile(filepath.Join(src, "meta", "_journal.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	embedded, err := migrationsFS.ReadFile("migrations/meta/_journal.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var nodeValue, embeddedValue any
-	if err := json.Unmarshal(nodeJournal, &nodeValue); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(embedded, &embeddedValue); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(nodeValue, embeddedValue) {
-		t.Errorf("_journal.json 与 Node 版不同，请重新复制 packages/core/drizzle")
-	}
+// releasedMigrations 是 Node 版（提交 bf6b048）发布过的迁移和它们记录在 __drizzle_migrations 里的 hash。
+// 已有数据库按 _journal.json 的 when 判断迁移是否执行过，改了已发布迁移的内容也不会重跑，
+// 新旧数据库的结构就会分叉，所以这些文件只能追加、不能修改。
+var releasedMigrations = map[string]string{
+	"0000_init":        "bf34e39052ceeae585c998adc87e447616f06ca81d48870c786548cf3317994f",
+	"0001_app_devices": "19f8ee4be1b76e3374262256a0e15416790705100571581535342e920e29609b",
+}
+
+// 已发布的迁移内容不变，_journal.json 的 when 严格递增（新增迁移排在最后）。
+func TestReleasedMigrationsUnchanged(t *testing.T) {
 	migrations, err := Migrations()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, m := range migrations {
-		nodeSQL, err := os.ReadFile(filepath.Join(src, m.Tag+".sql"))
-		if err != nil {
-			t.Fatal(err)
+	seen := map[string]bool{}
+	var last int64
+	for i, m := range migrations {
+		if want, ok := releasedMigrations[m.Tag]; ok {
+			seen[m.Tag] = true
+			if m.Hash != want {
+				t.Errorf("%s.sql 的内容变了（hash %s），已发布的迁移不能修改，请新增一份迁移", m.Tag, m.Hash)
+			}
 		}
-		embeddedSQL, err := migrationsFS.ReadFile("migrations/" + m.Tag + ".sql")
-		if err != nil {
-			t.Fatal(err)
+		if i > 0 && m.FolderMillis <= last {
+			t.Errorf("%s 的 when（%d）没有大于上一份迁移（%d）", m.Tag, m.FolderMillis, last)
 		}
-		if !bytes.Equal(nodeSQL, embeddedSQL) {
-			t.Errorf("%s.sql 与 Node 版不同", m.Tag)
+		last = m.FolderMillis
+	}
+	for tag := range releasedMigrations {
+		if !seen[tag] {
+			t.Errorf("找不到已发布的迁移 %s", tag)
 		}
 	}
 }

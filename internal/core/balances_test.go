@@ -6,7 +6,7 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// 对应 packages/core/tests/balances.test.ts「额度与余额」。
+// 对应 Node 版核心测试 balances.test.ts「额度与余额」（提交 bf6b048）。
 func TestBalances(t *testing.T) {
 	type fixture struct {
 		env   *testEnv

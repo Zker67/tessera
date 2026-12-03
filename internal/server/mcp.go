@@ -16,7 +16,7 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// 本文件对应 apps/server/src/mcp.ts：/mcp 用 Bearer 令牌（tsr_）鉴权，每个请求按调用者构建一个
+// 本文件对应 Node 版服务端的 mcp.ts（提交 bf6b048）：/mcp 用 Bearer 令牌（tsr_）鉴权，每个请求按调用者构建一个
 // MCP 服务（无状态 Streamable HTTP，JSON 响应），16 个工具的名称、参数 schema、输出结构都与 Node 版相同。
 
 var serverInfo = &mcp.Implementation{Name: "tessera", Version: "0.1.0"}
@@ -343,7 +343,7 @@ func (c *authCapture) Flush() {
 	}
 }
 
-// mcpAuthFailure 回复与 @modelcontextprotocol/express 的 requireBearerAuth 相同的错误：
+// mcpAuthFailure 回复与 MCP TS SDK 的 requireBearerAuth 中间件相同的错误：
 // 401 + WWW-Authenticate 质询 + {"error":"invalid_token","error_description":...}；
 // 校验函数的非领域错误回 500 server_error。
 func mcpAuthFailure(w http.ResponseWriter, r *http.Request, message string, serverError bool) {

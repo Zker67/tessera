@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Android 自适应图标的前景层：与 icon.svg 同一张票，缩小到中间的安全区（启动器只显示中间 72/108，
+       再裁成圆形等形状）；背景色 #18243D 由 mygo.config.ts 的 android.adaptiveIcon.background 提供。 -->
+  <defs>
+    <!-- 票的轮廓：左侧票面 + 右侧票根，交界处上下各一个半圆缺口 -->
+    <path id="f-outline" d="M196 302H604A38 38 0 0 0 680 302H828A44 44 0 0 1 872 346V678A44 44 0 0 1 828 722H680A38 38 0 0 0 604 722H196A44 44 0 0 1 152 678V346A44 44 0 0 1 196 302Z"/>
+    <clipPath id="f-face"><rect x="0" y="0" width="642" height="1024"/></clipPath>
+    <clipPath id="f-stub"><rect x="642" y="0" width="382" height="1024"/></clipPath>
+    <!-- 打孔虚线和检票孔是真正的镂空，露出底色 -->
+    <mask id="f-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <line x1="642" y1="354" x2="642" y2="670" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-dasharray="20 20"/>
+      <circle cx="757" cy="512" r="40" fill="#000"/>
+    </mask>
+    <filter id="f-drop" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <g transform="translate(512 512) scale(0.7) translate(-512 -512) rotate(-8 512 512)">
+    <g filter="url(#f-drop)">
+      <g mask="url(#f-cut)">
+        <!-- 票面：白底，上面是月均拼图（分类色镶嵌） -->
+        <use href="#f-outline" fill="#FFFFFF" clip-path="url(#f-face)"/>
+        <rect x="192" y="342" width="220" height="206" rx="12" fill="#2B4170"/><!-- AI 工具 -->
+        <rect x="192" y="562" width="220" height="120" rx="12" fill="#7A3E6E"/><!-- 设计 -->
+        <rect x="426" y="342" width="176" height="150" rx="12" fill="#9A6A3A"/><!-- 开发 -->
+        <rect x="426" y="506" width="88" height="176" rx="12" fill="#4A6FA5"/><!-- 存储 -->
+        <rect x="528" y="506" width="74" height="176" rx="12" fill="#7F9C7A"/><!-- 网络 -->
+        <!-- 票根：票面黄 -->
+        <use href="#f-outline" fill="#F2C84B" clip-path="url(#f-stub)"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -11,7 +11,7 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// 对应 apps/server/tests/mcp.test.ts：通用 MCP。
+// 对应 Node 版服务端测试 mcp.test.ts（提交 bf6b048）：通用 MCP。
 
 type toolCall struct {
 	isError bool

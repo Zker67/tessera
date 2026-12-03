@@ -10,4 +10,4 @@
 | `uri.go`     | `DecodeURIComponent`（非法序列返回 `ErrURIMalformed`）、`EncodeURIComponent`                                                                                                                                               |
 | `strings.go` | `Trim`、按空白切分、UTF-16 长度与截取、默认排序（按 UTF-16 码元比较）、`toUpperCase` / `toLowerCase`、`JSON.stringify` 字符串转义、`localeCompare`（`golang.org/x/text/collate`，根语言）                                  |
 
-大部分函数由 `internal/core/fixtures_test.go` 用 Node 版生成的基准（`internal/core/testdata/jsstrings.json` 等）逐条验证，并在 `internal/parity` 的对照中覆盖；入口层用到的 `StringToNumber`、URI 编解码、`MarshalIndent` 在 `jscompat_test.go` 里按 Node 26 的结果验证。
+大部分函数由 `internal/core/fixtures_test.go` 用 Node 版生成的基准（`internal/core/testdata/jsstrings.json` 等）逐条验证（G1–G2 期间还经过 Node↔Go 对照，见提交 bf6b048）；入口层用到的 `StringToNumber`、URI 编解码、`MarshalIndent` 在 `jscompat_test.go` 里按 Node 26 的结果验证。

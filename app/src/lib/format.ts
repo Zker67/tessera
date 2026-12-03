@@ -1,4 +1,4 @@
-// 显示格式（移植自 apps/web/src/lib/format.ts，末尾补了票根用的日期和金额格式）。
+// 显示格式（移植自 Node 版 Web 端的 lib/format.ts（提交 bf6b048），末尾补了票根用的日期和金额格式）。
 // 原则：未知值显示“未知 / 待补充”，不要把空值显示成 0
 
 export const UNKNOWN = "未知";

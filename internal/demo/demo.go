@@ -1,5 +1,5 @@
 // Package demo 把虚构的演示数据写进一个独立的演示库，用于在 App 里看效果，对应
-// apps/server/scripts/seed-demo.ts。所有写入都走 core 的领域函数（与 REST / MCP 同一套校验和审计）。
+// Node 版的 seed-demo.ts（提交 bf6b048）。所有写入都走 core 的领域函数（与 REST / MCP 同一套校验和审计）。
 //
 // 安全约束与 Node 版相同：数据目录固定为当前目录下的 data/demo/，不接受其他目录；
 // 已有演示库时必须显式 --reset（会删除整个 data/demo 目录）。

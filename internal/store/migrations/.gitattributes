@@ -1,3 +1,4 @@
-# 迁移文件必须与 packages/core/drizzle/ 逐字节一致（drizzle 按文件内容算 hash），禁止换行符转换
+# 迁移文件按内容算 hash（已有数据库的 __drizzle_migrations 里记着），必须逐字节不变，禁止换行符转换。
+# 这里的 -text 比仓库根 .gitattributes 的 eol=lf 更具体，以这里为准；文件在仓库里本来就是 LF。
 *.sql -text
 *.json -text

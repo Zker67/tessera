@@ -1,4 +1,4 @@
-// 所有枚举的中文标签集中在这里；界面不直接显示英文枚举值（移植自 apps/web/src/lib/labels.ts）
+// 所有枚举的中文标签集中在这里；界面不直接显示英文枚举值（移植自 Node 版 Web 端的 lib/labels.ts（提交 bf6b048））
 
 export const LABELS: Record<string, Record<string, string>> = {
   usage_status: {

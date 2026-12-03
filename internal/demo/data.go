@@ -1,6 +1,6 @@
 package demo
 
-// 演示数据：节选自 .ui/prototypes/data.js，与 apps/server/scripts/seed-demo.ts 的 SUBSCRIPTIONS 逐项相同，
+// 演示数据：节选自 .ui/prototypes/data.js，与 Node 版 seed-demo.ts 的 SUBSCRIPTIONS 逐项相同（提交 bf6b048），
 // 字段换成数据库枚举。日期是原型里的日期（原型的"今天"是 2026-11-02），写入时按今天平移。
 
 type seedObs struct {

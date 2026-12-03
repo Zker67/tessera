@@ -13,7 +13,7 @@ import (
 	"github.com/Zker67/tessera/internal/store"
 )
 
-// 对应 apps/server/tests/api.test.ts：REST API 与界面鉴权。
+// 对应 Node 版服务端测试 api.test.ts（提交 bf6b048）：REST API 与界面鉴权。
 func TestAPI(t *testing.T) {
 	s := startServer(t, nil)
 

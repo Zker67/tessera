@@ -1,14 +1,14 @@
 // Package testserver 为集成测试启动一个真实的 Tessera 服务端。
 //
-// 默认在仓库的 apps/server 目录运行 `node src/index.ts`（Node 版服务端）。
-// G2 换成 Go 服务端后，用两个环境变量换掉启动方式，接口合同不变：
+// 默认在仓库根目录运行 `go run ./cmd/tessera-server`（Go 服务端，首次编译较慢，之后走 Go 的构建缓存）。
+// 需要换成别的服务端（例如已经编译好的二进制）时，用两个环境变量换掉启动方式，接口合同不变：
 //
-//	TESSERA_TEST_SERVER      启动命令，按空白切分，例如 "go run ./cmd/tessera-server"
+//	TESSERA_TEST_SERVER      启动命令，按空白切分，例如 "./tessera-server"
 //	TESSERA_TEST_SERVER_DIR  工作目录，相对仓库根目录，例如 "."
 //
 // 每次启动都用新的临时数据目录、随机端口（不会是 3000）和随机访问密码，
-// 通过 TESSERA_DATA_DIR、PORT、HOST、TESSERA_PASSWORD 传给服务端，
-// 不读取 apps/server/.env，也不碰真实数据库。
+// 通过 TESSERA_DATA_DIR、PORT、HOST、TESSERA_PASSWORD 传给服务端；
+// 服务端不读取 .env 文件，也不碰真实数据库。
 package testserver
 
 import (
@@ -49,11 +49,11 @@ func Start(t testing.TB) *Server {
 	}
 	args := strings.Fields(os.Getenv("TESSERA_TEST_SERVER"))
 	if len(args) == 0 {
-		args = []string{"node", "src/index.ts"}
+		args = []string{"go", "run", "./cmd/tessera-server"}
 	}
 	dir := os.Getenv("TESSERA_TEST_SERVER_DIR")
 	if dir == "" {
-		dir = filepath.Join("apps", "server")
+		dir = "."
 	}
 	if !filepath.IsAbs(dir) {
 		dir = filepath.Join(root, dir)
@@ -115,19 +115,19 @@ func Start(t testing.TB) *Server {
 	}
 }
 
-// repoRoot 从当前目录向上找仓库根目录（有 pnpm-workspace.yaml 的目录）。
+// repoRoot 从当前目录向上找仓库根目录（有 cmd/tessera-server 的目录）。
 func repoRoot() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
 		return "", err
 	}
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "pnpm-workspace.yaml")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "cmd", "tessera-server", "main.go")); err == nil {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return "", errors.New("找不到仓库根目录（pnpm-workspace.yaml）")
+			return "", errors.New("找不到仓库根目录（cmd/tessera-server/main.go）")
 		}
 		dir = parent
 	}

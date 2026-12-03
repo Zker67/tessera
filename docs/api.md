@@ -1,12 +1,12 @@
 # API 与接口说明
 
-> 本文件维护 REST 接口和通用数据合同。MCP 工具见 [MCP 接入说明](./mcp.md)。两者调用同一组领域服务（`@tessera/core`），规则一致。
+> 本文件维护 REST 接口和通用数据合同。MCP 工具见 [MCP 接入说明](./mcp.md)。两者调用同一组领域服务（`internal/core`），规则一致。
 
 ## 鉴权
 
 | 入口                         | 方式                                                                                                                                                                              |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/*`（界面）             | 访问密码登录后获得会话 Cookie `tessera_session`（HttpOnly、SameSite=Lax，30 天）。带 `Origin` 头的写请求必须与站点同源                                                            |
+| `/api/*`（会话 Cookie）      | 访问密码登录后获得会话 Cookie `tessera_session`（HttpOnly、SameSite=Lax，30 天）。带 `Origin` 头的写请求必须与站点同源。接口保留，但 G6 起已没有浏览器客户端，手工调试时可用      |
 | `/api/*`（原生 App）         | `Authorization: Bearer tsa_…`（设备令牌，由 `POST /api/auth/app-token` 换取，不过期、可吊销）。请求带 `Authorization` 头时只按设备令牌校验，不回退到 Cookie，也不做 `Origin` 检查 |
 | `/mcp`                       | `Authorization: Bearer tsr_…`，令牌分只读和读写。MCP 令牌不能访问 `/api/*`，设备令牌也不能访问 `/mcp`                                                                             |
 | `/api/health`、`/api/auth/*` | 无需登录                                                                                                                                                                          |
@@ -103,7 +103,7 @@
 
 ## 变更规则
 
-- API 或 schema 变更要写清兼容性影响。数据库变更通过 `drizzle-kit generate` 生成迁移，服务启动时自动执行。
+- API 或 schema 变更要写清兼容性影响。数据库变更在 `internal/store/migrations` 追加 SQL 迁移并登记 `meta/_journal.json`（做法见 [migrations/README.md](../internal/store/migrations/README.md)），服务启动时自动执行。
 - 计划阶段的草案写在 `plans/`，确定后的合同同步到本文件。
 
 ### 变更记录

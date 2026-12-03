@@ -1,6 +1,6 @@
 # internal/core
 
-业务核心：把 Node 版 `packages/core/src` 逐模块移植成 Go。行为以 Node 版源码和 `packages/core/tests` 为准：校验规则与报错文案、错误码、乐观锁、幂等、操作历史、游标分页、金额和日期计算都保持一致。
+业务核心：G1 把 Node 版业务核心逐模块移植成 Go（Node 版源码和测试见提交 `bf6b048`）。行为与 Node 版保持一致：校验规则与报错文案、错误码、乐观锁、幂等、操作历史、游标分页、金额和日期计算都保持一致。
 
 ## 用法
 
@@ -37,7 +37,7 @@ out, _ := jscompat.Marshal(page)                 // 与 JSON.stringify 相同的
 | `settings.go`                                   | `domain/settings.ts`                     | 应用设置                                                                                       |
 | `auth.go`                                       | `domain/auth.ts`                         | 会话、访问令牌、App 设备（只存 SHA-256）                                                       |
 | `describe.go`                                   | `domain/describe.ts`                     | 实体说明和输入 JSON Schema                                                                     |
-| `tools.go`                                      | `apps/server/src/mcp.ts` 的 inputSchema  | 16 个 MCP 工具的参数 schema：`ToolInputSchema`、`ParseToolInput`（提示与 TS SDK 校验结果相同） |
+| `tools.go`                                      | 服务端 `mcp.ts` 的 inputSchema           | 16 个 MCP 工具的参数 schema：`ToolInputSchema`、`ParseToolInput`（提示与 TS SDK 校验结果相同） |
 | `export.go`                                     | `domain/export.ts`                       | 全量导出                                                                                       |
 | `legacy.go`                                     | `domain/legacy.ts`                       | 旧表格状态映射                                                                                 |
 
@@ -47,6 +47,6 @@ out, _ := jscompat.Marshal(page)                 // 与 JSON.stringify 相同的
 go test ./internal/core
 ```
 
-- `records_test.go`、`ledger_test.go`、`reminders_test.go`、`balances_test.go`、`money_test.go`、`index_test.go`：逐条移植 `packages/core/tests` 的 49 个用例，每个用例使用临时目录里的真实 SQLite 文件。
-- `fixtures_test.go`：与 Node 版计算结果逐条比对（Zod 校验、Temporal、金额、JS 字符串、`describe`、稳定哈希），基准在 `testdata/`。
+- `records_test.go`、`ledger_test.go`、`reminders_test.go`、`balances_test.go`、`money_test.go`、`index_test.go`：逐条移植 Node 版核心测试的 49 个用例，每个用例使用临时目录里的真实 SQLite 文件。
+- `fixtures_test.go`：与 Node 版计算结果逐条比对（Zod 校验、Temporal、金额、JS 字符串、`describe`、稳定哈希），基准在 `testdata/`（基准来自 Node 版，生成脚本见提交 bf6b048）。
 - `TESSERA_GEN_TZNAMES=1 go test ./internal/core -run TestZoneNamesUpToDate` 重新生成 `tznames.go`。

@@ -37,6 +37,6 @@ references/external-docs/
 ## 采纳记录
 
 - Vite+ monorepo 模板 → 仓库根配置（`pnpm-workspace.yaml`、`vite.config.ts`），见 [技术选型](../../docs/architecture/tech-stack.md)。
-- shadcn `base-nova` → `apps/web/components.json`。
-- MCP SDK v2 → `apps/server/src/mcp.ts`；客户端配置写法 → [MCP 接入说明](../../docs/mcp.md)。
-- Animate UI → `apps/web/src/components/`，见 [apps/web/README.md](../../apps/web/README.md)。
+- shadcn `base-nova`、Animate UI → 原用于 `apps/web`（已于 G6 下线，见提交 `bf6b048`）；现由 MyGo 客户端沿用，见 [app/src/components/ui/README.md](../../app/src/components/ui/README.md)。
+- MCP TypeScript SDK v2 → 原用于 Node 版 `apps/server/src/mcp.ts`（提交 `bf6b048`）；现服务端改用 Go SDK，见 [MCP 接入说明](../../docs/mcp.md)。客户端配置写法仍见该文。
+- Drizzle ORM、`node:sqlite` → 只用于 Node 版；Go 版沿用 drizzle 生成的迁移 SQL，见 [internal/store/README.md](../../internal/store/README.md)。

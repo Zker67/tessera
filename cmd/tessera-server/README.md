@@ -1,6 +1,6 @@
 # cmd/tessera-server
 
-Tessera 服务端（Go 版），替代 `apps/server`。业务逻辑在 [`internal/server`](../../internal/server/README.md) 和 [`internal/core`](../../internal/core/README.md)。
+Tessera 服务端：一个二进制同时提供 REST API（`/api`）、MCP（`/mcp`）和提醒调度。业务逻辑在 [`internal/server`](../../internal/server/README.md) 和 [`internal/core`](../../internal/core/README.md)。
 
 ```sh
 go build -o tessera-server ./cmd/tessera-server

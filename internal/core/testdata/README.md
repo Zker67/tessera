@@ -1,11 +1,8 @@
 # internal/core/testdata
 
-`fixtures_test.go` 和 `internal/store` 测试使用的对照基准，由 Node 版 `@tessera/core` 计算得出。不要手改；Node 版行为变化后在仓库根目录重新生成：
+`fixtures_test.go` 和 `internal/store` 测试使用的对照基准。**基准来自 Node 版，生成脚本见提交 bf6b048**（`internal/parity/node/gen-fixtures.ts`）；G6 删除 Node 代码后不再重新生成，这些文件就是 Go 版行为的固定基准，不要手改。
 
-```sh
-node internal/parity/node/gen-fixtures.ts
-vp check --fix internal/core/testdata    # 按仓库的格式化规则排版，否则 vp check 不通过
-```
+确实要改某条行为时，先改代码和对应的手写测试，再在这里有针对性地更新相应条目，并在提交说明里写明原因。
 
 | 文件                | 内容                                                                         |
 | ------------------- | ---------------------------------------------------------------------------- |

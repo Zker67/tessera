@@ -1,0 +1,133 @@
+# 需要服务端配合的改进候选
+
+上级：[00-overview.md](./00-overview.md)。
+
+重写期间 REST / MCP 合同和表结构冻结（见 [00-overview.md「不做」](./00-overview.md#范围)），客户端只能按现有合同实现，需要服务端改动的想法都登记在这里。迁移完成后逐条单独评估，不随 G6 一起做。
+
+- 来源：SV1–SV13 来自 [Subnook 借鉴清单「7. 09-improvements 候选」](../../references/external-repos/capllen__Subnook/05-adoption.md#7-09-improvements-候选)（表中「来源」列是借鉴清单里的条目编号）；SV14–SV17 来自 G5 实现时客户端代码和页面 README 里记下的限制。
+- 改合同的条目，同时改 [docs/api.md](../../docs/api.md) 或 [docs/mcp.md](../../docs/mcp.md)；改表结构的条目，在 `internal/store/migrations` 新增 SQL 迁移并登记 `meta/_journal.json`，已发布的迁移不修改。
+- 规则仍以 `AGENTS.md` 的不变量为准：未知 ≠ 0、不编造付款、关闭续费只改本系统、不同币种不相加。
+
+## 总表
+
+| 编号 | 标题                         | 涉及层                  | 来源         | 状态        |
+| ---- | ---------------------------- | ----------------------- | ------------ | ----------- |
+| SV1  | 「扣费日已过，待确认」提示   | core、REST、MCP         | C2、UP1      | `[planned]` |
+| SV2  | 原子且幂等的确认付款端点     | core、REST、MCP         | UP1、C6      | `[planned]` |
+| SV3  | 修正 `same_day` 锚点漂移     | core                    | 02 §2        | `[planned]` |
+| SV4  | 预测展开窗口内的多次扣费     | core、REST、MCP         | SP4          | `[planned]` |
+| SV5  | 列表排序方向与按月均排序     | core、REST、MCP         | SL1          | `[planned]` |
+| SV6  | 列表视图给出换算后的价格     | core、REST、MCP         | SL7          | `[planned]` |
+| SV7  | 汇率自动拉取                 | server、表结构          | LB8          | `[planned]` |
+| SV8  | ntfy 消息带链接、按订阅替换  | server                  | NT1–NT3、UP4 | `[planned]` |
+| SV9  | 提醒发送时间可设置           | core、设置              | ST6          | `[planned]` |
+| SV10 | 花费按月份 × 分类 / 服务拆分 | core、REST、MCP         | SP1          | `[planned]` |
+| SV11 | 新建表单的下次扣费日预览     | core、REST              | SF3          | `[planned]` |
+| SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP | C12          | `[planned]` |
+| SV13 | 预测按已付款覆盖期去重       | core                    | 02 §5        | `[planned]` |
+| SV14 | 提醒确认可撤销               | core、REST、MCP         | G5 客户端    | `[planned]` |
+| SV15 | 备份历史存服务端             | server、表结构、REST    | G5 客户端    | `[planned]` |
+| SV16 | 使用次数由服务端返回         | core、REST、MCP         | G5 客户端    | `[planned]` |
+| SV17 | MCP 客户端配置片段           | REST（或只改客户端）    | G5 客户端    | `[planned]` |
+
+## SV1 「扣费日已过，待确认」提示 `[planned]`
+
+- **现状**：开了自动续费、`next_charge_at` 已过、也没有付款覆盖这一期的订阅，客户端只能靠站内提醒任务发现（`app/src/pages/upcoming/reminder-list.tsx` 补上「3 天内还没有提醒的扣费」，过期的不补）。提醒被处理或没生成时，确认入口就消失了。
+- **建议**：在订阅视图的 attention 里新增一项（如 `charge_date_passed`），由 core 判断；`GET /api/upcoming` 的待核对项和 `list_subscriptions` / `get_upcoming_events` 同步返回。
+- **影响面**：core 视图；REST `GET /api/subscriptions`、`/api/upcoming`；MCP 两个读工具的输出；客户端近期页、票根状态、订阅列表的「需核对」筛选；docs/api.md、docs/mcp.md 补枚举值。不改表结构。
+
+## SV2 原子且幂等的确认付款端点 `[planned]`
+
+- **现状**：`app/src/lib/charge.ts` 的「已付款」要发三个请求（记付款 → 改 `next_charge_at` → 逐个 `POST /api/reminder-jobs/:id/acknowledge`），中途失败只能提示停在哪一步；撤销也要反向发多个请求。
+- **建议**：新增 `POST /api/subscriptions/:id/charges`（体：`version`、`charge_date`、`amount`、`currency`、`next_charge_at`、`request_id`），在一个事务里写付款、推进下次扣费日、确认对应提醒，返回新的订阅 `version` 和付款 ID；「这期没扣」用同一端点不带金额。对应新增 MCP 写工具（如 `confirm_charge`）。
+- **影响面**：core 新领域函数；REST 新路由；MCP 新工具（工具数从 16 变 17）；客户端 `lib/charge.ts`、近期页、订阅详情头部；docs/api.md、docs/mcp.md。不改表结构（幂等沿用现有 `request_id` 机制）。
+
+## SV3 修正 `same_day` 锚点漂移 `[planned]`
+
+- **现状**：按月 `same_day` 推算下次扣费日时，以当前 `next_charge_at` 为起点；29–31 日扣费的订阅经过小月后锚点日会变小（1/31 → 2/28 → 3/28）。客户端只展示服务端的 `cycle_preview`，不自己推算。
+- **建议**：`same_day` 时锚点日取 `cycle_anchor`，没有时取 `start_at` 或最初的扣费日，推算每一期都回到锚点日（不足的月份取月末）。
+- **影响面**：只改 core 的周期推算（`internal/core/cycles.go`）和对应测试；REST / MCP 输出形状不变，数值修正；docs 不改合同，只在 docs/api.md 的周期说明补一句。
+
+## SV4 预测展开窗口内的多次扣费 `[planned]`
+
+- **现状**：`GET /api/spending` 的未来 N 天预测每个订阅只算下一次扣费；窗口长于周期时（如按周订阅）少算。合同只有「未来 30 天」，影响小。
+- **建议**：预测在窗口内按周期展开多次扣费，每条标注为推算（如 `projected: true`）。
+- **影响面**：core 花费汇总；REST `/api/spending`、MCP `get_spending_summary` 的预测项；客户端花费页（`app/src/pages/spending/`）；docs/api.md、docs/mcp.md。优先级低。
+
+## SV5 列表排序方向与按月均排序 `[planned]`
+
+- **现状**：订阅页的「排序依据和方向」在客户端本地排序（`app/src/lib/subscriptions.ts`、`pages/subscriptions/subscriptions-page.tsx`），分页大时要先取完整列表。
+- **建议**：`GET /api/subscriptions` 的 `sort` 支持方向（如 `sort=-monthly`）和按月均金额排序（同币种内比较，未知排最后，不跨币种换算）。
+- **影响面**：core 列表视图；REST 查询参数；MCP `list_subscriptions` 参数；客户端订阅页可以改为服务端排序；docs/api.md、docs/mcp.md。
+
+## SV6 列表视图给出换算后的价格 `[planned]`
+
+- **现状**：列表只给原币价格，客户端不换算（`app/src/components/money/README.md`：只格式化服务端给的十进制字符串）。需要按展示币种看时没有数据。
+- **建议**：列表视图在设置了展示币种时附带换算后的金额和所用汇率的日期；没有汇率时明确返回「无法换算」，不默认 0。
+- **影响面**：core 视图；REST `GET /api/subscriptions`；MCP `list_subscriptions`；客户端票面价格胶囊；docs/api.md、docs/mcp.md。
+
+## SV7 汇率自动拉取 `[planned]`
+
+- **现状**：汇率全部手动录入（`app/src/pages/library/rates.tsx`），没有内置汇率。
+- **建议**：服务端可选地定时拉取汇率，`exchange_rates` 记录来源 `source` 和来源给出的 `as_of`（不是拉取时间）；拉取失败不覆盖已有汇率。
+- **影响面**：server 调度器；配置新增环境变量（拉取地址、开关）；可能需要给 `exchange_rates` 加列（新增迁移）；客户端资料页「汇率」显示来源；docs/operations.md 的环境变量表。
+
+## SV8 ntfy 消息带链接、按订阅替换 `[planned]`
+
+- **现状**：ntfy 消息只有文字，点开不能定位到订阅；同一订阅的多条提醒会堆积。
+- **建议**：消息带打开 App 的链接（依赖 App 深链，MyGo `App.OnOpenURL`）；用 ntfy 的消息替换（同一订阅同一事件用固定的 `X-Sequence-ID` 或等价机制）；标题写「谁、什么时候、做什么」。
+- **影响面**：`internal/server/scheduler.go`；客户端要注册深链（`app/mygo.config.ts`、`main.go`）；docs/operations.md 的 ntfy 说明。不改 REST / MCP。
+
+## SV9 提醒发送时间可设置 `[planned]`
+
+- **现状**：只有日期的提醒固定在当地 09:00 触发；设置页「偏好」只有时区、展示币种、余额过期天数和外观（`app/src/pages/settings/sections.tsx`）。
+- **建议**：设置里新增提醒时间（如 `reminder_time`，默认 `09:00`），提醒任务按它计算触发时刻；修改后重算未发送的任务。
+- **影响面**：core 设置和提醒计算；`settings` 表新增一项（键值表则不需要迁移）；REST 设置接口；客户端设置「提醒」分区；docs/api.md。
+
+## SV10 花费按月份 × 分类 / 服务拆分 `[planned]`
+
+- **现状**：花费页的近 6 个月柱状图只能按币种画总额（`app/src/pages/spending/trend-chart.tsx`），点某个月看不到拆分。
+- **建议**：`GET /api/spending` 增加按月份和分类、按服务汇总的分组（每个币种分开，不相加）。
+- **影响面**：core 花费汇总；REST `/api/spending`；MCP `get_spending_summary`；客户端花费页；docs/api.md、docs/mcp.md。
+
+## SV11 新建表单的下次扣费日预览 `[planned]`
+
+- **现状**：`cycle_preview` 只在订阅详情里有（已保存的订阅）；新建表单（`app/src/pages/subscriptions/subscription-form.tsx`）不能按周期、对齐方式、起始日预览扣费日，客户端也不自己推算。
+- **建议**：新增只读端点（如 `POST /api/cycle-preview`，体为周期、月数、对齐方式、起始日），返回之后几次扣费日。
+- **影响面**：core 周期推算导出；REST 新路由；客户端新建 / 编辑表单；docs/api.md。MCP 可不加。
+
+## SV12 表达「手动续费计划」 `[planned]`
+
+- **现状**：`auto_renew` 只有开 / 关 / 未知，「每期手动付款、打算继续」和「已关闭续费、不再续」都只能记成关。RULE-007 允许把手动续费单独展示为计划支出。
+- **建议**：增加续费方式字段（如 `renewal_mode`：`auto` / `manual` / `none` / `unknown`）或等价枚举，手动续费的下一期进入预测并标注为计划。
+- **影响面**：表结构（新增迁移）；core 枚举、视图、预测；REST / MCP 输入 schema 和输出；客户端表单、徽标、近期页；docs/api.md、docs/mcp.md。改动最大，单独评估。
+
+## SV13 预测按已付款覆盖期去重 `[planned]`
+
+- **现状**：提前确认付款后，如果 `next_charge_at` 还没推进，这一期仍会计入未来预测，可能重复。
+- **建议**：已有付款的覆盖期包含某次扣费日时，这次扣费不再计入预测。
+- **影响面**：只改 core 预测逻辑和测试；REST / MCP 形状不变；docs/api.md 的预测口径补一句。
+
+## SV14 提醒确认可撤销 `[planned]`
+
+- **现状**：`POST /api/reminder-jobs/:id/acknowledge` 没有反向操作。`app/src/lib/charge.ts` 的「已付款」「这期没扣」撤销时只删付款、改回下次扣费日，已经确认的提醒恢复不了；近期页单独点「已处理」（`pages/upcoming/reminder-list.tsx`）也不给撤销。
+- **建议**：新增 `POST /api/reminder-jobs/:id/unacknowledge`（清空 `acknowledged_at`，写操作历史）；SV2 落地后，确认付款端点的撤销一并恢复提醒。MCP 视需要加参数或工具。
+- **影响面**：core 提醒；REST 新路由；客户端近期页、`lib/charge.ts` 的撤销；docs/api.md。不改表结构。
+
+## SV15 备份历史存服务端 `[planned]`
+
+- **现状**：服务端不记录备份历史，设置页「上次备份 / 上次失败」只存在这台设备的 localStorage（`app/src/pages/settings/README.md`、`settings-data.ts`），换设备或清缓存就看不到；备份文件只能进服务器的 `backups/` 目录查看。
+- **建议**：`POST /api/backup` 的结果（时间、文件名、大小、成功或失败原因）由服务端记录，新增 `GET /api/backups` 列出最近若干次；可选：保留份数和定时备份。
+- **影响面**：server 备份；新表或设置项（新增迁移）；REST 新路由；客户端设置「数据」分区改读服务端；docs/api.md、docs/operations.md 的备份一节。
+
+## SV16 使用次数由服务端返回 `[planned]`
+
+- **现状**：资料页的「每个标签被几个服务用到」「每个服务 / 账号有几个订阅」在客户端按外键计数（`app/src/pages/library/library-data.ts` 的 `tagUsage`、`countBy`），要先把服务和订阅列表全部取回；数据多了以后会变慢，也和分页冲突。
+- **建议**：通用列表 `GET /api/records/:type`（categories、tags、services、accounts）可选返回使用次数（如 `with_counts=true` 时附 `usage_count`），或新增一个汇总端点。
+- **影响面**：core 通用列表；REST 查询参数；MCP `list_records` 可同步；客户端资料页各页签；docs/api.md。不改表结构。
+
+## SV17 MCP 客户端配置片段 `[planned]`
+
+- **现状**：设置「MCP 令牌」分区只给可复制的 MCP 地址（`app/src/pages/settings/sections.tsx`），创建令牌后的明文只显示一次（`token-dialog.tsx`）；用户要自己按 [docs/mcp.md](../../docs/mcp.md) 拼 Claude Code / Codex 的配置。
+- **建议**：创建令牌的对话框直接给出可复制的配置片段（Claude Code 的 `claude mcp add --transport http ...` 命令、Codex 的配置写法），地址取服务端的对外地址。服务端对外地址可能和客户端填的不同（反向代理），可以在 `GET /api/meta` 或设置里提供 `public_url`；不需要时只改客户端。
+- **影响面**：客户端令牌对话框；可选的 REST 字段或设置项；docs/mcp.md 的接入示例保持一致。不改 MCP 工具。

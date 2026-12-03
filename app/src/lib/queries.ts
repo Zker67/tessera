@@ -14,7 +14,7 @@ import type {
   Tag,
 } from "./types";
 
-// 数据层：移植自 apps/web/src/lib/queries.ts。
+// 数据层：移植自 Node 版 Web 端的 lib/queries.ts（提交 bf6b048）。
 
 export const queryClient = new QueryClient({
   defaultOptions: {

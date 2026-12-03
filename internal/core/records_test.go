@@ -7,7 +7,7 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// 对应 packages/core/tests/records.test.ts「通用增删改查」。
+// 对应 Node 版核心测试 records.test.ts「通用增删改查」（提交 bf6b048）。
 func TestRecords(t *testing.T) {
 	t.Run("缺少名称时给出字段级校验提示", func(t *testing.T) {
 		env := setup(t, defaultTestNow)

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "ready": "vp check && vp run -r test && vp run -r build",
-    "dev": "vp run -r --parallel dev"
+    "dev": "vp run @tessera/app#mygo:dev"
   },
   "devDependencies": {
     "vite-plus": "catalog:"

@@ -20,7 +20,7 @@ FROM scratch
 # ntfy 走 HTTPS 时需要 CA 证书
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/tessera-server /tessera-server
-# 数据目录属于 uid 1000，与 Node 版镜像的 node 用户相同，原有数据卷可以直接沿用
+# 数据目录属于 uid 1000（与早先 Node 版镜像的用户相同），原有数据卷可以直接沿用
 COPY --from=build --chown=1000:1000 /out/data /data
 ENV HOST=0.0.0.0 \
     PORT=3000 \

@@ -1,0 +1,28 @@
+# 文本文件一律用 LF。本机开着 core.autocrlf，没有这些规则时检出会把换行转成 CRLF，
+# gofmt -l 和 vp check 就会报错。
+* text=auto eol=lf
+
+*.go text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.svg text eol=lf
+*.yaml text eol=lf
+*.sql text eol=lf
+*.nsh text eol=lf
+*.txt text eol=lf
+Dockerfile text eol=lf
+
+# 二进制
+*.png binary
+*.ttf binary
+*.woff2 binary
+*.ico binary
+*.jks binary
+*.db binary

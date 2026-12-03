@@ -22,7 +22,7 @@ func pendingEventTypes(t *testing.T, c *Ctx, subID string) []string {
 	return out
 }
 
-// 对应 packages/core/tests/ledger.test.ts「订阅台账」。
+// 对应 Node 版核心测试 ledger.test.ts「订阅台账」（提交 bf6b048）。
 func TestLedger(t *testing.T) {
 	t.Run("AC-001：完整信息保存后重新读取不丢失；没有额度的服务也能独立保存", func(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")

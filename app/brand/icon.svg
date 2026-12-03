@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Tessera 应用图标：墨蓝底上一张斜放的票，票面是分类色拼图，票根是票面黄，带检票孔。
+       颜色取自 .ui/tokens.md；改完运行 go run ./brand 重新生成 PNG（见 brand/README.md）。 -->
+  <defs>
+    <!-- 票的轮廓：左侧票面 + 右侧票根，交界处上下各一个半圆缺口 -->
+    <path id="t-outline" d="M196 302H604A38 38 0 0 0 680 302H828A44 44 0 0 1 872 346V678A44 44 0 0 1 828 722H680A38 38 0 0 0 604 722H196A44 44 0 0 1 152 678V346A44 44 0 0 1 196 302Z"/>
+    <clipPath id="t-face"><rect x="0" y="0" width="642" height="1024"/></clipPath>
+    <clipPath id="t-stub"><rect x="642" y="0" width="382" height="1024"/></clipPath>
+    <!-- 打孔虚线和检票孔是真正的镂空，露出底色 -->
+    <mask id="t-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <line x1="642" y1="354" x2="642" y2="670" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-dasharray="20 20"/>
+      <circle cx="757" cy="512" r="40" fill="#000"/>
+    </mask>
+    <filter id="t-drop" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#18243D"/>
+      <stop offset="1" stop-color="#0D121C"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <g transform="rotate(-8 512 512)">
+    <g filter="url(#t-drop)">
+      <g mask="url(#t-cut)">
+        <!-- 票面：白底，上面是月均拼图（分类色镶嵌） -->
+        <use href="#t-outline" fill="#FFFFFF" clip-path="url(#t-face)"/>
+        <rect x="192" y="342" width="220" height="206" rx="12" fill="#2B4170"/><!-- AI 工具 -->
+        <rect x="192" y="562" width="220" height="120" rx="12" fill="#7A3E6E"/><!-- 设计 -->
+        <rect x="426" y="342" width="176" height="150" rx="12" fill="#9A6A3A"/><!-- 开发 -->
+        <rect x="426" y="506" width="88" height="176" rx="12" fill="#4A6FA5"/><!-- 存储 -->
+        <rect x="528" y="506" width="74" height="176" rx="12" fill="#7F9C7A"/><!-- 网络 -->
+        <!-- 票根：票面黄 -->
+        <use href="#t-outline" fill="#F2C84B" clip-path="url(#t-stub)"/>
+      </g>
+    </g>
+  </g>
+</svg>

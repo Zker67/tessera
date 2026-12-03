@@ -1,5 +1,5 @@
 // Package server 是 Tessera 的 HTTP 入口：REST API（/api）、MCP（/mcp，Streamable HTTP）和提醒调度。
-// 行为对照 apps/server/src（Express 5 + MCP TS SDK v2）：路由、状态码、响应体、错误格式、
+// 行为对照 Node 版服务端（提交 bf6b048，MCP TS SDK v2）：路由、状态码、响应体、错误格式、
 // Cookie 会话、来源检查、限速和环境变量都与 Node 版一致；差异见 README.md。
 package server
 

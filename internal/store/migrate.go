@@ -13,8 +13,8 @@ import (
 	"strings"
 )
 
-// migrationsFS 是 packages/core/drizzle 的副本：.sql 逐字节相同（.gitattributes 禁止换行符转换），
-// drizzle 用文件内容的 SHA-256 作为 hash，所以内容必须完全一致；_journal.json 内容相同，只多了末尾换行。
+// migrationsFS 是嵌入的迁移：0000、0001 两份沿用 Node 版 drizzle 生成的文件（.gitattributes 禁止换行符转换），
+// hash 是文件内容的 SHA-256；已发布的迁移不能修改，新的结构变更追加新文件并登记到 _journal.json。
 //
 //go:embed migrations/*.sql migrations/meta/_journal.json
 var migrationsFS embed.FS
@@ -26,7 +26,7 @@ const MigrationsTable = "__drizzle_migrations"
 // 这样 sqlite_master 里保存的建表语句也与 Node 版创建的数据库一致。
 const createMigrationsTableSQL = "\n\t\t\tCREATE TABLE IF NOT EXISTS \"" + MigrationsTable + "\" (\n\t\t\t\tid SERIAL PRIMARY KEY,\n\t\t\t\thash text NOT NULL,\n\t\t\t\tcreated_at numeric\n\t\t\t)\n\t\t"
 
-// statementBreakpoint 是 drizzle-kit 生成的语句分隔标记。
+// statementBreakpoint 是迁移文件里的语句分隔标记（drizzle 的格式）。
 const statementBreakpoint = "--> statement-breakpoint"
 
 // Migration 是一份迁移，含义与 drizzle 的 readMigrationFiles 相同。

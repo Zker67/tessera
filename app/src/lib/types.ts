@@ -1,4 +1,4 @@
-// 与服务端返回结构对应的前端类型（移植自 apps/web/src/lib/types.ts，合同见 docs/api.md）。
+// 与服务端返回结构对应的前端类型（移植自 Node 版 Web 端的 lib/types.ts（提交 bf6b048），合同见 docs/api.md）。
 // 只声明界面用到的字段
 
 export type EntityType =

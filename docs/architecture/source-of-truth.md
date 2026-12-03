@@ -10,22 +10,25 @@
 
 ## 信息归属矩阵
 
-| 信息类型                                     | 主维护位置                               | 其他文件角色                            |
-| -------------------------------------------- | ---------------------------------------- | --------------------------------------- |
-| 项目定位、快速启动、文档分流                 | `README.md`                              | 其他文档只引用                          |
-| AI 协作入口、开发约束、项目不变量            | `AGENTS.md`                              | `README.md` 只提示入口                  |
-| 原始需求、业务规则、验收用例                 | `docs/requirements/`（只读，不修改）     | 其他文档用编号引用，如 RULE-007、AC-012 |
-| 首版范围与需求取舍                           | `docs/product-scope.md`                  | README 只做摘要；需求调整只记在这里     |
-| 技术选型与理由                               | `docs/architecture/tech-stack.md`        | README 只列技术名                       |
-| 运行时结构、分层规则、数据模型、MCP 工具基线 | `docs/architecture/overview.md`          | 实现后的接口合同写入 `docs/api.md`      |
-| 目录结构、模块职责、架构边界                 | `docs/architecture/project-structure.md` | README 和 AGENTS 只做摘要               |
-| 单一信息源规则                               | `docs/architecture/source-of-truth.md`   | 其他文档只链接                          |
-| 运行、配置、部署                             | `docs/operations.md`                     | README 只保留最短启动说明               |
-| API、接口、schema、事件合同                  | `docs/api.md` 或对应专题文档             | README 和计划只做入口                   |
-| 分阶段方案、设计草案、执行记录、验收状态     | `plans/README.md` 和 `plans/` 具体文件   | 完成后的稳定事实同步回 `docs/`          |
-| 外部文档、标准、教程、资料链接               | `references/external-docs/`              | 当前项目事实应沉淀到 `docs/`            |
-| 外部代码库、参考实现、对比分析               | `references/external-repos/`             | 采纳后的当前实现事实写入 `docs/` 或代码 |
-| 项目级 AI 规则                               | `.agents/rules/`                         | AGENTS 只说明入口                       |
+| 信息类型                                     | 主维护位置                                  | 其他文件角色                            |
+| -------------------------------------------- | ------------------------------------------- | --------------------------------------- |
+| 项目定位、快速启动、文档分流                 | `README.md`                                 | 其他文档只引用                          |
+| AI 协作入口、开发约束、项目不变量            | `AGENTS.md`                                 | `README.md` 只提示入口                  |
+| 原始需求、业务规则、验收用例                 | `docs/requirements/`（只读，不修改）        | 其他文档用编号引用，如 RULE-007、AC-012 |
+| 首版范围与需求取舍                           | `docs/product-scope.md`                     | README 只做摘要；需求调整只记在这里     |
+| 技术选型与理由                               | `docs/architecture/tech-stack.md`           | README 只列技术名                       |
+| 运行时结构、分层规则、数据模型、MCP 工具基线 | `docs/architecture/overview.md`             | 实现后的接口合同写入 `docs/api.md`      |
+| 目录结构、模块职责、架构边界                 | `docs/architecture/project-structure.md`    | README 和 AGENTS 只做摘要               |
+| 单一信息源规则                               | `docs/architecture/source-of-truth.md`      | 其他文档只链接                          |
+| 运行、配置、部署                             | `docs/operations.md`                        | README 只保留最短启动说明               |
+| 客户端结构、打包、签名、自动更新             | `app/README.md`（各子目录 README 分管细节） | `docs/operations.md` 只放常用命令和位置 |
+| 界面设计（token、组件、布局）                | `.ui/`                                      | 代码与合同冲突时先改合同再改代码        |
+| 数据库迁移的做法                             | `internal/store/migrations/README.md`       | AGENTS 和 operations 只做摘要           |
+| API、接口、schema、事件合同                  | `docs/api.md` 或对应专题文档                | README 和计划只做入口                   |
+| 分阶段方案、设计草案、执行记录、验收状态     | `plans/README.md` 和 `plans/` 具体文件      | 完成后的稳定事实同步回 `docs/`          |
+| 外部文档、标准、教程、资料链接               | `references/external-docs/`                 | 当前项目事实应沉淀到 `docs/`            |
+| 外部代码库、参考实现、对比分析               | `references/external-repos/`                | 采纳后的当前实现事实写入 `docs/` 或代码 |
+| 项目级 AI 规则                               | `.agents/rules/`                            | AGENTS 只说明入口                       |
 
 ## 外部参考规则
 

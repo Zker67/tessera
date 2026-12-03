@@ -1,6 +1,6 @@
 // Package store 负责 SQLite 数据库文件：打开连接、设置 pragma、执行嵌入的 drizzle 迁移、在线备份。
 //
-// 表结构与 Node 版（packages/core/drizzle）完全相同，两边可以互相打开对方创建的数据库。
+// 表结构与 Node 版（提交 bf6b048）完全相同，Node 版创建的数据库可以直接打开。
 package store
 
 import (
@@ -16,7 +16,7 @@ import (
 )
 
 // DB 是打开的数据库。只有一个底层连接：所有读写按顺序执行，
-// 与 Node 版 better-sqlite3 单连接、同步执行的行为一致，也避免了 SQLite 的写锁竞争。
+// 与 Node 版单连接、同步执行的行为一致，也避免了 SQLite 的写锁竞争。
 type DB struct {
 	sql  *sql.DB
 	path string
