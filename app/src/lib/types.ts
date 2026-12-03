@@ -469,3 +469,25 @@ export interface AppDevice {
   last_used_at: string | null;
   revoked_at: string | null;
 }
+
+// GET /api/meta/:type：新建 / 更新字段的 JSON Schema（表单的必填、长度、整数范围以它为准）
+export interface JsonSchema {
+  type?: string | string[];
+  enum?: string[];
+  anyOf?: JsonSchema[];
+  maxLength?: number;
+  minLength?: number;
+  minimum?: number;
+  maximum?: number;
+  items?: JsonSchema;
+}
+
+export interface MetaSchema {
+  type: EntityType;
+  label: string;
+  id_prefix: string;
+  archivable: boolean;
+  list_filters: string[];
+  create_schema: { properties: Record<string, JsonSchema>; required?: string[] };
+  update_schema: { properties: Record<string, JsonSchema>; required?: string[] };
+}

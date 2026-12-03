@@ -100,7 +100,7 @@ export function CommandPalette({
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.nativeEvent.isComposing) return;
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     const n = options.length;
     if (n === 0) return;
     let next: number | null = null;

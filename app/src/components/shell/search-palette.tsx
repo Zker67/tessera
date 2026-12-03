@@ -5,9 +5,10 @@ import { CommandPalette, type CommandItem } from "@/components/ui/command";
 import { toTicket } from "@/components/ticket/ticket";
 import { todayIso } from "@/lib/format";
 import { useOverlay } from "@/lib/overlay";
-import { useSubscriptionSearch } from "@/lib/subscriptions";
+import { serviceHint, useGlobalSearch } from "@/pages/search/search-data";
 
-// 桌面的全局搜索（Ctrl+K）：按名称、套餐、用途搜订阅，回车打开详情；末尾是「新建订阅「q」」。
+// 桌面的全局搜索（Ctrl+K）：分两组列出订阅和服务（名称、套餐、用途都能搜，匹配在服务端）；
+// 回车打开：订阅进订阅页并选中，服务进资料页并选中。末尾固定「新建订阅「q」」，名字带进新建面板。
 
 export function SearchPalette({
   open,
@@ -19,29 +20,46 @@ export function SearchPalette({
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const creating = useOverlay("new");
-  const search = useSubscriptionSearch(query, open);
+  const search = useGlobalSearch(query, open);
   const today = todayIso();
 
-  const items: CommandItem[] = query.trim()
-    ? (search.data ?? []).map((sub) => {
-        const t = toTicket(sub, today);
-        return {
-          id: sub.id,
-          label: t.name,
-          detail: t.plan ?? undefined,
-          hint: t.event ? `${t.event.label} ${t.event.date} · ${t.price}` : t.price,
-          leading: (
-            <span className="t-mark" aria-hidden>
-              {t.initial}
-            </span>
-          ),
-          trailing: t.stamp && (
-            <Badge tone={t.stamp.kind === "review" ? "bad" : "neutral"}>{t.stamp.text}</Badge>
-          ),
-          onSelect: () => void navigate({ to: "/subscriptions/$id", params: { id: sub.id } }),
-        };
-      })
-    : [];
+  const subItems: CommandItem[] = search.subscriptions.map((sub) => {
+    const t = toTicket(sub, today);
+    return {
+      id: sub.id,
+      group: "订阅",
+      label: t.name,
+      detail: t.plan ?? undefined,
+      hint: t.event ? `${t.event.label} ${t.event.date}，${t.price}` : t.price,
+      leading: (
+        <span className="t-mark" aria-hidden>
+          {t.initial}
+        </span>
+      ),
+      trailing: t.stamp && (
+        <Badge tone={t.stamp.kind === "review" ? "bad" : "neutral"}>{t.stamp.text}</Badge>
+      ),
+      onSelect: () => void navigate({ to: "/subscriptions/$id", params: { id: sub.id } }),
+    };
+  });
+
+  const serviceItems: CommandItem[] = search.services.map((r) => ({
+    id: r.service.id,
+    group: "服务",
+    label: r.service.name,
+    detail: r.service.category_name ?? undefined,
+    hint: serviceHint(r),
+    leading: (
+      <span className="t-mark" aria-hidden>
+        {r.service.name.slice(0, 1).toUpperCase()}
+      </span>
+    ),
+    trailing: r.subscriptions.length ? (
+      <Badge>{`${r.subscriptions.length} 个订阅`}</Badge>
+    ) : undefined,
+    onSelect: () =>
+      void navigate({ to: "/library", search: { tab: "services", id: r.service.id } }),
+  }));
 
   return (
     <CommandPalette
@@ -52,8 +70,8 @@ export function SearchPalette({
       }}
       query={query}
       onQueryChange={setQuery}
-      items={items}
-      loading={search.isFetching}
+      items={[...subItems, ...serviceItems]}
+      loading={search.loading}
       create={{ label: (q) => `新建订阅「${q}」`, onSelect: (q) => creating.show(q) }}
     />
   );

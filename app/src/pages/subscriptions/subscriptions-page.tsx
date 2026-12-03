@@ -1,12 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getRouteApi, Outlet, useNavigate, useParams } from "@tanstack/react-router";
+import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
-import { CloudOff, FilterX, Plus, RotateCw, Ticket } from "lucide-react";
+import {
+  Archive,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  CloudOff,
+  FilterX,
+  Plus,
+  RotateCw,
+  SlidersHorizontal,
+  Ticket,
+} from "lucide-react";
 import { TicketCard, TicketSkeleton } from "@/components/ticket/ticket-card";
-import { sortTickets, toTicket } from "@/components/ticket/ticket";
+import { toTicket } from "@/components/ticket/ticket";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
 import { EmptyState } from "@/components/ui/empty-state";
+import { IconButton } from "@/components/ui/icon-button";
 import { SearchInput } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { LoadingLabel } from "@/components/ui/skeleton";
 import { todayIso } from "@/lib/format";
 import { useDebounced } from "@/lib/hooks";
@@ -15,16 +30,27 @@ import { useOverlay } from "@/lib/overlay";
 import { useDesktopLayout } from "@/lib/platform";
 import { errorMessage } from "@/lib/queries";
 import {
+  DEFAULT_DIR,
+  listSearchOf,
+  type SortKey,
+  type SubscriptionsSearch,
+} from "@/lib/search-params";
+import {
+  dirLabel,
+  SORT_OPTIONS,
+  sortSubscriptions,
   STATUS_FILTERS,
   useSubscriptionList,
   useTicketMeter,
   type StatusFilter,
 } from "@/lib/subscriptions";
 import type { SubscriptionView } from "@/lib/types";
+import { activeFilterCount, FilterPanel, filtersOf } from "./list-filters";
 
-// 订阅页（.ui/layouts.md）：搜索框 + 状态筛选胶囊 + 票根列表，按下一个事件的剩余天数排，已到期排最后。
-// 桌面：列表一栏 + 详情一栏，各自滚动，选中的票描边；手机：整页滚动，点票进入详情（/subscriptions/$id）。
-// 搜索词和筛选写在地址里，从详情返回时原样恢复。
+// 订阅页（.ui/layouts.md）：搜索框 + 状态筛选胶囊 + 排序（依据 + 方向）+ 更多筛选 + 票根列表。
+// 默认按下一个事件的剩余天数排，已到期、已归档排最后。搜索、筛选、排序都写在地址里（替换历史，不新增），
+// 从详情返回时原样恢复。桌面：列表一栏 + 详情一栏，各自滚动，选中的票描边并滚到可见位置；
+// 手机：整页滚动，点票进入详情（/subscriptions/$id）。列表末尾保留一行「新建订阅」。
 
 const route = getRouteApi("/app/subscriptions");
 
@@ -38,7 +64,7 @@ export function SubscriptionsPage() {
       <div className="grid h-full min-h-0 grid-cols-[clamp(300px,40%,420px)_minmax(0,1fr)]">
         <section aria-label="订阅列表" className="flex min-h-0 flex-col border-r border-line">
           <div className="grid gap-2.5 border-b border-line px-4 pt-3.5 pb-3">
-            <ListFilters list={list} />
+            <ListToolbar list={list} />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6">
             <TicketList list={list} selectedId={params.id} />
@@ -55,7 +81,7 @@ export function SubscriptionsPage() {
   if (params.id) return <Outlet />;
   return (
     <div className="grid gap-3">
-      <ListFilters list={list} />
+      <ListToolbar list={list} />
       <TicketList list={list} />
     </div>
   );
@@ -77,38 +103,69 @@ function useListState() {
   const [text, setText] = useState(search.q ?? "");
   const q = useDebounced(text.trim(), 250);
   const status: StatusFilter = search.status ?? "all";
+  const sort: SortKey = search.sort ?? "next_event";
+  const dir = search.dir ?? DEFAULT_DIR[sort];
+
+  // 外部改了地址里的搜索词（例如从搜索跳转过来）时，输入框跟着变
+  const lastUrlQ = useRef(search.q ?? "");
+  useEffect(() => {
+    if ((search.q ?? "") !== lastUrlQ.current) {
+      lastUrlQ.current = search.q ?? "";
+      setText(search.q ?? "");
+    }
+  }, [search.q]);
 
   // 停止输入后把搜索词写进地址（替换当前历史，不新增）
   useEffect(() => {
     if ((search.q ?? "") === q) return;
+    lastUrlQ.current = q;
     void navigate({ to: ".", search: (prev) => ({ ...prev, q: q || undefined }), replace: true });
   }, [q, search.q, navigate]);
 
-  const query = useSubscriptionList(q);
+  const update = (patch: Partial<SubscriptionsSearch>) =>
+    void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
+
+  const query = useSubscriptionList(q, filtersOf(search));
   const all = useMemo(() => query.data ?? [], [query.data]);
   const today = todayIso();
   const match = (STATUS_FILTERS.find((f) => f.value === status) ?? STATUS_FILTERS[0]!).match;
-  const visible = useMemo(() => sortTickets(all.filter(match), today), [all, match, today]);
+  const visible = useMemo(
+    () => sortSubscriptions(all.filter(match), sort, dir, today),
+    [all, match, sort, dir, today],
+  );
+  const extra = activeFilterCount(search);
 
   return {
+    search,
     text,
     setText,
     q,
     status,
-    setStatus: (next: StatusFilter) =>
-      void navigate({
-        to: ".",
-        search: (prev) => ({ ...prev, status: next === "all" ? undefined : next }),
-        replace: true,
-      }),
+    sort,
+    dir,
+    extra,
+    update,
+    setStatus: (next: StatusFilter) => update({ status: next === "all" ? undefined : next }),
+    setSort: (next: SortKey) =>
+      update({ sort: next === "next_event" ? undefined : next, dir: undefined }),
+    toggleDir: () => {
+      const next = dir === "asc" ? "desc" : "asc";
+      update({ dir: next === DEFAULT_DIR[sort] ? undefined : next });
+    },
     clear: () => {
       setText("");
+      lastUrlQ.current = "";
       void navigate({
         to: ".",
-        search: (prev) => ({ ...prev, q: undefined, status: undefined }),
+        search: (prev) => ({
+          ...listSearchOf({}),
+          sort: (prev as SubscriptionsSearch).sort,
+          dir: (prev as SubscriptionsSearch).dir,
+        }),
         replace: true,
       });
     },
+    filtered: Boolean(q) || status !== "all" || extra > 0,
     query,
     all,
     visible,
@@ -120,10 +177,17 @@ function useListState() {
   };
 }
 
-function ListFilters({ list }: { list: ListState }) {
+function ListToolbar({ list }: { list: ListState }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   return (
     <>
-      <SearchInput value={list.text} onValueChange={list.setText} />
+      <search>
+        <SearchInput
+          value={list.text}
+          onValueChange={list.setText}
+          title="匹配名称、套餐、账号、用途和备注"
+        />
+      </search>
       <Chips
         aria-label="按状态筛选"
         value={list.status}
@@ -135,6 +199,38 @@ function ListFilters({ list }: { list: ListState }) {
           count: list.query.data ? list.counts[f.value] : undefined,
         }))}
       />
+      <div className="flex items-center gap-1.5">
+        <Select
+          size="compact"
+          aria-label="排序依据"
+          value={list.sort}
+          options={SORT_OPTIONS}
+          onValueChange={list.setSort}
+          className="w-auto min-w-0"
+        />
+        <IconButton
+          icon={list.dir === "asc" ? ArrowUpNarrowWide : ArrowDownWideNarrow}
+          label={`顺序：${dirLabel(list.sort, list.dir)}`}
+          onClick={list.toggleDir}
+        />
+        <span className="flex-1" />
+        <Button
+          size="sm"
+          variant={list.extra > 0 ? "primary" : "secondary"}
+          icon={SlidersHorizontal}
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen(true)}
+        >
+          筛选
+          {list.extra > 0 && <span className="num text-[15px] leading-none">{list.extra}</span>}
+        </Button>
+      </div>
+      <FilterPanel
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        search={list.search}
+        onChange={list.update}
+      />
     </>
   );
 }
@@ -142,6 +238,14 @@ function ListFilters({ list }: { list: ListState }) {
 function TicketList({ list, selectedId }: { list: ListState; selectedId?: string }) {
   const navigate = useNavigate();
   const { query, visible } = list;
+  const desktop = useDesktopLayout();
+
+  // 从搜索、近期等处打开某个订阅时，桌面列表滚到这一项
+  useEffect(() => {
+    if (!desktop || !selectedId) return;
+    const el = document.querySelector(`[data-ticket-id="${CSS.escape(selectedId)}"]`);
+    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [desktop, selectedId, visible.length]);
 
   if (query.isPending) {
     return (
@@ -167,7 +271,7 @@ function TicketList({ list, selectedId }: { list: ListState; selectedId?: string
       />
     );
   }
-  if (list.all.length === 0 && !list.q) {
+  if (list.all.length === 0 && !list.filtered) {
     return (
       <EmptyState
         icon={Ticket}
@@ -193,10 +297,12 @@ function TicketList({ list, selectedId }: { list: ListState; selectedId?: string
           <motion.li
             key={sub.id}
             layout="position"
+            data-ticket-id={sub.id}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={motionTokens.base}
+            className={cn("relative", sub.archived_at && "opacity-60")}
           >
             <TicketRow
               sub={sub}
@@ -206,12 +312,29 @@ function TicketList({ list, selectedId }: { list: ListState; selectedId?: string
                 void navigate({
                   to: "/subscriptions/$id",
                   params: { id: sub.id },
-                  search: (prev) => ({ ...prev, overlay: undefined, draft: undefined }),
+                  search: (prev) => listSearchOf(prev),
+                  // 桌面上切换选中项不新增历史；手机进入二级页要能返回
+                  replace: desktop && Boolean(selectedId),
                 })
               }
             />
+            {sub.archived_at && (
+              <Badge icon={Archive} className="absolute top-2 right-[92px] desk:right-[88px]">
+                已归档
+              </Badge>
+            )}
           </motion.li>
         ))}
+        <motion.li key="__new" layout="position" transition={motionTokens.base}>
+          <button
+            type="button"
+            onClick={list.create}
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-[14px] border border-dashed border-line text-[15px] text-ink-2 transition-colors duration-120 ease-ui hover:border-ink-3 hover:text-ink desk:h-12 desk:text-[14px]"
+          >
+            <Plus aria-hidden className="size-[18px]" />
+            新建订阅
+          </button>
+        </motion.li>
       </AnimatePresence>
     </ul>
   );
@@ -236,6 +359,7 @@ function TicketRow({
       meter={meter}
       meterLoading={loading}
       selected={selected}
+      aria-current={selected ? "true" : undefined}
       onClick={onOpen}
     />
   );

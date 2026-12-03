@@ -38,21 +38,23 @@ export function DesktopShell({ children }: { children: ReactNode }) {
         </div>
         <h1 className="min-w-0 shrink-0 truncate pr-4 pl-5 text-[18px] font-semibold">{title}</h1>
         <div className="flex min-w-0 flex-1 justify-center px-2">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className={cn(
-              "flex h-9 w-full max-w-[440px] min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-bg px-3 text-ink-3",
-              "transition-colors duration-120 ease-ui hover:border-ink-3 hover:text-ink-2",
-            )}
-          >
-            <Search aria-hidden className="size-[18px] shrink-0" />
-            <span className="min-w-0 flex-1 truncate text-left">搜索</span>
-            <span className="flex shrink-0 gap-0.5">
-              <Kbd>{modKey}</Kbd>
-              <Kbd>K</Kbd>
-            </span>
-          </button>
+          <Tip content="按名称、套餐、用途搜索订阅和服务" shortcut={`${modKey}+K`}>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className={cn(
+                "flex h-9 w-full max-w-[440px] min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-bg px-3 text-ink-3",
+                "transition-colors duration-120 ease-ui hover:border-ink-3 hover:text-ink-2",
+              )}
+            >
+              <Search aria-hidden className="size-[18px] shrink-0" />
+              <span className="min-w-0 flex-1 truncate text-left">搜索</span>
+              <span className="flex shrink-0 gap-0.5">
+                <Kbd>{modKey}</Kbd>
+                <Kbd>K</Kbd>
+              </span>
+            </button>
+          </Tip>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 pr-3 pl-2">
           <Button variant="primary" size="sm" icon={Plus} onClick={() => creating.show()}>

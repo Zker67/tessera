@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { useOverlay } from "@/lib/overlay";
 import { hasTitleBar } from "@/lib/platform";
 import { Logo } from "./brand";
@@ -12,11 +13,14 @@ import { ThemeButton } from "./theme-button";
 // 手机布局（宽度 < 720）：整页滚动，没有内部滚动条；底部导航 4 项 + 右下角「新建」。
 // Android 上页面排在系统状态栏和导航栏之间，不需要顶栏；Windows 窗口缩窄时也用这套布局，
 // 这时顶部保留一条可拖动的窗口顶栏。订阅详情等二级页面盖住底部导航，自己带返回。
+// 一级页面顶部是页面标题 + 搜索按钮，点开全屏搜索（/search）。
 
 export function MobileShell({ children }: { children: ReactNode }) {
   const creating = useOverlay("new");
   const title = usePageTitle();
   const hideNav = useHideMobileNav();
+  const navigate = useNavigate();
+  const openSearch = () => void navigate({ to: "/search" });
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -24,10 +28,16 @@ export function MobileShell({ children }: { children: ReactNode }) {
         <header className="titlebar sticky top-0 z-30 flex items-center gap-2.5 border-b border-line bg-card pl-3">
           <Logo className="size-7 rounded-[8px]" />
           <h1 className="min-w-0 flex-1 truncate text-[16px] font-semibold">{title}</h1>
+          {!hideNav && <IconButton icon={Search} label="搜索" onClick={openSearch} />}
           <ThemeButton className="mr-1" />
         </header>
-      ) : (
+      ) : hideNav ? (
         <h1 className="sr-only">{title}</h1>
+      ) : (
+        <header className="flex items-center gap-2 px-4 pt-3">
+          <h1 className="min-w-0 flex-1 truncate text-[22px] font-bold">{title}</h1>
+          <IconButton icon={Search} label="搜索" onClick={openSearch} className="-mr-2" />
+        </header>
       )}
       <main
         className={cn(

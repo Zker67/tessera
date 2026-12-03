@@ -1,7 +1,18 @@
 import { QueryClient, useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
+import { label } from "./labels";
 import { notify } from "./toast";
-import type { Account, Category, EntityType, Meta, Row, Service, Settings, Tag } from "./types";
+import type {
+  Account,
+  Category,
+  EntityType,
+  Meta,
+  MetaSchema,
+  Row,
+  Service,
+  Settings,
+  Tag,
+} from "./types";
 
 // 数据层：移植自 apps/web/src/lib/queries.ts。
 
@@ -21,6 +32,8 @@ export const keys = {
   theme: ["theme"] as const,
   session: ["session"] as const,
   meta: ["meta"] as const,
+  metaSchema: (type: EntityType) => ["meta", type] as const,
+  links: (query: Record<string, unknown>) => ["links", query] as const,
   records: (type: EntityType, filters?: Record<string, string | boolean | undefined>) =>
     ["records", type, filters ?? {}] as const,
   record: (type: EntityType, id: string) => ["record", type, id] as const,
@@ -84,6 +97,14 @@ export const useAccounts = (serviceId?: string, includeArchived = false) =>
 export const useMeta = () =>
   useQuery<Meta>({ queryKey: keys.meta, queryFn: api.meta, staleTime: Infinity });
 
+/** 某类记录的新建 / 更新 schema（表单校验用），整个运行期间只取一次。 */
+export const useMetaSchema = (type: EntityType) =>
+  useQuery<MetaSchema>({
+    queryKey: keys.metaSchema(type),
+    queryFn: () => api.metaSchema(type),
+    staleTime: Infinity,
+  });
+
 export const useSettings = () =>
   useQuery<Settings>({ queryKey: keys.settings, queryFn: api.settings });
 
@@ -92,6 +113,29 @@ export function invalidateData() {
   return queryClient.invalidateQueries({
     predicate: (q) => !LOCAL_KEYS.has((q.queryKey as QueryKey)[0]),
   });
+}
+
+export function isConflict(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "version_conflict";
+}
+
+/** 版本冲突：别处（另一台设备、MCP）先改了这条记录。提示后可以一键刷新。 */
+export function notifyConflict() {
+  notify.action("数据已被修改，刷新后重试", { label: "刷新", onClick: invalidateData }, "error");
+}
+
+/** 依赖冲突里的引用说明，例如「订阅 2 条、账号 1 条」。 */
+export function dependentsText(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "dependency_conflict") return null;
+  const deps = error.dependents;
+  if (deps.length === 0) return null;
+  return deps.map((d) => `${label("entity_type", d.entity_type)} ${d.count} 条`).join("、");
+}
+
+/** 写操作失败的统一提示：版本冲突给「刷新」，其他写明原因。 */
+export function notifyError(error: unknown, prefix?: string) {
+  if (isConflict(error)) notifyConflict();
+  else notify.error(prefix ? `${prefix}：${errorMessage(error)}` : errorMessage(error));
 }
 
 export function errorMessage(error: unknown): string {
@@ -129,7 +173,8 @@ export function useWrite<TArgs, TResult>(
     },
     onError: (error) => {
       if (options.onError?.(error)) return;
-      notify.error(errorMessage(error));
+      if (isConflict(error)) notifyConflict();
+      else notify.error(errorMessage(error));
     },
   });
 }

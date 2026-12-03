@@ -31,6 +31,7 @@ func main() {
 	mygo.Bind(&Connection{s: s})
 	mygo.Bind(&API{s: s})
 	mygo.Bind(&Appearance{s: s})
+	mygo.Bind(&System{s: s})
 
 	// 窗口一出现就是保存的外观（Run 时生效）。
 	applyTheme(prefs.get().theme())

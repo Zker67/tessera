@@ -44,6 +44,17 @@ export interface Device {
   created_at: string;
 }
 
+/** ExportResult 是导出的结果：Saved 为空表示用户取消了保存。 */
+export interface ExportResult {
+  /** Saved 是文件存到的位置（桌面是路径，Android 是系统给的 content URI）。 */
+  saved: string;
+  /** Name 是建议的文件名，例如 tessera-export-2026-12-02.json。 */
+  name: string;
+  /** Status 是服务端的状态码；400 及以上时 Error 是错误体（见 docs/api.md），没有保存文件。 */
+  status: number;
+  error?: unknown;
+}
+
 /** Platform 是换取设备令牌时报给服务端的平台。 */
 export type Platform = "windows" | "android" | "other";
 
@@ -95,4 +106,20 @@ export const Appearance = {
   setTheme: bind<[Theme], Theme>("Appearance.SetTheme", (theme: Theme) => [theme]),
   /** Theme 返回保存的外观。 */
   theme: bind<[], Theme>("Appearance.Theme", () => []),
+} as const;
+
+/**
+ * System 是页面要用的几项系统能力：用系统浏览器打开链接、写剪贴板、把导出文件存到用户选的位置。
+ * 都只接受页面给的普通数据；导出由 Go 带令牌取数据，令牌不经过页面。
+ */
+export const System = {
+  /** CopyText 把文字写进系统剪贴板（例如新建 MCP 令牌后复制明文）。 */
+  copyText: bind<[string], void>("System.CopyText", (text: string) => [text]),
+  /**
+   * ExportData 取 GET /api/export 的全部业务数据，让用户选位置保存成 JSON 文件。
+   * 文件名带上日期；服务端返回错误时把状态码和错误体交给页面处理（与 API.Request 相同）。
+   */
+  exportData: bind<[], ExportResult>("System.ExportData", () => []),
+  /** OpenURL 用系统默认浏览器打开 http / https 链接（订阅的功能入口、管理页等）。 */
+  openURL: bind<[string], void>("System.OpenURL", (link: string) => [link]),
 } as const;

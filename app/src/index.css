@@ -619,3 +619,115 @@ select {
     transition-duration: 0s !important;
   }
 }
+
+/* ---------- 花费：月均拼图 ---------- */
+
+/* 拼图底是灰缝色，色块之间留 3px 缝、外缘 1.5px（.ui/components.md「月均拼图」） */
+.mosaic {
+  position: relative;
+  border-radius: 8px;
+  background: var(--grout);
+  overflow: hidden;
+}
+.mosaic-area {
+  position: absolute;
+  inset: 1.5px;
+}
+.mosaic-tile {
+  position: absolute;
+  padding: 1.5px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  outline: none;
+}
+.mosaic-tile > .mt-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1px;
+  height: 100%;
+  padding: 8px;
+  border-radius: 3px;
+  background: var(--tc);
+  color: var(--tk);
+  overflow: hidden;
+  text-align: left;
+  transition:
+    filter var(--dur-fast) var(--ease-ui),
+    transform var(--dur-fast) var(--ease-ui);
+}
+/* 同分类花纹：色块文字色，透明度 0.13 */
+.mosaic-tile > .mt-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tk);
+  opacity: 0.13;
+  mask: var(--pm) 0 0 repeat;
+  pointer-events: none;
+}
+/* 按原台账月费用估算：叠 135° 斜纹 */
+.mosaic-tile[data-legacy] > .mt-face::after,
+.mosaic-hatch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tk, var(--card)) 26%, transparent) 0 5px,
+    transparent 5px 11px
+  );
+  pointer-events: none;
+}
+.mosaic-tile .mt-name {
+  position: relative;
+  overflow: hidden;
+  font-weight: 650;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mosaic-tile .mt-amount {
+  position: relative;
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.mosaic-tile .mt-initial {
+  position: relative;
+  margin: auto;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 16px;
+}
+@media (hover: hover) {
+  .mosaic-tile:hover > .mt-face {
+    filter: brightness(1.08) saturate(1.06);
+  }
+}
+.mosaic-tile:active > .mt-face {
+  transform: scale(0.97);
+}
+.mosaic-tile:focus-visible {
+  z-index: 2;
+}
+.mosaic-tile:focus-visible > .mt-face {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+/* 图例里「原台账估算」的小色块 */
+.mosaic-hatch {
+  position: relative;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 4px;
+  background: var(--ink-3);
+  overflow: hidden;
+}

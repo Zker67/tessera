@@ -7,7 +7,9 @@ import type {
   AuditEntry,
   BalanceView,
   EntityType,
+  Link,
   Meta,
+  MetaSchema,
   Page,
   ReminderJob,
   Row,
@@ -216,17 +218,20 @@ export const api = {
   upcoming: (days = 30) => request<Upcoming>("/api/upcoming", { query: { days } }),
   spending: (query?: Query) => request<SpendingSummary>("/api/spending", { query }),
   balances: (query: Query) => request<BalanceView[]>("/api/balances", { query }),
-  recordBalance: (body: {
-    entitlement_id: string;
-    value: number | null;
-    value_kind?: string;
-    observed_at: string | null;
-    source_note?: string | null;
-  }) =>
+  recordBalance: (
+    body: {
+      entitlement_id: string;
+      value: number | null;
+      value_kind?: string;
+      observed_at: string | null;
+      source_note?: string | null;
+    },
+    requestId = newRequestId(),
+  ) =>
     request<WriteResult & { is_latest: boolean }>("/api/balances", {
       method: "POST",
       body,
-      idempotencyKey: newRequestId(),
+      idempotencyKey: requestId,
     }),
 
   reminderJobs: (query?: Query) => request<Page<ReminderJob>>("/api/reminder-jobs", { query }),
@@ -249,5 +254,9 @@ export const api = {
   revokeDevice: (id: string) =>
     request<AppDevice>(`/api/app-devices/${id}/revoke`, { method: "POST" }),
   audit: (query: Query) => request<AuditEntry[]>("/api/audit", { query }),
+  /** 入口视图：订阅级入口覆盖服务级同类入口 */
+  links: (query: { service_id?: string; subscription_id?: string }) =>
+    request<Link[]>("/api/links", { query }),
+  metaSchema: (type: EntityType) => request<MetaSchema>(`/api/meta/${type}`),
   backup: () => request<{ file: string; note: string }>("/api/backup", { method: "POST" }),
 };

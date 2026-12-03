@@ -8,7 +8,8 @@ import {
   Ticket,
   type LucideIcon,
 } from "lucide-react";
-import { ticketMeter } from "@/components/ticket/ticket";
+import { sortTickets, ticketMeter } from "@/components/ticket/ticket";
+import { DEFAULT_DIR, type SortDir, type SortKey } from "./search-params";
 import { api } from "./api";
 import { keys } from "./queries";
 import type { SubscriptionView } from "./types";
@@ -46,23 +47,49 @@ export function isStatusFilter(value: unknown): value is StatusFilter {
   return STATUS_FILTERS.some((f) => f.value === value);
 }
 
-async function fetchAll(q: string, signal: AbortSignal): Promise<SubscriptionView[]> {
+/** 列表的服务端筛选（GET /api/subscriptions 的参数）；状态筛选在本地做，好给每个胶囊算数量。 */
+export type ListFilters = Partial<
+  Record<
+    | "category_id"
+    | "tag"
+    | "account_id"
+    | "service_id"
+    | "source_type"
+    | "auto_renew"
+    | "credit_based"
+    | "availability"
+    | "include_archived",
+    string | boolean | undefined
+  >
+>;
+
+async function fetchAll(
+  q: string,
+  filters: ListFilters,
+  signal: AbortSignal,
+): Promise<SubscriptionView[]> {
   const items: SubscriptionView[] = [];
   let cursor: string | null = null;
   do {
-    const page = await api.subscriptions({ q: q || undefined, limit: 100, cursor }, signal);
+    const page = await api.subscriptions(
+      { ...filters, q: q || undefined, limit: 100, cursor },
+      signal,
+    );
     items.push(...page.items);
     cursor = page.next_cursor;
   } while (cursor);
   return items;
 }
 
-/** 匹配搜索词的全部订阅（不含已归档）。换搜索词时保留上一次的结果，避免列表闪空。 */
-export function useSubscriptionList(q: string) {
+/** 匹配搜索词和筛选的全部订阅（默认不含已归档）。换条件时保留上一次的结果，避免列表闪空。 */
+export function useSubscriptionList(q: string, filters: ListFilters = {}) {
   const query = q.trim();
+  const clean = Object.fromEntries(
+    Object.entries(filters).filter(([, v]) => v !== undefined && v !== "" && v !== false),
+  ) as ListFilters;
   return useQuery<SubscriptionView[]>({
-    queryKey: keys.subscriptions({ q: query }),
-    queryFn: ({ signal }) => fetchAll(query, signal),
+    queryKey: keys.subscriptions({ q: query, ...clean }),
+    queryFn: ({ signal }) => fetchAll(query, clean, signal),
     placeholderData: keepPreviousData,
   });
 }
@@ -91,4 +118,48 @@ export function useTicketMeter(sub: SubscriptionView) {
     meter: creditBased && query.data ? ticketMeter(query.data) : undefined,
     loading: creditBased && query.isPending,
   };
+}
+
+export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: "next_event", label: "下一个事件" },
+  { value: "title", label: "名称" },
+  { value: "updated", label: "最近修改" },
+];
+
+/** 排序方向的说明（方向按钮的 tooltip）。 */
+export function dirLabel(key: SortKey, dir: SortDir): string {
+  if (key === "next_event") return dir === "asc" ? "近 → 远" : "远 → 近";
+  if (key === "title") return dir === "asc" ? "A → Z" : "Z → A";
+  return dir === "desc" ? "新 → 旧" : "旧 → 新";
+}
+
+/**
+ * 列表排序（只是展示顺序）：下一个事件按剩余天数，已到期、已归档始终排在最后；
+ * 名称按中文排序；最近修改按 updated_at。方向切换只在同一组内反转。
+ */
+export function sortSubscriptions(
+  subs: SubscriptionView[],
+  key: SortKey,
+  dir: SortDir = DEFAULT_DIR[key],
+  today?: string,
+): SubscriptionView[] {
+  if (key === "next_event") {
+    const sorted = sortTickets(subs, today);
+    if (dir === "asc") return sorted;
+    const group = (s: SubscriptionView) =>
+      s.archived_at
+        ? 3
+        : s.usage_status === "expired" || s.usage_status === "revoked"
+          ? 2
+          : s.next_event
+            ? 0
+            : 1;
+    return [...sorted].sort((a, b) => group(a) - group(b) || sorted.indexOf(b) - sorted.indexOf(a));
+  }
+  const cmp =
+    key === "title"
+      ? (a: SubscriptionView, b: SubscriptionView) => a.title.localeCompare(b.title, "zh-CN")
+      : (a: SubscriptionView, b: SubscriptionView) => a.updated_at.localeCompare(b.updated_at);
+  const sorted = [...subs].sort(cmp);
+  return dir === "asc" ? sorted : sorted.reverse();
 }

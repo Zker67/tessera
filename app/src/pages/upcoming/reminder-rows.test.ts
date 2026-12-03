@@ -1,0 +1,113 @@
+import { describe, expect, test } from "vite-plus/test";
+import type { ReminderJob, UpcomingEvent } from "@/lib/types";
+import { groupByDate, reminderRows, stampCaption } from "./reminder-rows";
+
+const job = (over: Partial<ReminderJob>): ReminderJob =>
+  ({
+    id: "j",
+    event_type: "charge",
+    target_type: "subscriptions",
+    target_id: "sub_a",
+    subscription_id: "sub_a",
+    title: "Lumen AI",
+    event_at: "2026-12-05",
+    channel: "in_app",
+    status: "sent",
+    acknowledged_at: null,
+    last_error: null,
+    ...over,
+  }) as ReminderJob;
+
+const event = (over: Partial<UpcomingEvent>): UpcomingEvent => ({
+  event_type: "charge",
+  target_type: "subscriptions",
+  target_id: "sub_a",
+  subscription_id: "sub_a",
+  event_at: "2026-12-05",
+  title: "Lumen AI",
+  label: "预计扣费",
+  days_left: 3,
+  date: null,
+  ...over,
+});
+
+describe("未处理提醒的行", () => {
+  test("同一个事件的多条提醒合成一行，处理时一起标记", () => {
+    const rows = reminderRows([job({ id: "a" }), job({ id: "b" })], [], []);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ ackJobIds: ["a", "b"], fromEvent: false, date: "2026-12-05" });
+  });
+
+  test("待发送和已处理的不算；不同事件分行", () => {
+    const rows = reminderRows(
+      [
+        job({ id: "a" }),
+        job({ id: "p", status: "pending" }),
+        job({ id: "k", acknowledged_at: "2026-12-01T00:00:00Z" }),
+        job({ id: "e", event_type: "expiry", event_at: "2026-12-07" }),
+      ],
+      [],
+      [],
+    );
+    expect(rows.map((r) => [r.eventType, r.ackJobIds])).toEqual([
+      ["charge", ["a"]],
+      ["expiry", ["e"]],
+    ]);
+  });
+
+  test("发送失败的提醒挂到对应的行上，ntfy 失败的另起一行只能重试", () => {
+    const rows = reminderRows(
+      [job({ id: "a", status: "failed", last_error: "超时" })],
+      [
+        job({ id: "a", status: "failed" }),
+        job({
+          id: "n",
+          channel: "ntfy",
+          status: "failed",
+          event_type: "expiry",
+          event_at: "2026-12-09",
+        }),
+      ],
+      [],
+    );
+    expect(rows[0]).toMatchObject({ ackJobIds: ["a"] });
+    expect(rows[0]!.failed.map((j) => j.id)).toEqual(["a"]);
+    expect(rows[1]).toMatchObject({ eventType: "expiry", ackJobIds: [] });
+    expect(rows[1]!.failed.map((j) => j.id)).toEqual(["n"]);
+  });
+
+  test("3 天内的扣费事件补进来，已有提醒时不重复；更远的、非扣费的不补", () => {
+    const rows = reminderRows(
+      [job({ id: "a" })],
+      [],
+      [
+        event({}),
+        event({
+          subscription_id: "sub_b",
+          target_id: "sub_b",
+          event_at: "2026-12-04",
+          days_left: 2,
+        }),
+        event({ subscription_id: "sub_c", target_id: "sub_c", days_left: 10 }),
+        event({ event_type: "expiry", subscription_id: "sub_d", target_id: "sub_d", days_left: 1 }),
+      ],
+    );
+    expect(rows.map((r) => [r.subscriptionId, r.fromEvent])).toEqual([
+      ["sub_b", true],
+      ["sub_a", false],
+    ]);
+  });
+});
+
+test("时间线按日期分组，日期戳小字", () => {
+  const groups = groupByDate([
+    event({ event_at: "2026-12-07" }),
+    event({ event_at: "2026-12-05" }),
+    event({ event_at: "2026-12-07", event_type: "expiry" }),
+  ]);
+  expect(groups.map((g) => [g.date, g.events.length])).toEqual([
+    ["2026-12-05", 1],
+    ["2026-12-07", 2],
+  ]);
+  expect(stampCaption("2026-12-03")).toBe("12月 周四");
+});

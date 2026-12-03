@@ -14,28 +14,40 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { ConversionNote, CurrencyLines, Money } from "@/components/money/money";
 import { CategorySeal } from "@/components/ticket/category-seal";
 import { TicketCard, TicketSkeleton, TicketView } from "@/components/ticket/ticket-card";
 import type { TicketMeter, TicketModel } from "@/components/ticket/ticket";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
+import { Combobox } from "@/components/ui/combobox";
 import { CommandPalette, type CommandItem } from "@/components/ui/command";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
+import { CyclePicker } from "@/components/ui/cycle-picker";
+import { DataTable } from "@/components/ui/data-table";
+import { DateInput } from "@/components/ui/date-picker";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Input, SearchInput } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { ListRow } from "@/components/ui/list-row";
 import { Menu } from "@/components/ui/menu";
 import { Modal } from "@/components/ui/modal";
+import { Faint, Panel, PropList } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Stepper } from "@/components/ui/stepper";
 import { Switch } from "@/components/ui/switch";
+import { Tabs } from "@/components/ui/tabs";
+import { TagInput } from "@/components/ui/tag-input";
+import { Textarea } from "@/components/ui/textarea";
+import type { CycleState } from "@/lib/cycle";
 import { notify } from "@/lib/toast";
 
 // 组件陈列（只在开发时有，/gallery）：G5 写页面前在这里看组件的状态和交互。
@@ -161,6 +173,17 @@ const DEMO_ITEMS: CommandItem[] = [
   },
 ];
 
+const SERVICES = [
+  { value: "svc1", label: "Lumen AI", detail: "AI 工具" },
+  { value: "svc2", label: "Cloudnest", detail: "存储" },
+  { value: "svc3", label: "Vexa Music", detail: "影音" },
+];
+
+const RATE_ROWS = [
+  { id: "r1", pair: "1 USD = 7.11 CNY", asOf: "2026-11-30", source: "手动" },
+  { id: "r2", pair: "1 EUR = 7.72 CNY", asOf: "2026-11-02", source: "银行牌价" },
+];
+
 export function GalleryPage() {
   const [dialog, setDialog] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -175,6 +198,13 @@ export function GalleryPage() {
   const [on, setOn] = useState(true);
   const [days, setDays] = useState(3);
   const [selected, setSelected] = useState("t1");
+  const [service, setService] = useState("svc1");
+  const [money, setMoney] = useState("USD");
+  const [date, setDate] = useState("");
+  const [cycle, setCycle] = useState<CycleState>({ mode: "recurring", count: "1", unit: "month" });
+  const [tags, setTags] = useState(["写作", "代码"]);
+  const [tab, setTab] = useState<"overview" | "balances" | "payments" | "more">("overview");
+  const [notes, setNotes] = useState("");
 
   const results = DEMO_ITEMS.filter(
     (i) => !query.trim() || i.label.toLowerCase().includes(query.trim().toLowerCase()),
@@ -315,6 +345,127 @@ export function GalleryPage() {
             <CategorySeal category="AI 工具" />
             <CategorySeal category="影音" />
           </Row>
+        </Block>
+
+        <Block title="表单控件（G5）">
+          <div className="grid gap-4 desk:grid-cols-2">
+            <Field label="服务" required hint="搜不到时可以直接新建">
+              {(control) => (
+                <Combobox
+                  {...control}
+                  value={service}
+                  onValueChange={setService}
+                  options={SERVICES}
+                  onCreate={(q) => {
+                    notify.info(`新建服务「${q}」`);
+                    return Promise.resolve("svc1");
+                  }}
+                />
+              )}
+            </Field>
+            <Field label="币种">
+              {(control) => <CurrencyPicker {...control} value={money} onValueChange={setMoney} />}
+            </Field>
+            <Field label="下次扣费日">
+              {(control) => (
+                <DateInput
+                  {...control}
+                  value={date}
+                  onValueChange={setDate}
+                  suggestions={[
+                    { value: "2027-01-05", label: "2027-01-05" },
+                    { value: "2027-02-05", label: "2027-02-05" },
+                  ]}
+                />
+              )}
+            </Field>
+            <Field label="计费周期">
+              {(control) => <CyclePicker {...control} value={cycle} onValueChange={setCycle} />}
+            </Field>
+            <Field label="标签">
+              {(control) => (
+                <TagInput
+                  {...control}
+                  value={tags}
+                  onValueChange={setTags}
+                  suggestions={["写作", "代码", "翻译", "图像"]}
+                />
+              )}
+            </Field>
+            <Field label="备注">
+              {(control) => (
+                <Textarea {...control} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              )}
+            </Field>
+          </div>
+        </Block>
+
+        <Block title="分区与数据（G5）">
+          <Tabs
+            aria-label="订阅详情分段"
+            value={tab}
+            onValueChange={setTab}
+            options={[
+              { value: "overview", label: "概况" },
+              { value: "balances", label: "权益与余额", count: 2 },
+              { value: "payments", label: "付款" },
+              { value: "more", label: "更多" },
+            ]}
+          />
+          <div className="grid gap-3 desk:grid-cols-2">
+            <Panel title="价格与周期" icon={Wallet} actions={<InfoTip content="仅供参考" />}>
+              <PropList
+                items={[
+                  {
+                    key: "price",
+                    label: "当前价格",
+                    value: <Money amount="20.00" currency="USD" />,
+                  },
+                  { key: "cycle", label: "周期", value: "每月" },
+                  { key: "renew", label: "续费价格", value: <Faint>未记录</Faint> },
+                ]}
+              />
+            </Panel>
+            <Panel title="本月实付" icon={Wallet}>
+              <CurrencyLines
+                totals={[
+                  { currency: "CNY", amount: "83.00" },
+                  { currency: "USD", amount: "62.99" },
+                  { currency: "EUR", amount: "5.00" },
+                ]}
+              />
+              <ConversionNote
+                converted={{
+                  currency: "CNY",
+                  amount: null,
+                  partial_amount: "530.86",
+                  missing_rates: ["EUR"],
+                  rates_used: [
+                    {
+                      from: "USD",
+                      to: "CNY",
+                      rate: "7.11",
+                      inverse: false,
+                      as_of: "2026-11-30",
+                      source: "手动",
+                    },
+                  ],
+                  note: "折算仅供参考",
+                }}
+              />
+            </Panel>
+          </div>
+          <DataTable
+            aria-label="汇率"
+            rows={RATE_ROWS}
+            rowKey={(r) => r.id}
+            onRowClick={(r) => notify.info(r.pair)}
+            columns={[
+              { key: "pair", header: "汇率", grow: true, render: (r) => r.pair },
+              { key: "asOf", header: "日期", render: (r) => r.asOf },
+              { key: "source", header: "来源", render: (r) => r.source },
+            ]}
+          />
         </Block>
 
         <Block title="弹层">
