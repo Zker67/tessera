@@ -100,3 +100,15 @@ bearer_token_env_var = "TESSERA_MCP_TOKEN"
 | `internal`             | 服务器内部错误（`retryable: true`）       | 稍后重试               |
 
 令牌无效或已吊销时，连接阶段直接返回 HTTP 401。
+
+## Go 服务端的协议层差异（2026-12-02）
+
+服务端改用官方 Go SDK（`github.com/modelcontextprotocol/go-sdk` v1.9.0）后，工具名、参数 schema、输出结构和鉴权都与原 TS 版一致，以下协议层细节不同，均在 MCP 规范允许范围内：
+
+| 情况                   | Go 版                          | 原 TS 版             |
+| ---------------------- | ------------------------------ | -------------------- |
+| 调用不存在的工具       | JSON-RPC 错误 -32602，HTTP 400 | 同样的错误，HTTP 200 |
+| `GET /mcp`             | 405 纯文本                     | 405 JSON-RPC 错误体  |
+| 旧协议版本的 POST 响应 | JSON                           | SSE                  |
+| `initialize` 能力      | 多一个 `logging`               | —                    |
+| `tools/list`           | 按工具名排序                   | 按注册顺序           |
