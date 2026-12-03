@@ -20,25 +20,26 @@ out, _ := jscompat.Marshal(page)                 // 与 JSON.stringify 相同的
 
 ## 文件对照
 
-| Go 文件                                         | Node 版                                  | 内容                                                        |
-| ----------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------- |
-| `context.go`                                    | `domain/context.ts`、`index.ts`          | `Ctx`、操作者、事务、`GetHealth`                            |
-| `errors.go`                                     | `domain/errors.ts`                       | 错误码、HTTP 状态、`ErrorBodyOf`                            |
-| `enums.go`                                      | `domain/enums.ts`                        | 枚举取值（顺序与 Node 版相同）                              |
-| `values.go`、`cycles.go`、`tz.go`、`tznames.go` | `domain/values.ts`、`domain/cycles.ts`   | ID、精度日期、Temporal 语义、定点金额、日历月推算、时区     |
-| `zod.go`                                        | （Zod 4）                                | 只实现 core 用到的 Zod 子集：校验、报错文案、`toJSONSchema` |
-| `fields.go`、`entities.go`                      | `domain/fields.ts`、`domain/entities.ts` | 字段类型和 13 类实体的定义、规则、依赖                      |
-| `models.go`                                     | `db/schema.ts`                           | 表结构、行类型、查询辅助                                    |
-| `records.go`                                    | `domain/records.ts`                      | 通用增删改查、乐观锁、幂等、操作历史、分页                  |
-| `views.go`                                      | `domain/views.ts`                        | 订阅列表与详情、服务搜索、入口、近期事件、续费状态          |
-| `money.go`                                      | `domain/money.ts`                        | 月均费用、支出汇总、汇率换算                                |
-| `balances.go`                                   | `domain/balances.ts`                     | 余额观测与余额视图                                          |
-| `reminders.go`                                  | `domain/reminders.ts`                    | 领域事件、提醒规则与提醒任务                                |
-| `settings.go`                                   | `domain/settings.ts`                     | 应用设置                                                    |
-| `auth.go`                                       | `domain/auth.ts`                         | 会话、访问令牌、App 设备（只存 SHA-256）                    |
-| `describe.go`                                   | `domain/describe.ts`                     | 实体说明和输入 JSON Schema                                  |
-| `export.go`                                     | `domain/export.ts`                       | 全量导出                                                    |
-| `legacy.go`                                     | `domain/legacy.ts`                       | 旧表格状态映射                                              |
+| Go 文件                                         | Node 版                                  | 内容                                                                                           |
+| ----------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `context.go`                                    | `domain/context.ts`、`index.ts`          | `Ctx`、操作者、事务、`GetHealth`                                                               |
+| `errors.go`                                     | `domain/errors.ts`                       | 错误码、HTTP 状态、`ErrorBodyOf`                                                               |
+| `enums.go`                                      | `domain/enums.ts`                        | 枚举取值（顺序与 Node 版相同）                                                                 |
+| `values.go`、`cycles.go`、`tz.go`、`tznames.go` | `domain/values.ts`、`domain/cycles.ts`   | ID、精度日期、Temporal 语义、定点金额、日历月推算、时区                                        |
+| `zod.go`                                        | （Zod 4）                                | 只实现 core 用到的 Zod 子集：校验、报错文案、`toJSONSchema`                                    |
+| `fields.go`、`entities.go`                      | `domain/fields.ts`、`domain/entities.ts` | 字段类型和 13 类实体的定义、规则、依赖                                                         |
+| `models.go`                                     | `db/schema.ts`                           | 表结构、行类型、查询辅助                                                                       |
+| `records.go`                                    | `domain/records.ts`                      | 通用增删改查、乐观锁、幂等、操作历史、分页                                                     |
+| `views.go`                                      | `domain/views.ts`                        | 订阅列表与详情、服务搜索、入口、近期事件、续费状态                                             |
+| `money.go`                                      | `domain/money.ts`                        | 月均费用、支出汇总、汇率换算                                                                   |
+| `balances.go`                                   | `domain/balances.ts`                     | 余额观测与余额视图                                                                             |
+| `reminders.go`                                  | `domain/reminders.ts`                    | 领域事件、提醒规则与提醒任务                                                                   |
+| `settings.go`                                   | `domain/settings.ts`                     | 应用设置                                                                                       |
+| `auth.go`                                       | `domain/auth.ts`                         | 会话、访问令牌、App 设备（只存 SHA-256）                                                       |
+| `describe.go`                                   | `domain/describe.ts`                     | 实体说明和输入 JSON Schema                                                                     |
+| `tools.go`                                      | `apps/server/src/mcp.ts` 的 inputSchema  | 16 个 MCP 工具的参数 schema：`ToolInputSchema`、`ParseToolInput`（提示与 TS SDK 校验结果相同） |
+| `export.go`                                     | `domain/export.ts`                       | 全量导出                                                                                       |
+| `legacy.go`                                     | `domain/legacy.ts`                       | 旧表格状态映射                                                                                 |
 
 ## 测试
 

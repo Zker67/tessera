@@ -1,52 +1,34 @@
-# Tessera 单镜像：Express 服务同时提供 REST、/mcp、提醒调度和前端页面。
+# Tessera 单镜像：Go 服务端同时提供 REST API、/mcp 端点和提醒调度（不再托管前端）。
 # 构建上下文为仓库根目录：docker build -f deploy/Dockerfile .
 
-ARG NODE_IMAGE=node:26-bookworm-slim
+ARG GO_IMAGE=golang:1.27-bookworm
 
-# ---------- 构建前端 ----------
-FROM ${NODE_IMAGE} AS web
-RUN npm install -g pnpm@12.15.0
-WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY apps/web/package.json apps/web/
-COPY apps/server/package.json apps/server/
-COPY packages/core/package.json packages/core/
-RUN pnpm install --frozen-lockfile --filter "@tessera/web..." --filter tessera
-COPY tsconfig.json vite.config.ts ./
-COPY apps/web apps/web
-RUN pnpm --filter @tessera/web build
+# ---------- 构建 ----------
+FROM ${GO_IMAGE} AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd cmd
+COPY internal internal
+# 纯 Go 构建（modernc.org/sqlite 不需要 cgo）；timetzdata 把时区数据库编进二进制，运行镜像里没有 zoneinfo
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -tags timetzdata -ldflags "-s -w" \
+      -o /out/tessera-server ./cmd/tessera-server \
+  && mkdir -p /out/data
 
-# ---------- 服务端运行依赖 ----------
-FROM ${NODE_IMAGE} AS deps
-# better-sqlite3 没有匹配的预编译包时需要本地编译
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
-  && rm -rf /var/lib/apt/lists/*
-RUN npm install -g pnpm@12.15.0
-WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY apps/web/package.json apps/web/
-COPY apps/server/package.json apps/server/
-COPY packages/core/package.json packages/core/
-RUN pnpm install --frozen-lockfile --prod --filter "@tessera/server..." \
-  && node -e "require('/app/packages/core/node_modules/better-sqlite3')"
-
-# ---------- 运行镜像 ----------
-FROM ${NODE_IMAGE}
-ENV NODE_ENV=production \
-    HOST=0.0.0.0 \
+# ---------- 运行镜像：只有二进制和 CA 证书 ----------
+FROM scratch
+# ntfy 走 HTTPS 时需要 CA 证书
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /out/tessera-server /tessera-server
+# 数据目录属于 uid 1000，与 Node 版镜像的 node 用户相同，原有数据卷可以直接沿用
+COPY --from=build --chown=1000:1000 /out/data /data
+ENV HOST=0.0.0.0 \
     PORT=3000 \
-    TESSERA_DATA_DIR=/data \
-    TESSERA_WEB_DIST=/app/apps/web/dist
-WORKDIR /app
-COPY --from=deps /app ./
-COPY packages/core/src packages/core/src
-COPY packages/core/drizzle packages/core/drizzle
-COPY apps/server/src apps/server/src
-COPY --from=web /app/apps/web/dist apps/web/dist
-RUN mkdir -p /data && chown node:node /data
-USER node
+    TESSERA_DATA_DIR=/data
+USER 1000:1000
 VOLUME ["/data"]
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "apps/server/src/index.ts"]
+  CMD ["/tessera-server", "healthcheck"]
+ENTRYPOINT ["/tessera-server"]
+CMD ["serve"]

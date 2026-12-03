@@ -1,7 +1,9 @@
 package jscompat
 
 import (
+	"errors"
 	"math"
+	"math/big"
 	"strconv"
 	"strings"
 )
@@ -74,4 +76,100 @@ func MathRound(x float64) float64 {
 		r++
 	}
 	return r
+}
+
+// StringToNumber 与 JavaScript 的 Number(string) 一致（ECMAScript StringToNumber）：
+// 去掉首尾空白后，空串为 0；接受十进制（可带正负号、小数点、指数）、Infinity，
+// 以及不带符号的 0x / 0o / 0b 前缀整数；其他写法为 NaN。
+func StringToNumber(s string) float64 {
+	s = Trim(s)
+	if s == "" {
+		return 0
+	}
+	if len(s) > 2 && s[0] == '0' {
+		base := 0
+		switch s[1] {
+		case 'x', 'X':
+			base = 16
+		case 'o', 'O':
+			base = 8
+		case 'b', 'B':
+			base = 2
+		}
+		if base != 0 {
+			return parseRadix(s[2:], base)
+		}
+	}
+	body := s
+	sign := 1.0
+	switch body[0] {
+	case '+':
+		body = body[1:]
+	case '-':
+		sign = -1
+		body = body[1:]
+	}
+	if body == "Infinity" {
+		return math.Inf(int(sign))
+	}
+	if !isDecimalLiteral(body) {
+		return math.NaN()
+	}
+	f, err := strconv.ParseFloat(body, 64)
+	if err != nil {
+		var ne *strconv.NumError
+		if !errors.As(err, &ne) || !errors.Is(ne.Err, strconv.ErrRange) {
+			return math.NaN()
+		}
+	}
+	return sign * f
+}
+
+// isDecimalLiteral 判断 StrUnsignedDecimalLiteral：digits[.digits][e±digits]、.digits[e±digits]、digits.。
+func isDecimalLiteral(s string) bool {
+	i, n := 0, len(s)
+	intDigits := 0
+	for i < n && s[i] >= '0' && s[i] <= '9' {
+		i++
+		intDigits++
+	}
+	fracDigits := 0
+	if i < n && s[i] == '.' {
+		i++
+		for i < n && s[i] >= '0' && s[i] <= '9' {
+			i++
+			fracDigits++
+		}
+	}
+	if intDigits == 0 && fracDigits == 0 {
+		return false
+	}
+	if i < n && (s[i] == 'e' || s[i] == 'E') {
+		i++
+		if i < n && (s[i] == '+' || s[i] == '-') {
+			i++
+		}
+		expDigits := 0
+		for i < n && s[i] >= '0' && s[i] <= '9' {
+			i++
+			expDigits++
+		}
+		if expDigits == 0 {
+			return false
+		}
+	}
+	return i == n
+}
+
+// parseRadix 解析 0x / 0o / 0b 之后的数字（不允许分隔符和符号），超出精度时按最近值舍入。
+func parseRadix(digits string, base int) float64 {
+	if digits == "" {
+		return math.NaN()
+	}
+	v := new(big.Int)
+	if _, ok := v.SetString(digits, base); !ok || strings.ContainsAny(digits, "_+-") {
+		return math.NaN()
+	}
+	f, _ := new(big.Float).SetInt(v).Float64()
+	return f
 }

@@ -630,6 +630,73 @@ func (o zOptional) optIn() bool                  { return true }
 func (o zOptional) optOut() bool                 { return true }
 func (o zOptional) jsonSchema() *jscompat.Object { return o.inner.jsonSchema() }
 
+// ---------- 描述、记录、任意值 ----------
+
+// zDescribed 对应 .describe(text)。z.toJSONSchema 里描述写在节点自身：包装节点（optional）
+// 展开内层时描述排在最前，基础节点（string、enum 等）的描述排在最后。
+type zDescribed struct {
+	inner zSchema
+	text  string
+}
+
+func zdescribe(inner zSchema, text string) zDescribed { return zDescribed{inner: inner, text: text} }
+
+func (d zDescribed) run(p *zPayload) { d.inner.run(p) }
+func (d zDescribed) optIn() bool     { return d.inner.optIn() }
+func (d zDescribed) optOut() bool    { return d.inner.optOut() }
+func (d zDescribed) jsonSchema() *jscompat.Object {
+	inner := d.inner.jsonSchema()
+	if _, wrapper := d.inner.(zOptional); !wrapper {
+		return inner.Clone().Set("description", d.text)
+	}
+	out := jscompat.Obj("description", d.text)
+	for _, k := range inner.Keys() {
+		out.Set(k, inner.Value(k))
+	}
+	return out
+}
+
+// zRecord 对应 z.record(z.string(), value)：输入必须是普通对象，逐个校验值。
+type zRecord struct{ value zSchema }
+
+func zrecord(value zSchema) zRecord { return zRecord{value: value} }
+
+func (r zRecord) run(p *zPayload) {
+	input, ok := p.value.(*jscompat.Object)
+	if !ok {
+		p.push(invalidType("record", p.value))
+		return
+	}
+	out := jscompat.NewObject()
+	for _, k := range input.Keys() {
+		if k == "__proto__" {
+			continue
+		}
+		v := &zPayload{value: input.Value(k)}
+		r.value.run(v)
+		for _, is := range v.issues {
+			is.path = append([]string{k}, is.path...)
+			p.push(is)
+		}
+		out.Set(k, v.value)
+	}
+	p.value = out
+}
+func (r zRecord) optIn() bool  { return false }
+func (r zRecord) optOut() bool { return false }
+func (r zRecord) jsonSchema() *jscompat.Object {
+	return jscompat.Obj("type", "object", "propertyNames", jscompat.Obj("type", "string"),
+		"additionalProperties", r.value.jsonSchema())
+}
+
+// zUnknown 对应 z.unknown()：接受任何值。
+type zUnknown struct{}
+
+func (zUnknown) run(*zPayload)                {}
+func (zUnknown) optIn() bool                  { return true }
+func (zUnknown) optOut() bool                 { return true }
+func (zUnknown) jsonSchema() *jscompat.Object { return jscompat.NewObject() }
+
 // ---------- 对象 ----------
 
 type zField struct {
@@ -637,12 +704,17 @@ type zField struct {
 	schema zSchema
 }
 
-// zObject 是严格对象（.strict()）：未声明的字段报 unrecognized_keys。
+// zObject 默认是严格对象（.strict()）：未声明的字段报 unrecognized_keys。
+// strip 为 true 时对应普通 z.object()：未声明的字段直接丢弃，JSON Schema 不写 additionalProperties。
 type zObject struct {
 	fields []zField
+	strip  bool
 }
 
 func zobject(fields ...zField) *zObject { return &zObject{fields: fields} }
+
+// zstripObject 对应普通的 z.object({...})（strip 模式）。
+func zstripObject(fields ...zField) *zObject { return &zObject{fields: fields, strip: true} }
 
 func field(name string, schema zSchema) zField { return zField{name: name, schema: schema} }
 
@@ -720,7 +792,7 @@ func (o *zObject) run(p *zPayload) {
 	}
 	var unknown []string
 	for _, k := range input.Keys() {
-		if !o.has(k) {
+		if !o.strip && !o.has(k) {
 			unknown = append(unknown, k)
 		}
 	}
@@ -746,7 +818,9 @@ func (o *zObject) jsonSchema() *jscompat.Object {
 	if len(required) > 0 {
 		s.Set("required", required)
 	}
-	s.Set("additionalProperties", false)
+	if !o.strip {
+		s.Set("additionalProperties", false)
+	}
 	return s
 }
 
