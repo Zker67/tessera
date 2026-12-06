@@ -32,8 +32,8 @@ export default defineConfig({
   // 手机：`vp run mygo:android` 在模拟器或真机上运行（`mygo devices` 列出设备，
   // `mygo doctor` 检查缺什么）。
   android: {
-    // Android 8.0 及以上的启动器图标：前景层叠在墨蓝底色上；旧系统用 resources/icon.png
-    adaptiveIcon: { foreground: "brand/icon-foreground.png", background: "#18243D" },
+    // Android 8.0 及以上的启动器图标：前景层叠在墨色底上；旧系统用 resources/icon.png
+    adaptiveIcon: { foreground: "brand/icon-foreground.png", background: "#29383C" },
     ...androidSigning,
   },
 });

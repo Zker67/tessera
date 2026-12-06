@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <!-- Android 自适应图标的前景层：与 icon.svg 同一张票，缩小到中间的安全区（启动器只显示中间 72/108，
-       再裁成圆形等形状）；背景色 #18243D 由 mygo.config.ts 的 android.adaptiveIcon.background 提供。 -->
+       再裁成圆形等形状）；背景色 #29383C 由 mygo.config.ts 的 android.adaptiveIcon.background 提供。 -->
   <defs>
     <!-- 票的轮廓：左侧票面 + 右侧票根，交界处上下各一个半圆缺口 -->
     <path id="f-outline" d="M196 302H604A38 38 0 0 0 680 302H828A44 44 0 0 1 872 346V678A44 44 0 0 1 828 722H680A38 38 0 0 0 604 722H196A44 44 0 0 1 152 678V346A44 44 0 0 1 196 302Z"/>
@@ -20,15 +20,15 @@
   <g transform="translate(512 512) scale(0.7) translate(-512 -512) rotate(-8 512 512)">
     <g filter="url(#f-drop)">
       <g mask="url(#f-cut)">
-        <!-- 票面：白底，上面是月均拼图（分类色镶嵌） -->
-        <use href="#f-outline" fill="#FFFFFF" clip-path="url(#f-face)"/>
-        <rect x="192" y="342" width="220" height="206" rx="12" fill="#2B4170"/><!-- AI 工具 -->
-        <rect x="192" y="562" width="220" height="120" rx="12" fill="#7A3E6E"/><!-- 设计 -->
-        <rect x="426" y="342" width="176" height="150" rx="12" fill="#9A6A3A"/><!-- 开发 -->
-        <rect x="426" y="506" width="88" height="176" rx="12" fill="#4A6FA5"/><!-- 存储 -->
-        <rect x="528" y="506" width="74" height="176" rx="12" fill="#7F9C7A"/><!-- 网络 -->
+        <!-- 票面：纸色底，上面是月均拼图（分类色镶嵌） -->
+        <use href="#f-outline" fill="#F6F3EE" clip-path="url(#f-face)"/>
+        <rect x="192" y="342" width="220" height="206" rx="12" fill="#3A5068"/><!-- AI 工具 -->
+        <rect x="192" y="562" width="220" height="120" rx="12" fill="#74496A"/><!-- 设计 -->
+        <rect x="426" y="342" width="176" height="150" rx="12" fill="#8A643F"/><!-- 开发 -->
+        <rect x="426" y="506" width="88" height="176" rx="12" fill="#56708F"/><!-- 存储 -->
+        <rect x="528" y="506" width="74" height="176" rx="12" fill="#7E957A"/><!-- 网络 -->
         <!-- 票根：票面黄 -->
-        <use href="#f-outline" fill="#F2C84B" clip-path="url(#f-stub)"/>
+        <use href="#f-outline" fill="#EDC55A" clip-path="url(#f-stub)"/>
       </g>
     </g>
   </g>

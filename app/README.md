@@ -79,7 +79,7 @@ vp run mygo:build:android                                   # 产出正式签名
 
 **密钥库丢了**：Android 只接受同一把密钥签名的更新，丢了之后新版本装不上，只能卸载旧版重装（手机上的本地设置和登录会丢，服务端数据不受影响）。把 `.jks` 和 `.env` 一起备份到仓库以外的安全位置。
 
-Android 8.0 及以上的启动器用自适应图标：前景层 `brand/icon-foreground.png` 叠在 `#18243D` 底色上；更早的系统用 `resources/icon.png`。
+Android 8.0 及以上的启动器用自适应图标：前景层 `brand/icon-foreground.png` 叠在 `#29383C` 底色上；更早的系统用 `resources/icon.png`。
 
 ### 自动更新（未配置）
 
