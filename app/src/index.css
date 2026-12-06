@@ -28,47 +28,47 @@
 :root {
   color-scheme: light dark;
 
-  --page: #dce2ea;
-  --bg: #e9edf2;
-  --card: #ffffff;
-  --sunk: #f2f5f8;
-  --sel: #eef2f8;
-  --ink: #18243d;
-  --ink-2: #56637b;
-  --ink-3: #8994a7;
-  --line: #d4dbe5;
-  --on-ink: #ffffff;
-  --green: #1e9e6a;
-  --red: #d2353f;
-  --yellow: #f2c84b;
-  --yellow-ink: #18243d;
-  --grout: #cdd5df;
-  --scrim: rgb(8 12 20 / 0.42);
+  --page: #e3dfd9;
+  --bg: #eeeae4;
+  --card: #f6f3ee;
+  --sunk: #f1ede7;
+  --sel: #e9e5de;
+  --ink: #29383c;
+  --ink-2: #5e605b;
+  --ink-3: #85837e;
+  --line: #cac5c0;
+  --on-ink: #eeeae4;
+  --green: #2e8b62;
+  --red: #c2413f;
+  --yellow: #edc55a;
+  --yellow-ink: #1e2729;
+  --grout: #d6d1ca;
+  --scrim: rgb(14 20 21 / 0.42);
 
   /* 阴影沿真实轮廓绘制（filter: drop-shadow），不用矩形阴影 */
-  --drop: drop-shadow(0 1px 0 rgb(24 36 61 / 0.06)) drop-shadow(0 4px 10px rgb(24 36 61 / 0.07));
-  --drop-hi: drop-shadow(0 1px 0 rgb(24 36 61 / 0.08)) drop-shadow(0 10px 18px rgb(24 36 61 / 0.14));
-  --shadow-soft: 0 1px 0 rgb(24 36 61 / 0.05);
-  --shadow-pop: 0 16px 40px -16px rgb(24 36 61 / 0.35);
-  --shadow-modal: 0 30px 80px -20px rgb(8 12 20 / 0.45);
+  --drop: drop-shadow(0 1px 0 rgb(41 56 60 / 0.06)) drop-shadow(0 4px 10px rgb(41 56 60 / 0.07));
+  --drop-hi: drop-shadow(0 1px 0 rgb(41 56 60 / 0.08)) drop-shadow(0 10px 18px rgb(41 56 60 / 0.14));
+  --shadow-soft: 0 1px 0 rgb(41 56 60 / 0.05);
+  --shadow-pop: 0 16px 40px -16px rgb(41 56 60 / 0.35);
+  --shadow-modal: 0 30px 80px -20px rgb(14 20 21 / 0.45);
 
   /* 分类色：色块底色 / 色块上的文字与花纹 */
-  --c-ai: #2b4170;
-  --c-ai-ink: #ffffff;
-  --c-dev: #9a6a3a;
-  --c-dev-ink: #ffffff;
-  --c-design: #7a3e6e;
-  --c-design-ink: #ffffff;
-  --c-storage: #4a6fa5;
-  --c-storage-ink: #ffffff;
-  --c-media: #f2c84b;
-  --c-media-ink: #18243d;
-  --c-net: #7f9c7a;
-  --c-net-ink: #18243d;
-  --c-eff: #5b6270;
-  --c-eff-ink: #ffffff;
-  --c-other: #8a94a6;
-  --c-other-ink: #18243d;
+  --c-ai: #3a5068;
+  --c-ai-ink: #f6f3ee;
+  --c-dev: #8a643f;
+  --c-dev-ink: #f6f3ee;
+  --c-design: #74496a;
+  --c-design-ink: #f6f3ee;
+  --c-storage: #56708f;
+  --c-storage-ink: #f6f3ee;
+  --c-media: #edc55a;
+  --c-media-ink: #1e2729;
+  --c-net: #7e957a;
+  --c-net-ink: #1e2729;
+  --c-eff: #5e6264;
+  --c-eff-ink: #f6f3ee;
+  --c-other: #8f918c;
+  --c-other-ink: #1e2729;
 
   /* 防伪纹：只作遮罩形状，颜色由使用处决定（路径来自原型 .ui/prototypes/d-ticket-mosaic） */
   --p-ai: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cg fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M0 7C7 0 7 0 14 7S21 14 28 7'/%3E%3Cpath d='M0 7C7 14 7 14 14 7S21 0 28 7'/%3E%3C/g%3E%3C/svg%3E");
@@ -91,22 +91,22 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0d121c;
-    --bg: #121826;
-    --card: #1b2335;
-    --sunk: #161d2d;
-    --sel: #232d44;
-    --ink: #e6ebf3;
-    --ink-2: #a5b0c3;
-    --ink-3: #6e7a91;
-    --line: #2c3753;
-    --on-ink: #121826;
-    --green: #3cc48c;
-    --red: #f0646d;
-    --yellow: #f5d36b;
-    --yellow-ink: #18243d;
-    --grout: #0b0f17;
-    --scrim: rgb(3 6 12 / 0.6);
+    --page: #182022;
+    --bg: #1e2729;
+    --card: #263133;
+    --sunk: #222c2e;
+    --sel: #2d393c;
+    --ink: #e5e1df;
+    --ink-2: #b4bcbe;
+    --ink-3: #8d9699;
+    --line: #3f484a;
+    --on-ink: #1e2729;
+    --green: #5bbe90;
+    --red: #e8726e;
+    --yellow: #e9cc74;
+    --yellow-ink: #1e2729;
+    --grout: #141b1d;
+    --scrim: rgb(5 8 9 / 0.6);
 
     --drop: drop-shadow(0 1px 0 rgb(0 0 0 / 0.35)) drop-shadow(0 4px 10px rgb(0 0 0 / 0.25));
     --drop-hi: drop-shadow(0 1px 0 rgb(0 0 0 / 0.4)) drop-shadow(0 10px 18px rgb(0 0 0 / 0.4));
@@ -114,22 +114,22 @@
     --shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.6);
     --shadow-modal: 0 30px 80px -20px rgb(0 0 0 / 0.7);
 
-    --c-ai: #6c88c6;
-    --c-ai-ink: #121826;
-    --c-dev: #c99a66;
-    --c-dev-ink: #121826;
-    --c-design: #b06aa0;
-    --c-design-ink: #121826;
-    --c-storage: #7d9fd6;
-    --c-storage-ink: #121826;
-    --c-media: #f5d36b;
-    --c-media-ink: #121826;
-    --c-net: #a3be9e;
-    --c-net-ink: #121826;
-    --c-eff: #8c94a3;
-    --c-eff-ink: #121826;
-    --c-other: #9aa3b4;
-    --c-other-ink: #121826;
+    --c-ai: #7f97b5;
+    --c-ai-ink: #1e2729;
+    --c-dev: #c4a07a;
+    --c-dev-ink: #1e2729;
+    --c-design: #b08aa6;
+    --c-design-ink: #1e2729;
+    --c-storage: #8fa9c4;
+    --c-storage-ink: #1e2729;
+    --c-media: #e9cc74;
+    --c-media-ink: #1e2729;
+    --c-net: #a5b8a0;
+    --c-net-ink: #1e2729;
+    --c-eff: #969c9e;
+    --c-eff-ink: #1e2729;
+    --c-other: #a3a6a0;
+    --c-other-ink: #1e2729;
   }
 }
 
@@ -494,7 +494,7 @@ body {
 .ticket[data-tone="trial"] .t-stub {
   background: var(--yellow);
   color: var(--yellow-ink);
-  border-left-color: rgb(24 36 61 / 0.25);
+  border-left-color: color-mix(in srgb, var(--yellow-ink) 25%, transparent);
 }
 .ticket[data-tone="trial"] .t-ev {
   color: var(--yellow-ink);

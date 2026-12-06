@@ -18,7 +18,7 @@ import (
 const titleBarHeight = 48
 
 // background 是页面绘制前的窗口底色，与 src/index.css 的 --bg 一致。
-const background = "light-dark(#E9EDF2, #121826)"
+const background = "light-dark(#EEEAE4, #1E2729)"
 
 func main() {
 	if !mygo.App.RequestSingleInstanceLock() {
