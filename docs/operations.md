@@ -10,7 +10,7 @@
 | Node.js                  | 22.18 及以上（本机 26）  | 只给工具链用：Vite+、页面构建、MyGo 读取 `mygo.config.ts`                   |
 | pnpm                     | 12.15.0                  | 由根 `package.json` 的 `devEngines` 锁定                                    |
 | Vite+                    | 1.4.0                    | 开发依赖，命令为 `vp`                                                       |
-| MyGo CLI                 | 0.11.1                   | 开发依赖 `mygo-cli`，与 `app/go.mod` 里的 `github.com/egoist/mygo` 同版本   |
+| MyGo CLI                 | 1.0.0-beta.4             | 开发依赖 `mygo-cli`，与 `app/go.mod` 里的 `github.com/egoist/mygo` 同版本   |
 | WebView2、NSIS           | 系统自带 / MyGo 自动下载 | Windows 客户端和安装包；`vp run mygo:doctor`（在 `app/` 下）检查            |
 | Android SDK、NDK、JDK 21 | API 36、NDK 28           | 只有打 Android 包时需要；`keytool`、`apksigner` 来自 JDK 和 SDK build-tools |
 | Docker                   | 可选                     | 只有构建部署镜像时需要                                                      |
