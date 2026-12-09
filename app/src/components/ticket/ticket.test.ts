@@ -68,6 +68,7 @@ function sub(over: Partial<SubscriptionView> = {}): SubscriptionView {
     next_event: { event_type: "charge", label: "预计扣费", at: "2026-12-12" },
     monthly_equivalent: { amount: "20", currency: "USD", basis: "current_price", explanation: "" },
     dates: {},
+    auto_charge: false,
     ...over,
   };
 }

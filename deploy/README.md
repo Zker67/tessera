@@ -54,7 +54,7 @@ docker compose up -d
 
 ## 带上现有数据
 
-现有的真实数据库（Node 版时期留下的，表结构与 Go 版相同）在本机 `C:\Users\Windows\.tessera\data-from-node\`，见 [docs/operations.md](../docs/operations.md#真实数据)。大部分数据在 `tessera.db-wal` 里，`tessera.db` 和 `tessera.db-wal` 必须一起复制（`tessera.db-shm` 不用带）。首次部署时：
+目前没有需要带的数据：Node 版留下的数据目录里没有业务数据，首次部署从空库开始，见 [docs/operations.md](../docs/operations.md#node-版留下的数据目录)。以后要把一个已有的数据库迁到服务器时，`tessera.db` 和 `tessera.db-wal` 必须一起复制（`tessera.db-shm` 不用带），首次启动前：
 
 1. 把这两个文件复制到服务器上的一个目录，例如 `~/tessera-import/`。
 2. `docker volume create tessera_tessera-data` 先建好数据卷（还没启动过服务）。
@@ -68,7 +68,7 @@ docker compose up -d
 
 4. 启动时 Go 服务端会合并 WAL、补上缺少的迁移。用客户端登录确认订阅都在，然后在"设置 → 数据"做一次在线备份。
 
-也可以先在本机用这份数据的副本启动 Go 服务端，做一次在线备份得到一个已合并 WAL 的单文件，再只上传这个文件（复制为数据卷里的 `tessera.db`）。会话、MCP 令牌（`tsr_`）和 App 设备令牌（`tsa_`）都存在数据库里，带过去后继续有效。访问密码不在数据库里，由 `.env` 的 `TESSERA_PASSWORD` 决定。
+也可以先在本机用这份数据库的副本启动 Go 服务端，做一次在线备份得到一个已合并 WAL 的单文件，再只上传这个文件（复制为数据卷里的 `tessera.db`）。会话、MCP 令牌（`tsr_`）和 App 设备令牌（`tsa_`）都存在数据库里，带过去后继续有效。访问密码不在数据库里，由 `.env` 的 `TESSERA_PASSWORD` 决定。
 
 ## 环境变量
 

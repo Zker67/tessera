@@ -113,7 +113,13 @@
       "value_kind": ["measured", "user_recorded", "estimated", "unknown"],
       "sync_status": ["not_configured", "unsupported", "success", "failed"],
       "payment_kind": ["payment", "refund", "adjustment"],
-      "payment_confirmation": ["user_confirmed", "trusted_record", "api_confirmed", "pending"],
+      "payment_confirmation": [
+        "user_confirmed",
+        "trusted_record",
+        "api_confirmed",
+        "pending",
+        "auto"
+      ],
       "link_kind": ["feature", "manage", "cancel", "pricing", "website", "legacy", "other"],
       "reminder_event": [
         "charge",
@@ -1401,7 +1407,7 @@
           },
           "confirmation": {
             "type": "string",
-            "enum": ["user_confirmed", "trusted_record", "api_confirmed", "pending"]
+            "enum": ["user_confirmed", "trusted_record", "api_confirmed", "pending", "auto"]
           },
           "refund_of_payment_id": {
             "type": ["string", "null"]
@@ -1446,7 +1452,7 @@
           },
           "confirmation": {
             "type": "string",
-            "enum": ["user_confirmed", "trusted_record", "api_confirmed", "pending"]
+            "enum": ["user_confirmed", "trusted_record", "api_confirmed", "pending", "auto"]
           },
           "refund_of_payment_id": {
             "type": ["string", "null"]

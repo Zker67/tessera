@@ -83,6 +83,7 @@ export const LABELS: Record<string, Record<string, string>> = {
     trusted_record: "可信记录",
     api_confirmed: "接口确认",
     pending: "待核对",
+    auto: "自动",
   },
   link_kind: {
     feature: "功能入口",

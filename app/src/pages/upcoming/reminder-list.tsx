@@ -26,8 +26,10 @@ import { EventTicket } from "./event-ticket";
 import type { ReminderRow } from "./reminder-rows";
 
 // 未处理提醒（.ui/layouts.md 近期页、Subnook §6.2）：
-// - 扣费：「这期没扣」（次要）和「已付款」（主要，更宽）。金额、币种、扣费日、下一个扣费日都已知时，
-//   点「已付款」直接记账；有任何一项未知就打开确认面板补全。绝不自动记账。
+// - 扣费（会自动记账的订阅，auto_charge）：扣费日一过服务端自动记一笔并推进下次扣费日。扣费前给
+//   「这期没扣」和「已处理」；扣费后票面写「已自动记账」，没扣就到订阅详情删掉那一笔。
+// - 扣费（其他订阅）：「这期没扣」（次要）和「已付款」（主要，更宽）。金额、币种、扣费日、下一个扣费日
+//   都已知时，点「已付款」直接记账；有任何一项未知就打开确认面板补全。
 // - 到期、截止、额度失效：「已处理」。发送失败的提醒给「重试」，失败原因在 tooltip 里。
 // - 处理完先在票根上打孔（fast），再收起这一行（base）；数据刷新得比动画快时，这一行先留着播完。
 
@@ -167,7 +169,15 @@ function ReminderItem({
         ? compactMoney(plan.amount, plan.currency)
         : null
       : undefined;
-  const note = row.eventType === "credit_expiry" ? creditNote(row.title, sub) : null;
+  const auto = isCharge && Boolean(sub?.auto_charge);
+  const note =
+    row.eventType === "credit_expiry"
+      ? creditNote(row.title, sub)
+      : auto
+        ? current
+          ? "到期自动记账"
+          : "已自动记账，没扣就到订阅里删掉这一笔"
+        : null;
 
   return (
     <EventTicket
@@ -189,7 +199,11 @@ function ReminderItem({
           )}
           {isCharge && current ? (
             <span className="flex gap-2 desk:justify-end">
-              <ChargeActions row={row} sub={sub!} settle={settle} />
+              {auto ? (
+                <AutoChargeActions row={row} sub={sub!} settle={settle} />
+              ) : (
+                <ChargeActions row={row} sub={sub!} settle={settle} />
+              )}
             </span>
           ) : (
             row.ackJobIds.length > 0 && (
@@ -389,6 +403,56 @@ function ChargeActions({
         subscriptionId={sub.id}
         jobIds={row.ackJobIds}
         onDone={onDone}
+      />
+    </>
+  );
+}
+
+/** 会自动记账的扣费提醒：扣费前可以说「这期没扣」，否则标记已处理，到期由服务端记账。 */
+function AutoChargeActions({
+  row,
+  sub,
+  settle,
+}: {
+  row: ReminderRow;
+  sub: SubscriptionView;
+  settle: Settle;
+}) {
+  const [skipping, setSkipping] = useState(false);
+  const done = useRef(false);
+
+  function onDialogChange(open: boolean) {
+    if (open) return;
+    setSkipping(false);
+    setTimeout(() => {
+      if (!done.current) settle.release(row.key);
+    }, 0);
+  }
+
+  return (
+    <>
+      <Button
+        size="sm"
+        icon={Ban}
+        onClick={() => {
+          done.current = false;
+          settle.hold(row);
+          setSkipping(true);
+        }}
+        className="flex-1 desk:flex-none"
+      >
+        这期没扣
+      </Button>
+      {row.ackJobIds.length > 0 && <AckButton row={row} settle={settle} />}
+      <SkipChargeDialog
+        open={skipping}
+        onOpenChange={onDialogChange}
+        subscriptionId={sub.id}
+        jobIds={row.ackJobIds}
+        onDone={() => {
+          done.current = true;
+          settle.punch(row.key);
+        }}
       />
     </>
   );

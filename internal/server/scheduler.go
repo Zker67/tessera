@@ -149,13 +149,17 @@ func formEncode(s string) string {
 	return b.String()
 }
 
-// RunSchedulerTick 执行一次调度：先按当前数据重算任务，再处理到期任务。站内提醒到时间即视为送达。
+// RunSchedulerTick 执行一次调度：先自动记账，再按当前数据重算任务，最后处理到期任务。站内提醒到时间即视为送达。
 // 领域操作在核心锁内执行；等待 ntfy 时释放锁（与 Node 版 await 期间可以处理其他请求一致）。
 func (s *Server) RunSchedulerTick(ctx context.Context, deliver Deliver) (TickResult, error) {
 	var result TickResult
 	c := core.NewCtx(s.db, core.System, core.WithContext(ctx))
 	var due []core.ReminderJob
 	err := s.locked(func() error {
+		// 先自动记账（可能推进下次扣费日），再按新的日期重算提醒
+		if _, err := core.SyncAutoPayments(c); err != nil {
+			return err
+		}
 		if _, err := core.SyncReminderJobs(c); err != nil {
 			return err
 		}

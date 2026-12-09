@@ -465,6 +465,7 @@ func init() {
 			Type: "payments", Label: "付款记录", Prefix: "pay", table: tblPayments,
 			create: paymentCreate, update: updateOf(paymentCreate, "subscription_id"),
 			Filters:   []string{"subscription_id", "kind", "confirmation"},
+			normalize: normalizePayment,
 			checkRefs: checkPaymentRefs,
 			blockingDependents: func(c *Ctx, id string) ([]Dependency, error) {
 				return dependencies(c, id, depSpec{"payments", tblPayments, "refund_of_payment_id"})
@@ -614,9 +615,25 @@ func checkSubscriptionRefs(c *Ctx, row, existing *jscompat.Object) error {
 	return nil
 }
 
-func checkPaymentRefs(c *Ctx, row, _ *jscompat.Object) error {
+// normalizePayment：修改过的自动记账变成本人确认的记录，之后系统不再改动它。
+func normalizePayment(_ *Ctx, data, existing *jscompat.Object) {
+	if existing == nil || existing.Value("confirmation") != ConfirmationAuto || data.Has("confirmation") {
+		return
+	}
+	for _, k := range data.Keys() {
+		if v := data.Value(k); !jscompat.IsUndefined(v) && !sameValue(v, existing.Value(k)) {
+			data.Set("confirmation", "user_confirmed")
+			return
+		}
+	}
+}
+
+func checkPaymentRefs(c *Ctx, row, existing *jscompat.Object) error {
 	if _, err := mustExist(c, tblSubscriptions, "订阅", row.Value("subscription_id"), "subscription_id"); err != nil {
 		return err
+	}
+	if row.Value("confirmation") == ConfirmationAuto && (existing == nil || existing.Value("confirmation") != ConfirmationAuto) {
+		return validation("confirmation", "auto 只由系统按周期自动记账时使用；手动记录请用 user_confirmed 等其他取值")
 	}
 	amount, err := ToUnits(stringOf(row.Value("amount")))
 	if err != nil {

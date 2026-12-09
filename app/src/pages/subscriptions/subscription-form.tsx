@@ -25,7 +25,8 @@ import type { SubscriptionDetail, SubscriptionView, WriteResult } from "@/lib/ty
 
 // 新建与编辑订阅（.ui/components.md「新建与编辑」，Subnook §6.3）：
 // - 首屏：服务（搜索已有服务，搜不到直接「新建「q」」，保存时一起建）、套餐、价格 + 币种、周期「每 N 月 / 年」、
-//   下次扣费日（编辑时 cycle_preview 的建议日期可点选）、自动续费；其余字段收进「更多」。
+//   下次扣费日（编辑时 cycle_preview 的建议日期可点选）、开始订阅（填了按周期自动补记之前每一期）、自动续费；
+//   其余字段收进「更多」。
 // - 只有 schema 要求的字段必填（新建只要服务）；币种没有默认值；不知道就留空，不会记成 0。
 // - 编辑只提交改过的字段；409 时保留输入，「刷新后重试」。保存后直接关闭，新订阅在列表里被选中。
 // - 打开方式：?overlay=new（可带 draft：服务 id、「parent:订阅 id」或服务名），详情里 ?overlay=edit。
@@ -41,6 +42,12 @@ const MAIN: FieldSpec[] = [
   { name: "billing_cycle", kind: "enum" },
   { name: "billing_cycle_months", kind: "int" },
   { name: "next_charge_at", kind: "date", label: "下次扣费日" },
+  {
+    name: "start_at",
+    kind: "date",
+    label: "开始订阅",
+    hint: "填了会按周期自动补记从这天起每一期的付款；不填就只从下次扣费日起自动记",
+  },
   { name: "auto_renew", kind: "enum", hint: "这里只记录状态，不会去服务商那里操作" },
 ];
 
@@ -51,7 +58,6 @@ const MORE: FieldSpec[] = [
   { name: "source_name", kind: "text" },
   { name: "credit_based", kind: "enum" },
   { name: "validity_kind", kind: "enum" },
-  { name: "start_at", kind: "date" },
   { name: "end_at", kind: "date" },
   { name: "cancel_deadline", kind: "date" },
   { name: "cycle_anchor", kind: "enum" },
@@ -350,6 +356,7 @@ function SubscriptionFields({
           )}
         </Field>
         {item("next_charge_at")}
+        {item("start_at")}
         <Field label="自动续费" hint="这里只记录状态，不会去服务商那里操作">
           {() => (
             <Segmented

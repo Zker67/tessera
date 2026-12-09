@@ -656,7 +656,7 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 	return &SpendingSummary{
 		Range: SpendingRange{From: q.From, To: q.To, TimeZone: tz},
 		Actual: ActualSpending{
-			Description:     "已确认付款按付款日期计入，退款抵减；待核对和没有日期的付款不计入",
+			Description:     "已确认付款（含按周期自动记的付款）按付款日期计入，退款抵减；待核对和没有日期的付款不计入",
 			Totals:          actualTotals,
 			ByMonth:         months,
 			Converted:       actualConverted,
@@ -671,7 +671,7 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 			Unknown:     unknown,
 		},
 		Forecast: ForecastSpending{
-			Description: "预计自动续费扣费；到期后也不会自动变成已付款，需要另行确认付款",
+			Description: "预计自动续费扣费；扣费日一过会自动记一笔付款（confirmation=auto）并推进下次扣费日，没扣时删掉那笔即可",
 			HorizonDays: horizonDays,
 			Totals:      forecastTotals,
 			Converted:   forecastConverted,

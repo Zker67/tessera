@@ -73,6 +73,8 @@ type SubscriptionView struct {
 	NextEvent         *NextEvent        `json:"next_event"`
 	MonthlyEquivalent MonthlyEquivalent `json:"monthly_equivalent"`
 	Dates             ViewDates         `json:"dates"`
+	// AutoCharge 为 true 表示扣费日一过会自动记一笔付款并推进下次扣费日（见 autopay.go）
+	AutoCharge bool `json:"auto_charge"`
 }
 
 // ---------- 可用性推导 ----------
@@ -370,6 +372,7 @@ func (lk *lookup) toView(sub *Subscription) (SubscriptionView, error) {
 		AvailabilityBasis: derived.basis,
 		Attention:         derived.attention,
 		MonthlyEquivalent: monthly,
+		AutoCharge:        AutoChargeEnabled(sub) && !truthy(service.ArchivedAt),
 		Dates: ViewDates{
 			ClaimDeadline:      DescribeDate(sub.ClaimDeadline, lk.tz),
 			ActivationDeadline: DescribeDate(sub.ActivationDeadline, lk.tz),

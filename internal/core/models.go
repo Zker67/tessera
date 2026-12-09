@@ -49,6 +49,13 @@ type ServiceTag struct {
 	TagID     string `json:"tag_id"`
 }
 
+// AutoPaymentSkip 记住「这一期不自动记账」：删除一条自动记账后写入，之后不再补回这一期。
+type AutoPaymentSkip struct {
+	SubscriptionID string `json:"subscription_id"`
+	PeriodStart    string `json:"period_start"`
+	CreatedAt      string `json:"created_at"`
+}
+
 type UseCase struct {
 	Base
 	ServiceID   string  `json:"service_id"`
@@ -452,6 +459,7 @@ var (
 	tblBalanceObservations = newTable("balance_observations", BalanceObservation{})
 	tblCreditBatches       = newTable("credit_batches", CreditBatch{})
 	tblPayments            = newTable("payments", Payment{})
+	tblAutoPaymentSkips    = newTable("auto_payment_skips", AutoPaymentSkip{})
 	tblLinks               = newTable("links", Link{})
 	tblExchangeRates       = newTable("exchange_rates", ExchangeRate{})
 	tblReminderRules       = newTable("reminder_rules", ReminderRule{})
@@ -466,7 +474,7 @@ var (
 
 // allTables 列出全部表，用于结构自检。
 var allTables = []*tableInfo{
-	tblAccessTokens, tblAccounts, tblAppDevices, tblAuditLog, tblBalanceObservations, tblCategories,
+	tblAccessTokens, tblAccounts, tblAppDevices, tblAuditLog, tblAutoPaymentSkips, tblBalanceObservations, tblCategories,
 	tblCreditBatches, tblEntitlements, tblExchangeRates, tblIdempotencyKeys, tblLinks, tblPayments,
 	tblReminderJobs, tblReminderRules, tblServiceTags, tblServices, tblSessions, tblSettings,
 	tblSubscriptions, tblTags, tblUseCases,

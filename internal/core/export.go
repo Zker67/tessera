@@ -13,6 +13,7 @@ type ExportTables struct {
 	BalanceObservations []BalanceObservation `json:"balance_observations"`
 	CreditBatches       []CreditBatch        `json:"credit_batches"`
 	Payments            []Payment            `json:"payments"`
+	AutoPaymentSkips    []AutoPaymentSkip    `json:"auto_payment_skips"`
 	Links               []Link               `json:"links"`
 	ExchangeRates       []ExchangeRate       `json:"exchange_rates"`
 	ReminderRules       []ReminderRule       `json:"reminder_rules"`
@@ -58,6 +59,7 @@ func ExportData(c *Ctx) (*Export, error) {
 		func() error { return exportTable(c, tblBalanceObservations, &d.BalanceObservations) },
 		func() error { return exportTable(c, tblCreditBatches, &d.CreditBatches) },
 		func() error { return exportTable(c, tblPayments, &d.Payments) },
+		func() error { return exportTable(c, tblAutoPaymentSkips, &d.AutoPaymentSkips) },
 		func() error { return exportTable(c, tblLinks, &d.Links) },
 		func() error { return exportTable(c, tblExchangeRates, &d.ExchangeRates) },
 		func() error { return exportTable(c, tblReminderRules, &d.ReminderRules) },

@@ -18572,7 +18572,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18583,7 +18583,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18594,7 +18594,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18605,7 +18605,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18616,7 +18616,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18627,7 +18627,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18650,7 +18650,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18661,7 +18661,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18672,7 +18672,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -18929,7 +18929,7 @@
       { "field": "coverage_end", "message": "Invalid input: expected string, received object" },
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       },
       {
         "field": "refund_of_payment_id",
@@ -19275,7 +19275,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -19286,7 +19286,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -19297,7 +19297,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -19308,7 +19308,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -19319,7 +19319,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -19330,7 +19330,7 @@
     "issues": [
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       }
     ]
   },
@@ -19448,7 +19448,7 @@
       { "field": "coverage_end", "message": "Invalid input: expected string, received object" },
       {
         "field": "confirmation",
-        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\""
+        "message": "Invalid option: expected one of \"user_confirmed\"|\"trusted_record\"|\"api_confirmed\"|\"pending\"|\"auto\""
       },
       {
         "field": "refund_of_payment_id",

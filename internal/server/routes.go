@@ -181,6 +181,13 @@ var apiRoutes = []apiRoute{
 		}
 		return c.rp.json(200, res)
 	}),
+	route("POST", "/subscriptions/:id/auto-payments/reprice", func(s *Server, c *apiCall) error {
+		res, err := core.RepriceAutoPayments(c.ctx, c.param("id"))
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
 	route("GET", "/search/services", func(s *Server, c *apiCall) error {
 		res, err := core.SearchServices(c.ctx, parseQuery(c.query, map[string]queryType{
 			"available_only": qBoolean, "include_archived": qBoolean, "limit": qNumber}))

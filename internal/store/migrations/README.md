@@ -3,6 +3,7 @@
 数据库迁移，通过 `go:embed` 编进程序（只嵌入 `*.sql` 和 `meta/_journal.json`），`store.Open` 启动时自动执行未执行的迁移。
 
 - `0000_init.sql`、`0001_app_devices.sql` 是 Node 版用 drizzle 生成的（提交 bf6b048），现有数据库的 `__drizzle_migrations` 里记着它们的 hash。**已发布的迁移不能修改**，`.gitattributes` 禁止换行符转换，`TestReleasedMigrationsUnchanged` 会检查内容。
+- `0002_auto_payment_skips.sql`（2026-12-09，手写）：自动记账的「这一期不补」记录。
 
 ## 修改数据库结构
 

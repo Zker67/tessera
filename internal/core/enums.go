@@ -20,7 +20,7 @@ var (
 	ValueKindValues           = []string{"measured", "user_recorded", "estimated", "unknown"}
 	SyncStatusValues          = []string{"not_configured", "unsupported", "success", "failed"}
 	PaymentKindValues         = []string{"payment", "refund", "adjustment"}
-	PaymentConfirmationValues = []string{"user_confirmed", "trusted_record", "api_confirmed", "pending"}
+	PaymentConfirmationValues = []string{"user_confirmed", "trusted_record", "api_confirmed", "pending", "auto"}
 	LinkKindValues            = []string{"feature", "manage", "cancel", "pricing", "website", "legacy", "other"}
 	ReminderEventValues       = []string{"charge", "expiry", "claim_deadline", "activation_deadline", "cancel_deadline", "credit_expiry"}
 	ReminderChannelValues     = []string{"in_app", "ntfy"}

@@ -39,6 +39,8 @@ export interface FieldSpec {
   more?: boolean;
   // 枚举字段对应 labels.ts 中的分组；省略时与字段名相同
   enumGroup?: string;
+  /** 枚举里不让手动选的取值（当前值就是它时仍显示） */
+  exclude?: string[];
   // 引用字段的候选项；可以依赖当前表单值（例如账号随服务变化）
   options?: Option[] | ((values: FormValues) => Option[]);
   /** 引用字段搜不到时直接新建：传入搜索词，返回新记录的 id（失败时抛错） */
@@ -109,7 +111,13 @@ export function accountFields(services?: Option[]): FieldSpec[] {
 export function paymentFields(refundOptions: Option[]): FieldSpec[] {
   return [
     { name: "kind", kind: "enum", enumGroup: "payment_kind", required: true },
-    { name: "confirmation", kind: "enum", enumGroup: "payment_confirmation", required: true },
+    {
+      name: "confirmation",
+      kind: "enum",
+      enumGroup: "payment_confirmation",
+      required: true,
+      exclude: ["auto"],
+    },
     {
       name: "amount",
       kind: "decimal",

@@ -201,6 +201,11 @@ export const api = {
   subscriptions: (query?: Query, signal?: AbortSignal) =>
     request<Page<SubscriptionView>>("/api/subscriptions", { query, signal }),
   subscription: (id: string) => request<SubscriptionDetail>(`/api/subscriptions/${id}`),
+  repriceAutoPayments: (id: string) =>
+    request<{ subscription_id: string; updated: number; note: string }>(
+      `/api/subscriptions/${id}/auto-payments/reprice`,
+      { method: "POST" },
+    ),
   setRenewal: (
     id: string,
     body: { auto_renew: string; version: number; checked_at?: string; note?: string },

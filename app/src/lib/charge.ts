@@ -6,7 +6,8 @@ import { notify } from "./toast";
 import type { ReminderJob, Subscription, SubscriptionDetail, WriteResult } from "./types";
 
 // 确认一次扣费（近期页的「已付款」「这期没扣」，详情头部的「已付款」）和关闭续费。
-// 不自动记账：只有用户点了才记；金额、币种、扣费日任何一项未知时，打开确认面板让用户补全。
+// 手动确认：会自动记账的订阅（auto_charge）由服务端在扣费日后记账，不走这里；其他订阅只有用户点了才记。
+// 金额、币种、扣费日任何一项未知时，打开确认面板让用户补全。
 // 现在要发多个请求（记付款、改下次扣费日、处理提醒），每一步失败都说清是哪一步没完成；
 // 服务端提供原子的确认付款端点后（候选 SV2）改成一次请求。撤销靠 version（Subnook C6、SD5）。
 

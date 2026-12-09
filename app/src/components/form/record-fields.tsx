@@ -99,7 +99,9 @@ export function FieldControl({
           value={text || null}
           disabled={disabled}
           placeholder="未填写"
-          options={enumOptions(spec.enumGroup ?? spec.name)}
+          options={enumOptions(spec.enumGroup ?? spec.name).filter(
+            (o) => !spec.exclude?.includes(o.value) || o.value === text,
+          )}
           onValueChange={set}
         />
       );

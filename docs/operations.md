@@ -65,19 +65,18 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 
 部署用的模板是 `deploy/.env.example`。逐项的校验规则见 [internal/server/README.md](../internal/server/README.md#环境变量)。
 
-### 真实数据
+### Node 版留下的数据目录
 
-Node 版时期的真实数据库在 G6 删除 Node 代码前移出了仓库，放在：
+G6 删除 Node 代码前，原来的数据目录原样移出了仓库，放在：
 
 | 位置                                        | 内容                                                                                               |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `C:\Users\Windows\.tessera\data-from-node\` | 原数据目录原样搬出：`tessera.db`、`tessera.db-wal`、`tessera.db-shm`，以及演示库 `demo/tessera.db` |
 | `C:\Users\Windows\.tessera\node-server.env` | Node 版本地开发用的环境变量文件（含当时的访问密码），只在本机                                      |
 
-注意：大部分数据还在 `tessera.db-wal` 里，**`tessera.db` 和 `tessera.db-wal` 必须放在一起使用**，只复制 `tessera.db` 会丢数据。表结构与 Go 版相同，Go 服务端可以直接打开（缺少的迁移会自动补上）。
+**这里没有业务数据**（2026-12-09 核对：服务、订阅、付款都是 0 条），目前只有仓库里的演示数据。首次部署从空库开始，不需要带上它。
 
-- 在本机用它：先把整个目录复制一份，再用副本启动，不要直接对原件运行：`TESSERA_DATA_DIR=<副本目录> TESSERA_PASSWORD=... go run ./cmd/tessera-server`。
-- 上云时用它：见下文 [部署](#部署) 的"带上现有数据"。
+以后要迁移一个已有的数据库时注意：数据可能还在 `tessera.db-wal` 里，**`tessera.db` 和 `tessera.db-wal` 必须放在一起复制**，只复制 `tessera.db` 会丢数据。Go 服务端打开旧库时会自动补上缺少的迁移。在本机试用时先复制一份，用副本启动：`TESSERA_DATA_DIR=<副本目录> TESSERA_PASSWORD=... go run ./cmd/tessera-server`。
 
 ## 客户端（MyGo）
 
@@ -177,7 +176,7 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 - 端口只绑定 `127.0.0.1`，由反向代理对外提供 HTTPS，并设 `COOKIE_SECURE=true`。
 - 升级时重新构建并启动，迁移自动执行。
 
-带上现有数据：把上文 [真实数据](#真实数据) 里的 `tessera.db` 和 `tessera.db-wal` 一起复制到服务器，在首次启动前放进数据卷，步骤见 [deploy/README.md](../deploy/README.md#带上现有数据)。也可以先在本机用副本启动 Go 服务端，在客户端"设置 → 数据"里做一次在线备份，得到一个已合并 WAL 的单文件，再上传这个文件。
+带上现有数据：目前没有需要带的数据（见上文 [Node 版留下的数据目录](#node-版留下的数据目录)），首次部署从空库开始。以后要迁移已有数据库时，把 `tessera.db` 和 `tessera.db-wal` 一起复制到服务器，在首次启动前放进数据卷，步骤见 [deploy/README.md](../deploy/README.md#带上现有数据)。也可以先在本机用副本启动 Go 服务端，在客户端"设置 → 数据"里做一次在线备份，得到一个已合并 WAL 的单文件，再上传这个文件。
 
 ## 备份与恢复
 

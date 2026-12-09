@@ -43,7 +43,7 @@ http.ListenAndServe(addr, srv)
 
 ## 测试
 
-`go test ./internal/server` 逐条移植了 Node 版服务端测试的 4 个文件（api 10 条、app-devices 10 条、mcp 14 条、scheduler 2 条），用真实 HTTP 服务（随机端口）、真实 SQLite 临时文件、go-sdk 的 MCP 客户端和本地 httptest 服务充当 ntfy；另有配置和 ntfy 地址的测试。G2 时与 Node 版逐请求对照过 197 条请求（对照工具在 G6 随 Node 代码一起删除，见提交 bf6b048 的 `internal/parity`）。
+`go test ./internal/server` 逐条移植了 Node 版服务端测试的 4 个文件（api 10 条、app-devices 10 条、mcp 14 条、scheduler 2 条），用真实 HTTP 服务（随机端口）、真实 SQLite 临时文件、go-sdk 的 MCP 客户端和本地 httptest 服务充当 ntfy；另有配置和 ntfy 地址的测试，以及自动记账的 HTTP 全流程（`autopay_api_test.go`：新建即补历史、删除不补回、按当前价格重算、调度器同步）。G2 时与 Node 版逐请求对照过 197 条请求（对照工具在 G6 随 Node 代码一起删除，见提交 bf6b048 的 `internal/parity`）。
 
 ## 与 Node 版的差异
 

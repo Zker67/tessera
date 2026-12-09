@@ -174,12 +174,17 @@ func PurgeIdempotencyKeys(c *Ctx) (int64, error) {
 
 // writeAudit 记录一次写入：操作者、入口、时间、对象和变更内容。
 func writeAudit(c *Ctx, action, entityType, entityID string, changes any) error {
+	return writeAuditBy(c, c.Actor, action, entityType, entityID, changes)
+}
+
+// writeAuditBy 以指定操作者记录一次写入（例如系统在用户的请求里顺带完成的自动记账）。
+func writeAuditBy(c *Ctx, actor Actor, action, entityType, entityID string, changes any) error {
 	text, err := jsonTextOf(changes)
 	if err != nil {
 		return err
 	}
 	_, err = c.exec(`INSERT INTO "audit_log" ("id", "at", "actor", "channel", "action", "entity_type", "entity_id", "changes") VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		NewID("aud"), c.nowString(), c.Actor.Label, c.Actor.Channel, action, entityType, entityID, text)
+		NewID("aud"), c.nowString(), actor.Label, actor.Channel, action, entityType, entityID, text)
 	return err
 }
 
@@ -359,10 +364,17 @@ func CreateRecord(c *Ctx, typ string, input any, opts CreateOptions) (*WriteResu
 			if err := writeAudit(c, "create", typ, id, jscompat.Obj("after", record)); err != nil {
 				return nil, err
 			}
+			// 自动记账可能推进了下次扣费日（版本加一），返回同步之后的记录
+			if err := syncAfterWrite(c, typ, row); err != nil {
+				return nil, err
+			}
+			if record, err = GetRecord(c, typ, id); err != nil {
+				return nil, err
+			}
 			if err := afterWrite(c, def); err != nil {
 				return nil, err
 			}
-			return &WriteResult{Result: "created", EntityType: typ, ID: id, Version: int64Ptr(1), Record: record}, nil
+			return &WriteResult{Result: "created", EntityType: typ, ID: id, Version: int64Ptr(rowVersion(record)), Record: record}, nil
 		})
 	})
 }
@@ -517,6 +529,14 @@ func UpdateRecord(c *Ctx, typ, id string, patch any, opts UpdateOptions) (*Write
 		if err := writeAudit(c, "update", typ, id, diff); err != nil {
 			return nil, err
 		}
+		// 自动记账可能推进了下次扣费日（版本加一），返回同步之后的记录
+		if err := syncAfterWrite(c, typ, merged); err != nil {
+			return nil, err
+		}
+		if record, err = GetRecord(c, typ, id); err != nil {
+			return nil, err
+		}
+		version = rowVersion(record)
 		if err := afterWrite(c, def); err != nil {
 			return nil, err
 		}
@@ -647,6 +667,15 @@ func DeleteRecord(c *Ctx, typ, id string, opts DeleteOptions) (*WriteResult, err
 		if err := writeAudit(c, "delete", typ, id, jscompat.Obj("before", before, "affected", affected)); err != nil {
 			return nil, err
 		}
+		if typ == "payments" {
+			// 删掉的自动记账这一期不再补回；删掉手动记录后，这一期可能由自动记账补上
+			if err := skipAutoPeriod(c, current); err != nil {
+				return nil, err
+			}
+			if err := syncAfterWrite(c, typ, current); err != nil {
+				return nil, err
+			}
+		}
 		if err := afterWrite(c, def); err != nil {
 			return nil, err
 		}
@@ -691,6 +720,12 @@ func archiveRecord(c *Ctx, def *EntityDef, current *jscompat.Object, mode string
 	if err := writeAudit(c, mode, def.Type, id, jscompat.Obj("archived_at", []any{nullish(current.Value("archived_at")), archivedAt})); err != nil {
 		return nil, err
 	}
+	if !archived {
+		// 恢复后接着自动记账（可能推进下次扣费日）
+		if err := syncAfterWrite(c, def.Type, current); err != nil {
+			return nil, err
+		}
+	}
 	if err := afterWrite(c, def); err != nil {
 		return nil, err
 	}
@@ -702,7 +737,7 @@ func archiveRecord(c *Ctx, def *EntityDef, current *jscompat.Object, mode string
 	if archived {
 		result, note = "archived", "已归档：默认列表和提醒不再包含它，数据和历史都保留，可以恢复"
 	}
-	return &WriteResult{Result: result, EntityType: def.Type, ID: id, Version: int64Ptr(rowVersion(current) + 1), Record: record, Note: &note}, nil
+	return &WriteResult{Result: result, EntityType: def.Type, ID: id, Version: int64Ptr(rowVersion(record)), Record: record, Note: &note}, nil
 }
 
 // ---------- 通用列表 ----------

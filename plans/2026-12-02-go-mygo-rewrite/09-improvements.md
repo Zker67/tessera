@@ -6,14 +6,14 @@
 
 - 来源：SV1–SV13 来自 [Subnook 借鉴清单「7. 09-improvements 候选」](../../references/external-repos/capllen__Subnook/05-adoption.md#7-09-improvements-候选)（表中「来源」列是借鉴清单里的条目编号）；SV14–SV17 来自 G5 实现时客户端代码和页面 README 里记下的限制。
 - 改合同的条目，同时改 [docs/api.md](../../docs/api.md) 或 [docs/mcp.md](../../docs/mcp.md)；改表结构的条目，在 `internal/store/migrations` 新增 SQL 迁移并登记 `meta/_journal.json`，已发布的迁移不修改。
-- 规则仍以 `AGENTS.md` 的不变量为准：未知 ≠ 0、不编造付款、关闭续费只改本系统、不同币种不相加。
+- 规则仍以 `AGENTS.md` 的不变量为准：未知 ≠ 0、不编造付款（2026-12-09 起按周期自动记账例外）、关闭续费只改本系统、不同币种不相加。
 
 ## 总表
 
 | 编号 | 标题                         | 涉及层                  | 来源         | 状态        |
 | ---- | ---------------------------- | ----------------------- | ------------ | ----------- |
-| SV1  | 「扣费日已过，待确认」提示   | core、REST、MCP         | C2、UP1      | `[planned]` |
-| SV2  | 原子且幂等的确认付款端点     | core、REST、MCP         | UP1、C6      | `[planned]` |
+| SV1  | 「扣费日已过，待确认」提示   | core、REST、MCP         | C2、UP1      | `[dropped]` |
+| SV2  | 原子且幂等的确认付款端点     | core、REST、MCP         | UP1、C6      | `[dropped]` |
 | SV3  | 修正 `same_day` 锚点漂移     | core                    | 02 §2        | `[planned]` |
 | SV4  | 预测展开窗口内的多次扣费     | core、REST、MCP         | SP4          | `[planned]` |
 | SV5  | 列表排序方向与按月均排序     | core、REST、MCP         | SL1          | `[planned]` |
@@ -30,13 +30,17 @@
 | SV16 | 使用次数由服务端返回         | core、REST、MCP         | G5 客户端    | `[planned]` |
 | SV17 | MCP 客户端配置片段           | REST（或只改客户端）    | G5 客户端    | `[planned]` |
 
-## SV1 「扣费日已过，待确认」提示 `[planned]`
+## SV1 「扣费日已过，待确认」提示 `[dropped]`
+
+- **结论（2026-12-09）**：改为按周期自动记账（[产品范围](../../docs/product-scope.md#范围调整2026-12-09自动记账)），扣费日一过服务端直接记账并推进下次扣费日，不再有「待确认」状态。
 
 - **现状**：开了自动续费、`next_charge_at` 已过、也没有付款覆盖这一期的订阅，客户端只能靠站内提醒任务发现（`app/src/pages/upcoming/reminder-list.tsx` 补上「3 天内还没有提醒的扣费」，过期的不补）。提醒被处理或没生成时，确认入口就消失了。
 - **建议**：在订阅视图的 attention 里新增一项（如 `charge_date_passed`），由 core 判断；`GET /api/upcoming` 的待核对项和 `list_subscriptions` / `get_upcoming_events` 同步返回。
 - **影响面**：core 视图；REST `GET /api/subscriptions`、`/api/upcoming`；MCP 两个读工具的输出；客户端近期页、票根状态、订阅列表的「需核对」筛选；docs/api.md、docs/mcp.md 补枚举值。不改表结构。
 
-## SV2 原子且幂等的确认付款端点 `[planned]`
+## SV2 原子且幂等的确认付款端点 `[dropped]`
+
+- **结论（2026-12-09）**：会自动记账的订阅不再需要手动确认；其余订阅的手动确认量很小，暂不新增端点。
 
 - **现状**：`app/src/lib/charge.ts` 的「已付款」要发三个请求（记付款 → 改 `next_charge_at` → 逐个 `POST /api/reminder-jobs/:id/acknowledge`），中途失败只能提示停在哪一步；撤销也要反向发多个请求。
 - **建议**：新增 `POST /api/subscriptions/:id/charges`（体：`version`、`charge_date`、`amount`、`currency`、`next_charge_at`、`request_id`），在一个事务里写付款、推进下次扣费日、确认对应提醒，返回新的订阅 `version` 和付款 ID；「这期没扣」用同一端点不带金额。对应新增 MCP 写工具（如 `confirm_charge`）。

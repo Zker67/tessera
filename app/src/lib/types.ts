@@ -164,6 +164,8 @@ export interface SubscriptionView extends Subscription {
   next_event: { event_type: string; label: string; at: string } | null;
   monthly_equivalent: MonthlyEquivalent;
   dates: Record<string, DateInfo | null>;
+  /** 扣费日一过服务端会自动记一笔付款并推进下次扣费日 */
+  auto_charge: boolean;
 }
 
 export interface Entitlement extends Row {

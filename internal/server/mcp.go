@@ -26,6 +26,7 @@ const instructions = `Tessera 是个人订阅与权益台账。约定：
 - 不知道的信息留空或用 unknown，不要填 0；余额要带实际观测时间 observed_at，不是录入时间。
 - 更新、删除要带读取时拿到的 version；新增和追加可带 request_id，重试时用同一个值。
 - set_renewal_status 只更新本系统的记录，不会向服务商取消订阅；回复用户时不要说"已取消"。
+- 付款里 confirmation = auto 的是系统按周期自动记的账（计入实付）。不要手动写 auto；某期没扣就删掉那一笔，金额不对就改它。
 - 写入前可以用 describe_schema 查看字段和枚举。`
 
 // mcpCaller 是通过令牌鉴权的调用者。

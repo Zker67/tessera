@@ -6,6 +6,7 @@ import {
   Pencil,
   Plus,
   Receipt,
+  RefreshCw,
   SlidersHorizontal,
   Trash2,
   Undo2,
@@ -18,14 +19,20 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { Menu } from "@/components/ui/menu";
 import { Panel } from "@/components/ui/panel";
+import { Tip } from "@/components/ui/tooltip";
+import { api } from "@/lib/api";
 import { paymentFields } from "@/lib/fields";
 import { formatFlexDate, todayIso } from "@/lib/format";
 import { label } from "@/lib/labels";
+import { invalidateData, notifyError } from "@/lib/queries";
+import { notify } from "@/lib/toast";
 import type { Payment, SubscriptionDetail } from "@/lib/types";
 
 // 付款：默认显示最近 3 条，「展开全部」后整页滚动（手机不做内部滚动）。每条写金额、币种、付款日、覆盖期，
 // 以及确认性质和类型两个胶囊；待核对的付款不计入实付，用中性色。
 // 更正用「退款」「调整」新增关联记录（refund_of_payment_id），不靠删除隐藏；删除放在「更多」里，确认一次。
+// 自动记账（confirmation = auto）只带一个淡色「自动」标记；改过就变成本人确认，删掉的那一期不再补回。
+// 自动记录的金额和当前价格对不上时，标题栏出现「按当前价格重算」（价格填错后整体改正用）。
 
 const PREVIEW = 3;
 
@@ -41,6 +48,36 @@ export function PaymentsSection({ detail }: { detail: SubscriptionDetail }) {
   const [deleting, setDeleting] = useState<Payment | null>(null);
   const payments = detail.payments;
   const shown = expanded ? payments : payments.slice(0, PREVIEW);
+  const [repricing, setRepricing] = useState(false);
+  // 与服务端相同：当前价格（金额和币种都有）优先，否则用续费价格
+  const price =
+    sub.current_price_amount && sub.current_price_currency
+      ? { amount: sub.current_price_amount, currency: sub.current_price_currency }
+      : sub.renewal_price_amount && sub.renewal_price_currency
+        ? { amount: sub.renewal_price_amount, currency: sub.renewal_price_currency }
+        : null;
+  const stale =
+    price !== null &&
+    payments.some(
+      (p) =>
+        p.confirmation === "auto" && (p.amount !== price.amount || p.currency !== price.currency),
+    );
+
+  async function reprice() {
+    if (!price) return;
+    setRepricing(true);
+    try {
+      const res = await api.repriceAutoPayments(sub.id);
+      await invalidateData();
+      notify.success(
+        `已按 ${moneyWithCode(price.amount, price.currency)} 改正 ${res.updated} 条自动记账`,
+      );
+    } catch (error) {
+      notifyError(error, "没有重算成功");
+    } finally {
+      setRepricing(false);
+    }
+  }
   const refundOptions = payments
     .filter((p) => p.kind === "payment")
     .map((p) => ({
@@ -73,9 +110,27 @@ export function PaymentsSection({ detail }: { detail: SubscriptionDetail }) {
       icon={Receipt}
       count={payments.length}
       actions={
-        <Button size="sm" variant="ghost" icon={Plus} onClick={() => setDraft({ mode: "new" })}>
-          记录付款
-        </Button>
+        <>
+          {stale && (
+            <Tip
+              content="把没改过的自动记账都改成当前价格；真实涨价时不要用，会改写历史"
+              side="top"
+            >
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={RefreshCw}
+                pending={repricing}
+                onClick={() => void reprice()}
+              >
+                按当前价格重算
+              </Button>
+            </Tip>
+          )}
+          <Button size="sm" variant="ghost" icon={Plus} onClick={() => setDraft({ mode: "new" })}>
+            记录付款
+          </Button>
+        </>
       }
     >
       {payments.length === 0 ? (
@@ -135,9 +190,11 @@ export function PaymentsSection({ detail }: { detail: SubscriptionDetail }) {
         record={deleting}
         name={deleting ? moneyWithCode(deleting.amount, deleting.currency) : ""}
         consequence={
-          deleting && deleting.confirmation !== "pending"
-            ? `删除后实付减少 ${moneyWithCode(deleting.amount, deleting.currency)}，操作历史保留。更正金额建议用退款或调整。`
-            : "删除后这条待核对的记录不再显示，操作历史保留。"
+          deleting?.confirmation === "auto"
+            ? `这一期按没扣处理：实付减少 ${moneyWithCode(deleting.amount, deleting.currency)}，之后不再自动补记。金额不对可以直接编辑。`
+            : deleting && deleting.confirmation !== "pending"
+              ? `删除后实付减少 ${moneyWithCode(deleting.amount, deleting.currency)}，操作历史保留。更正金额建议用退款或调整。`
+              : "删除后这条待核对的记录不再显示，操作历史保留。"
         }
       />
     </Panel>
@@ -158,6 +215,7 @@ function PaymentRow({
   onDelete: () => void;
 }) {
   const pending = p.confirmation === "pending";
+  const auto = p.confirmation === "auto";
   const negative = p.kind === "refund";
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line py-3 last:border-b-0">
@@ -191,7 +249,7 @@ function PaymentRow({
         />
       </div>
       <div className="col-span-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-ink-2">
-        <Badge tone={pending ? "neutral" : "ok"}>
+        <Badge tone={pending || auto ? "neutral" : "ok"}>
           {label("payment_confirmation", p.confirmation)}
         </Badge>
         <Badge>{label("payment_kind", p.kind)}</Badge>

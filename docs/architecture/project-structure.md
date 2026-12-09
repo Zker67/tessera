@@ -73,4 +73,4 @@ tessera/
 
 以下内容不入库（见 `.gitignore` 和 `app/.gitignore`）：`node_modules/`、`dist/`、`app/build/`（安装包、APK）、`app/.mygo/`、`.env*`（`.env.example` 除外）、日志、`data/`（SQLite 数据库与在线备份：本机默认在启动目录下的 `data/`，容器内在 `/data`）。
 
-仓库外的文件：真实数据库（`C:\Users\Windows\.tessera\data-from-node\`）、Android 签名密钥库与密码（`C:\Users\Windows\.tessera\android\`），见 [运行与部署说明](../operations.md)。
+仓库外的文件：Node 版留下的数据目录（`C:\Users\Windows\.tessera\data-from-node\`，没有业务数据）、Android 签名密钥库与密码（`C:\Users\Windows\.tessera\android\`），见 [运行与部署说明](../operations.md)。

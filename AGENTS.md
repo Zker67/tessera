@@ -20,7 +20,7 @@ Tessera 是个人使用的订阅与权益台账。两个入口：MyGo 客户端�
 
 - `docs/requirements/` 是原始需求，只读。需求调整记在 `docs/product-scope.md`，不改原文。
 - REST 路由和 MCP 工具（`internal/server`）只调用 `internal/core` 的领域函数，不在入口层写业务规则，也不直接写 SQL。`internal/core` 不依赖 `net/http` 和 MCP SDK。客户端（`app/`）只通过 REST 访问服务端，不引用服务端的 Go 包。
-- 未知、0、不限量、长期有效分别表达；不编造余额、费用、日期或付款。
+- 未知、0、不限量、长期有效分别表达；不编造余额、费用或日期。付款只有一个例外：按周期自动记账（`internal/core/autopay.go`，2026-12-09 起），生成的付款标记为 `confirmation = auto`，用户可以改、可以删，改过的不再被系统改动，删掉的那一期不再补回。规则见 `docs/product-scope.md`「范围调整（2026-12-09）」。
 - 在本系统标记"已关闭续费"只是记录变更，任何响应都不能声称已经向供应商取消。
 - 金额存十进制字符串 + 币种，用 `math/big` 定点运算；不同币种不直接相加，空币种不默认成 USD 或 CNY。
 - 数据库结构变更只通过往 `internal/store/migrations` 追加 SQL 迁移，并同步 `meta/_journal.json`；已发布的迁移不改，`__drizzle_migrations` 的写法保持不变（做法见 `internal/store/migrations/README.md`）。

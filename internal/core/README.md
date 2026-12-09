@@ -32,6 +32,7 @@ out, _ := jscompat.Marshal(page)                 // 与 JSON.stringify 相同的
 | `records.go`                                    | `domain/records.ts`                      | 通用增删改查、乐观锁、幂等、操作历史、分页                                                     |
 | `views.go`                                      | `domain/views.ts`                        | 订阅列表与详情、服务搜索、入口、近期事件、续费状态                                             |
 | `money.go`                                      | `domain/money.ts`                        | 月均费用、支出汇总、汇率换算                                                                   |
+| `autopay.go`                                    | 无（Go 版新增，2026-12-09）              | 按周期自动记账：往回补历史、扣费日后自动记一笔并推进下次扣费日、按当前价格重算                 |
 | `balances.go`                                   | `domain/balances.ts`                     | 余额观测与余额视图                                                                             |
 | `reminders.go`                                  | `domain/reminders.ts`                    | 领域事件、提醒规则与提醒任务                                                                   |
 | `settings.go`                                   | `domain/settings.ts`                     | 应用设置                                                                                       |
@@ -48,5 +49,6 @@ go test ./internal/core
 ```
 
 - `records_test.go`、`ledger_test.go`、`reminders_test.go`、`balances_test.go`、`money_test.go`、`index_test.go`：逐条移植 Node 版核心测试的 49 个用例，每个用例使用临时目录里的真实 SQLite 文件。
+- `autopay_test.go`：自动记账（Go 版新增，13 个场景）：往回补、往后记与推进扣费日、手动付款优先、修改与删除、改周期重新对齐、按当前价格重算、归档与恢复。
 - `fixtures_test.go`：与 Node 版计算结果逐条比对（Zod 校验、Temporal、金额、JS 字符串、`describe`、稳定哈希），基准在 `testdata/`（基准来自 Node 版，生成脚本见提交 bf6b048）。
 - `TESSERA_GEN_TZNAMES=1 go test ./internal/core -run TestZoneNamesUpToDate` 重新生成 `tznames.go`。
