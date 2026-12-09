@@ -21756,7 +21756,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       },
       { "field": "lead_days", "message": "Invalid input: expected number, received undefined" }
     ]
@@ -21884,7 +21884,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21895,7 +21895,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21906,7 +21906,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21917,7 +21917,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21928,7 +21928,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21939,7 +21939,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21950,7 +21950,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21973,7 +21973,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21984,7 +21984,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21995,7 +21995,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22297,7 +22297,7 @@
       { "field": "subscription_id", "message": "Invalid input: expected string, received object" },
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       },
       { "field": "lead_days", "message": "Invalid input: expected number, received object" },
       { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" },
@@ -22356,7 +22356,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22367,7 +22367,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22378,7 +22378,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22389,7 +22389,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22400,7 +22400,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22411,7 +22411,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22562,7 +22562,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\""
+        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       },
       { "field": "lead_days", "message": "Invalid input: expected number, received object" },
       { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" },

@@ -354,7 +354,7 @@ type ForecastItem struct {
 	NextChargeAt   string  `json:"next_charge_at"`
 	Amount         string  `json:"amount"`
 	Currency       *string `json:"currency"`
-	Basis          string  `json:"basis"` // renewal_price | current_price
+	Basis          string  `json:"basis"` // renewal_price | current_price | promo_price
 	// Occurrence 是第几次扣费：1 为订阅记录的下次扣费日，之后按周期推算；Projected 即 Occurrence > 1
 	Occurrence int  `json:"occurrence"`
 	Projected  bool `json:"projected"`
@@ -559,8 +559,8 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 			return nil, err
 		}
 		if pend != nil {
+			// 优惠结束后价格未知时，优惠期内已经推算出的扣费照常计入
 			forecastPending = append(forecastPending, ForecastPending{SubscriptionID: sub.ID, Title: title, NextChargeAt: pend.date, Reason: pend.reason})
-			continue
 		}
 		for _, ch := range charges {
 			// 与之前的口径相同：扣费日的 0 点要在「现在」和「现在 + N 天」之间

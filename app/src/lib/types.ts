@@ -163,6 +163,28 @@ export interface Subscription extends Row {
   rule_checked_at: string | null;
   notes: string | null;
   archived_at: string | null;
+  /** 优惠截止日：这一天之前按当前价格（优惠价），这一天起按续费价格 */
+  promo_end_at: string | null;
+}
+
+/** 价格拆解：现价是怎么从原价来的（服务端 promo.go）。 */
+export interface PriceBreakdown {
+  amount: string | null;
+  currency: string | null;
+  /** 现价为 0 */
+  free: boolean;
+  regular_amount: string | null;
+  regular_currency: string | null;
+  /** 原价取自续费价格（有优惠截止日时）还是参考标价 */
+  regular_basis: "renewal_price" | "list_price" | null;
+  /** 整数百分比，例如 "100"、"25"；币种不同或比原价贵时为 null */
+  discount_percent: string | null;
+  promo_end_at: DateInfo | null;
+  /** 今天还在优惠期内 */
+  promo_active: boolean;
+  /** 优惠结束后的价格（续费价格），不知道时为 null */
+  after_amount: string | null;
+  after_currency: string | null;
 }
 
 export interface SubscriptionView extends Subscription {
@@ -191,6 +213,8 @@ export interface SubscriptionView extends Subscription {
     price: ConvertedAmount | null;
     monthly: ConvertedAmount | null;
   } | null;
+  /** 现价、原价、优惠幅度与优惠截止；没有优惠信息时为 null */
+  price_breakdown: PriceBreakdown | null;
 }
 
 export interface Entitlement extends Row {

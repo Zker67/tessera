@@ -66,6 +66,8 @@ const base: TicketModel = {
   event: { label: "扣费", date: "12-14" },
   price: "$20/月",
   approx: "≈ CN¥145",
+  regular: null,
+  promo: null,
   iconKey: null,
   brandColor: null,
   renew: "on",
@@ -75,6 +77,20 @@ const base: TicketModel = {
 
 const SAMPLES: { ticket: TicketModel; meter?: TicketMeter | null }[] = [
   { ticket: base },
+  {
+    ticket: {
+      ...base,
+      id: "t-promo",
+      name: "Quill 笔记",
+      plan: "Pro（权益包）",
+      initial: "Q",
+      price: "$0/月",
+      approx: null,
+      regular: "$37/月",
+      promo: "免费至 09-17",
+      pass: true,
+    },
+  },
   {
     ticket: {
       ...base,

@@ -51,6 +51,7 @@ function sub(over: Partial<SubscriptionView> = {}): SubscriptionView {
     rule_checked_at: null,
     notes: null,
     archived_at: null,
+    promo_end_at: null,
     service: {
       id: "svc_1",
       name: "Lumen",
@@ -73,6 +74,7 @@ function sub(over: Partial<SubscriptionView> = {}): SubscriptionView {
     dates: {},
     auto_charge: false,
     converted_price: null,
+    price_breakdown: null,
     ...over,
   };
 }
@@ -249,5 +251,47 @@ describe("ticketMeter", () => {
       kind: "unlimited",
     });
     expect(ticketMeter([])).toBeNull();
+  });
+});
+
+describe("优惠期", () => {
+  const breakdown = {
+    amount: "0.00",
+    currency: "USD",
+    free: true,
+    regular_amount: "37.00",
+    regular_currency: "USD",
+    regular_basis: "renewal_price" as const,
+    discount_percent: "100",
+    promo_end_at: { value: "2027-09-17", precision: "date" as const, time_zone_assumed: null },
+    promo_active: true,
+    after_amount: "37.00",
+    after_currency: "USD",
+  };
+
+  test("免费期：票根写现价 $0、划线原价和「免费至」", () => {
+    const t = toTicket(
+      sub({
+        billing_cycle: "monthly",
+        current_price_amount: "0.00",
+        current_price_currency: "USD",
+        price_breakdown: breakdown,
+      }),
+      TODAY,
+    );
+    expect(t.price).toBe("$0/月");
+    expect(t.regular).toBe("$37/月");
+    expect(t.promo).toBe("免费至 2027-09-17");
+  });
+
+  test("打折：写「优惠至」；优惠期已过不再显示标记；已到期不显示原价", () => {
+    const half = { ...breakdown, amount: "5.00", free: false, discount_percent: "50" };
+    expect(toTicket(sub({ price_breakdown: half }), TODAY).promo).toBe("优惠至 2027-09-17");
+    expect(toTicket(sub({ price_breakdown: { ...half, promo_active: false } }), TODAY).promo).toBe(
+      null,
+    );
+    expect(
+      toTicket(sub({ usage_status: "expired", price_breakdown: half }), TODAY).regular,
+    ).toBeNull();
   });
 });

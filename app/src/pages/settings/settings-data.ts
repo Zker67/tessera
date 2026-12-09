@@ -88,4 +88,5 @@ export const DEFAULT_LEAD: Record<string, number> = {
   claim_deadline: 3,
   activation_deadline: 3,
   credit_expiry: 7,
+  promo_end: 7,
 };

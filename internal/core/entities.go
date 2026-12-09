@@ -253,6 +253,7 @@ var (
 		field("renewal_price_currency", optCurrency()),
 		field("list_price_amount", optDecimal()),
 		field("list_price_currency", optCurrency()),
+		field("promo_end_at", optDate()),
 		field("legacy_monthly_fee", optText(100)),
 		field("legacy_actual_fee", optText(100)),
 		field("legacy_currency", optText(20)),

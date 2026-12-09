@@ -1,6 +1,13 @@
 import type { ComponentProps } from "react";
 import { cn } from "cn";
-import { Banknote, CalendarDays, Infinity as InfinityIcon, Layers, RefreshCw } from "lucide-react";
+import {
+  BadgePercent,
+  Banknote,
+  CalendarDays,
+  Infinity as InfinityIcon,
+  Layers,
+  RefreshCw,
+} from "lucide-react";
 import { ServiceIcon } from "@/components/service-icon/service-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TicketMeter, TicketModel } from "./ticket";
@@ -100,8 +107,15 @@ function TicketBody({
           <span className="t-chip">
             <Banknote aria-hidden />
             <span className="num">{t.price}</span>
+            {t.regular && <s className="num t-approx">{t.regular}</s>}
             {t.approx && <span className="num t-approx">{t.approx}</span>}
           </span>
+          {t.promo && (
+            <span className="t-chip">
+              <BadgePercent aria-hidden />
+              {t.promo}
+            </span>
+          )}
           {t.pass && (
             <span className="t-chip">
               <Layers aria-hidden />

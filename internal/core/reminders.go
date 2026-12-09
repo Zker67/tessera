@@ -29,6 +29,7 @@ var EventLabels = map[string]string{
 	"activation_deadline": "激活截止",
 	"cancel_deadline":     "取消截止",
 	"credit_expiry":       "额度失效",
+	"promo_end":           "优惠结束",
 }
 
 // DefaultRule 是一条默认提醒规则。
@@ -45,26 +46,67 @@ var DefaultRules = []DefaultRule{
 	{"activation_deadline", 3},
 	{"cancel_deadline", 2},
 	{"credit_expiry", 3},
+	{"promo_end", 7},
 }
 
 const seededKey = "reminder_defaults_seeded"
 
-// EnsureDefaultReminderRules 首次启动时写入一组全局默认规则；用户之后删除或停用不会被重新加回。
+// laterDefaults 是首次初始化之后才加的默认规则：已经初始化过的库各补写一次，用户之后删除不会被重新加回。
+var laterDefaults = []struct {
+	key  string
+	rule DefaultRule
+}{
+	{"reminder_default_promo_end_seeded", DefaultRule{"promo_end", 7}},
+}
+
+// EnsureDefaultReminderRules 首次启动时写入一组全局默认规则，之后加的默认规则在已有的库里各补写一次；
+// 用户之后删除或停用不会被重新加回。
 func EnsureDefaultReminderRules(c *Ctx) error {
 	return c.InTx(func() error {
 		seeded, err := queryFirst[settingRow](c, tblSettings, `WHERE "settings"."key" = ?`, seededKey)
-		if err != nil || seeded != nil {
+		if err != nil {
 			return err
 		}
 		at := c.nowString()
+		insertRule := func(rule DefaultRule) error {
+			_, err := c.exec(`INSERT INTO "reminder_rules" ("id", "version", "created_at", "updated_at", "subscription_id", "event_type", "lead_days", "channel", "enabled") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				NewID("rmr"), 1, at, at, nil, rule.EventType, rule.LeadDays, "in_app", 1)
+			return err
+		}
+		markSeeded := func(key string) error {
+			_, err := c.exec(`INSERT INTO "settings" ("key", "value", "updated_at") VALUES (?, ?, ?)`, key, "true", at)
+			return err
+		}
+		if seeded != nil {
+			// 已经初始化过：只补写后来加的默认规则
+			for _, later := range laterDefaults {
+				done, err := queryFirst[settingRow](c, tblSettings, `WHERE "settings"."key" = ?`, later.key)
+				if err != nil {
+					return err
+				}
+				if done != nil {
+					continue
+				}
+				if err := insertRule(later.rule); err != nil {
+					return err
+				}
+				if err := markSeeded(later.key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
 		for _, rule := range DefaultRules {
-			if _, err := c.exec(`INSERT INTO "reminder_rules" ("id", "version", "created_at", "updated_at", "subscription_id", "event_type", "lead_days", "channel", "enabled") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				NewID("rmr"), 1, at, at, nil, rule.EventType, rule.LeadDays, "in_app", 1); err != nil {
+			if err := insertRule(rule); err != nil {
 				return err
 			}
 		}
-		_, err = c.exec(`INSERT INTO "settings" ("key", "value", "updated_at") VALUES (?, ?, ?)`, seededKey, "true", at)
-		return err
+		for _, later := range laterDefaults {
+			if err := markSeeded(later.key); err != nil {
+				return err
+			}
+		}
+		return markSeeded(seededKey)
 	})
 }
 
@@ -159,6 +201,8 @@ func CollectEvents(c *Ctx) ([]DomainEvent, error) {
 		if sub.AutoRenew == "on" {
 			push("charge", sub.NextChargeAt)
 			push("cancel_deadline", sub.CancelDeadline)
+			// 优惠结束：这一天起按续费价格扣费，提前提醒方便决定是否取消（续费关着时到期提醒已经覆盖）
+			push("promo_end", sub.PromoEndAt)
 		}
 		if sub.ValidityKind != "perpetual" {
 			push("expiry", sub.EndAt)

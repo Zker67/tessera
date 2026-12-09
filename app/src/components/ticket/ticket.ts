@@ -8,6 +8,7 @@ import {
   todayIso,
 } from "@/lib/format";
 import { label } from "@/lib/labels";
+import { promoText } from "@/lib/promo";
 import type { BalanceView, SubscriptionView } from "@/lib/types";
 
 // 票根的显示模型：从服务端的订阅视图推出票根上显示什么（.ui/components.md「票根」）。
@@ -41,6 +42,10 @@ export interface TicketModel {
   price: string;
   /** 按展示币种换算的价格，例如「≈ CN¥145」；原币就是展示币种、缺汇率或没有价格时为 null */
   approx: string | null;
+  /** 现价低于原价时的原价（划线显示），例如「$37/月」 */
+  regular: string | null;
+  /** 优惠期内的标记，例如「免费至 09-17」「优惠至 09-17」 */
+  promo: string | null;
   /** 服务的预设图标与品牌色 */
   iconKey: string | null;
   brandColor: string | null;
@@ -65,6 +70,8 @@ export function eventShort(eventType: string): string {
     case "activation_deadline":
     case "cancel_deadline":
       return "截止";
+    case "promo_end":
+      return "优惠";
     default:
       return "事件";
   }
@@ -110,6 +117,7 @@ export function toTicket(sub: SubscriptionView, today = todayIso()): TicketModel
   const ended = ENDED.has(sub.usage_status);
   const name = sub.service.name || sub.title;
   const plan = sub.plan_name ?? sub.display_name ?? null;
+  const promo = ended ? null : promoText(sub.price_breakdown, cycleSuffix(sub), today);
 
   let stub: TicketStub;
   if (ev && days !== null)
@@ -135,6 +143,8 @@ export function toTicket(sub: SubscriptionView, today = todayIso()): TicketModel
       ? { label: eventShort(ev.event_type), date: shortDate(ev.at, today) ?? "日期未知" }
       : null,
     price: priceText(sub),
+    regular: promo?.regular ?? null,
+    promo: promo?.until ?? null,
     approx:
       sub.current_price_amount === null
         ? null

@@ -127,7 +127,8 @@
         "claim_deadline",
         "activation_deadline",
         "cancel_deadline",
-        "credit_expiry"
+        "credit_expiry",
+        "promo_end"
       ],
       "reminder_channel": ["in_app", "ntfy"],
       "token_scope": ["read", "write"]
@@ -661,6 +662,9 @@
           "list_price_currency": {
             "type": ["string", "null"]
           },
+          "promo_end_at": {
+            "type": ["string", "null"]
+          },
           "legacy_monthly_fee": {
             "anyOf": [
               {
@@ -902,6 +906,9 @@
             "type": ["string", "number", "null"]
           },
           "list_price_currency": {
+            "type": ["string", "null"]
+          },
+          "promo_end_at": {
             "type": ["string", "null"]
           },
           "legacy_monthly_fee": {
@@ -1715,7 +1722,8 @@
               "claim_deadline",
               "activation_deadline",
               "cancel_deadline",
-              "credit_expiry"
+              "credit_expiry",
+              "promo_end"
             ]
           },
           "lead_days": {
@@ -1746,7 +1754,8 @@
               "claim_deadline",
               "activation_deadline",
               "cancel_deadline",
-              "credit_expiry"
+              "credit_expiry",
+              "promo_end"
             ]
           },
           "lead_days": {

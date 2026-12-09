@@ -102,6 +102,11 @@ const MORE_GROUPS: { title: string; fields: FieldSpec[] }[] = [
       { name: "renewal_price_currency", kind: "currency" },
       { name: "list_price_amount", kind: "decimal" },
       { name: "list_price_currency", kind: "currency" },
+      {
+        name: "promo_end_at",
+        kind: "date",
+        hint: "免费或打折到哪天：这天之前按当前价格，这天起按预计续费价格",
+      },
     ],
   },
   {

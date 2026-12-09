@@ -121,6 +121,9 @@ type Subscription struct {
 	RuleCheckedAt        *string `json:"rule_checked_at"`
 	Notes                *string `json:"notes"`
 	ArchivedAt           *string `json:"archived_at"`
+	// 优惠截止日（2026-12-09，迁移 0004）：这一天之前的扣费按当前价格（优惠价，可以是 0），
+	// 这一天起按续费价格；见 promo.go
+	PromoEndAt *string `json:"promo_end_at"`
 }
 
 type Entitlement struct {

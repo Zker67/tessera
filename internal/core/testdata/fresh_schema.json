@@ -328,7 +328,7 @@
       "type": "table",
       "name": "subscriptions",
       "tbl_name": "subscriptions",
-      "sql": "CREATE TABLE `subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`service_id` text NOT NULL,\n\t`account_id` text,\n\t`display_name` text,\n\t`plan_name` text,\n\t`source_type` text DEFAULT 'unknown' NOT NULL,\n\t`source_name` text,\n\t`parent_subscription_id` text,\n\t`parent_dependency` text DEFAULT 'unknown' NOT NULL,\n\t`usage_status` text DEFAULT 'unknown' NOT NULL,\n\t`auto_renew` text DEFAULT 'unknown' NOT NULL,\n\t`auto_renew_checked_at` text,\n\t`credit_based` text DEFAULT 'unknown' NOT NULL,\n\t`claim_deadline` text,\n\t`activation_deadline` text,\n\t`activated_at` text,\n\t`start_at` text,\n\t`end_at` text,\n\t`validity_kind` text DEFAULT 'unknown' NOT NULL,\n\t`next_charge_at` text,\n\t`cancel_deadline` text,\n\t`billing_cycle` text DEFAULT 'unknown' NOT NULL,\n\t`billing_cycle_months` integer,\n\t`cycle_anchor` text,\n\t`current_price_amount` text,\n\t`current_price_currency` text,\n\t`renewal_price_amount` text,\n\t`renewal_price_currency` text,\n\t`list_price_amount` text,\n\t`list_price_currency` text,\n\t`legacy_monthly_fee` text,\n\t`legacy_actual_fee` text,\n\t`legacy_currency` text,\n\t`legacy_status` text,\n\t`legacy_rollover_months` text,\n\t`legacy_url` text,\n\t`status_basis` text,\n\t`rule_source` text,\n\t`rule_checked_at` text,\n\t`notes` text,\n\t`archived_at` text,\n\tFOREIGN KEY (`service_id`) REFERENCES `services`(`id`) ON UPDATE no action ON DELETE restrict,\n\tFOREIGN KEY (`account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE restrict\n)"
+      "sql": "CREATE TABLE `subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`service_id` text NOT NULL,\n\t`account_id` text,\n\t`display_name` text,\n\t`plan_name` text,\n\t`source_type` text DEFAULT 'unknown' NOT NULL,\n\t`source_name` text,\n\t`parent_subscription_id` text,\n\t`parent_dependency` text DEFAULT 'unknown' NOT NULL,\n\t`usage_status` text DEFAULT 'unknown' NOT NULL,\n\t`auto_renew` text DEFAULT 'unknown' NOT NULL,\n\t`auto_renew_checked_at` text,\n\t`credit_based` text DEFAULT 'unknown' NOT NULL,\n\t`claim_deadline` text,\n\t`activation_deadline` text,\n\t`activated_at` text,\n\t`start_at` text,\n\t`end_at` text,\n\t`validity_kind` text DEFAULT 'unknown' NOT NULL,\n\t`next_charge_at` text,\n\t`cancel_deadline` text,\n\t`billing_cycle` text DEFAULT 'unknown' NOT NULL,\n\t`billing_cycle_months` integer,\n\t`cycle_anchor` text,\n\t`current_price_amount` text,\n\t`current_price_currency` text,\n\t`renewal_price_amount` text,\n\t`renewal_price_currency` text,\n\t`list_price_amount` text,\n\t`list_price_currency` text,\n\t`legacy_monthly_fee` text,\n\t`legacy_actual_fee` text,\n\t`legacy_currency` text,\n\t`legacy_status` text,\n\t`legacy_rollover_months` text,\n\t`legacy_url` text,\n\t`status_basis` text,\n\t`rule_source` text,\n\t`rule_checked_at` text,\n\t`notes` text,\n\t`archived_at` text, `promo_end_at` text,\n\tFOREIGN KEY (`service_id`) REFERENCES `services`(`id`) ON UPDATE no action ON DELETE restrict,\n\tFOREIGN KEY (`account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE restrict\n)"
     },
     {
       "type": "table",
@@ -366,6 +366,12 @@
       "id": null,
       "hash": "412b1c835bea3a25ae9a6fb7bfe741390acc803f4df5d5f18e5ad6f726d3f079",
       "created_at": 1796803190517,
+      "created_at_type": "integer"
+    },
+    {
+      "id": null,
+      "hash": "842ee3d3fc08e58b342a82d875b59691a61acd8ef5aadb4219635f7089079af6",
+      "created_at": 1796813400000,
       "created_at_type": "integer"
     }
   ]

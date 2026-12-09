@@ -15,7 +15,7 @@ type projectedCharge struct {
 	date       PlainDate
 	amount     string
 	currency   *string
-	basis      string // renewal_price | current_price
+	basis      string // renewal_price | current_price | promo_price
 	occurrence int    // 1 = 订阅记录的下次扣费日本身；2 起为按周期往后推算的
 }
 
@@ -72,8 +72,12 @@ func projectCharges(sub *Subscription, payments []Payment, tz string, from, to P
 	case !truthy(sub.NextChargeAt):
 		return nil, &projectionPending{reason: "自动续费开启，但下一次扣费日期未知"}, nil
 	}
+	promo, err := promoEnd(sub, tz)
+	if err != nil {
+		return nil, nil, err
+	}
 	amount, currency, basis := forecastPrice(sub)
-	if !truthy(amount) {
+	if promo == nil && !truthy(amount) {
 		return nil, &projectionPending{reason: "自动续费开启，但续费价格未知", date: sub.NextChargeAt}, nil
 	}
 	base, err := FlexToPlainDate(*sub.NextChargeAt, tz)
@@ -97,8 +101,20 @@ func projectCharges(sub *Subscription, payments []Payment, tz string, from, to P
 		if hasMonths {
 			next = addAnchoredMonths(base, months*(k+1), anchor, anchorDay)
 		}
+		// 有优惠截止日时每一期按自己的价格：截止前是优惠价（可以是 0），截止后是续费价格
+		chAmount, chCurrency, chBasis := amount, currency, basis
+		if p, b, ok := promoPrice(sub, d, promo); ok {
+			if p == nil {
+				reason := "优惠结束后的续费价格未知"
+				if b == "promo_price" {
+					reason = "优惠期内的价格未知"
+				}
+				return out, &projectionPending{reason: reason, date: strPtr(d.String())}, nil
+			}
+			chAmount, chCurrency, chBasis = &p.amount, &p.currency, b
+		}
 		if d.Compare(from) >= 0 && !spansCover(spans, d, next) {
-			out = append(out, projectedCharge{date: d, amount: *amount, currency: currency, basis: basis, occurrence: k + 1})
+			out = append(out, projectedCharge{date: d, amount: *chAmount, currency: chCurrency, basis: chBasis, occurrence: k + 1})
 		}
 		if !hasMonths {
 			break

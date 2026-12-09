@@ -58,6 +58,7 @@ type ViewDates struct {
 	EndAt              *DateDesc `json:"end_at"`
 	NextChargeAt       *DateDesc `json:"next_charge_at"`
 	CancelDeadline     *DateDesc `json:"cancel_deadline"`
+	PromoEndAt         *DateDesc `json:"promo_end_at"`
 }
 
 // SubscriptionView 是订阅视图：订阅的全部字段加上派生信息。字段顺序与 Node 版 toView 相同。
@@ -78,6 +79,8 @@ type SubscriptionView struct {
 	AutoCharge bool `json:"auto_charge"`
 	// ConvertedPrice 是按展示币种换算的价格（SV6）；没有展示币种或没有价格时为 null
 	ConvertedPrice *ConvertedPriceView `json:"converted_price"`
+	// PriceBreakdown 是现价与原价、优惠幅度、优惠截止（promo.go）；没有优惠信息时为 null
+	PriceBreakdown *PriceBreakdown `json:"price_breakdown"`
 }
 
 // ConvertedPriceView 是列表里「≈ CN¥xx」用的换算价：当前价格（没有时用续费价格）和月均折算各换算一次。
@@ -399,7 +402,11 @@ func (lk *lookup) toView(sub *Subscription) (SubscriptionView, error) {
 			EndAt:              DescribeDate(sub.EndAt, lk.tz),
 			NextChargeAt:       DescribeDate(sub.NextChargeAt, lk.tz),
 			CancelDeadline:     DescribeDate(sub.CancelDeadline, lk.tz),
+			PromoEndAt:         DescribeDate(sub.PromoEndAt, lk.tz),
 		},
+	}
+	if view.PriceBreakdown, err = priceBreakdown(sub, lk.tz, lk.now); err != nil {
+		return SubscriptionView{}, err
 	}
 	if view.ConvertedPrice, err = lk.convertedPrice(sub, &monthly); err != nil {
 		return SubscriptionView{}, err

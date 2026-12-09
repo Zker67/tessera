@@ -19,6 +19,7 @@ import { Faint, Panel, PropList, type PropItem } from "@/components/ui/panel";
 import { cycleLabel, cycleSuffix } from "@/lib/cycle";
 import { datePrecisionNote, formatFlexDate } from "@/lib/format";
 import { fieldLabel, label } from "@/lib/labels";
+import { promoText } from "@/lib/promo";
 import type { SubscriptionDetail } from "@/lib/types";
 
 // 概况：价格与周期、状态与日期、归属、依据与备注；有需要核对的事项时最先显示。
@@ -47,6 +48,7 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
   const suffix = cycleSuffix(sub.billing_cycle, sub.billing_cycle_months);
   const preview = detail.cycle_preview;
   const ended = sub.usage_status === "expired" || sub.usage_status === "revoked";
+  const promo = promoText(sub.price_breakdown, suffix);
 
   const price: PropItem[] = [
     {
@@ -54,13 +56,54 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
       label: "当前价格",
       icon: Banknote,
       value: (
-        <Money
-          amount={sub.current_price_amount}
-          currency={sub.current_price_currency}
-          suffix={suffix}
-        />
+        <span className="inline-flex flex-col items-end gap-0.5">
+          <Money
+            amount={sub.current_price_amount}
+            currency={sub.current_price_currency}
+            suffix={suffix}
+          />
+          {/* 现价是怎么来的：原价划线 + 优惠幅度 */}
+          {promo && (promo.regular || promo.discount) && (
+            <span className="text-[12.5px] text-ink-3">
+              {promo.regular && (
+                <>
+                  原价 <s className="num">{promo.regular}</s>
+                </>
+              )}
+              {promo.regular && promo.discount && " · "}
+              {promo.discount}
+            </span>
+          )}
+        </span>
       ),
     },
+    ...(sub.price_breakdown?.promo_end_at
+      ? [
+          {
+            key: "promo",
+            label: "优惠截止",
+            hint: (
+              <InfoTip
+                content="这一天之前按当前价格，这一天起按预计续费价格扣费"
+                label="优惠截止的说明"
+              />
+            ),
+            value: (
+              <span className="inline-flex flex-col items-end gap-0.5">
+                <DateValue value={sub.promo_end_at} />
+                <span className="text-[12.5px] text-ink-3">
+                  {/* 没开自动续费时优惠结束就不再扣费，不写「之后 $xx」免得误会 */}
+                  {sub.auto_renew !== "on"
+                    ? "没开自动续费，到这天不再扣费"
+                    : sub.price_breakdown.promo_active
+                      ? promo?.after
+                      : `已结束 · ${promo?.after ?? ""}`}
+                </span>
+              </span>
+            ),
+          },
+        ]
+      : []),
     {
       key: "renewal",
       label: "预计续费价格",

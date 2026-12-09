@@ -17,6 +17,8 @@ import (
 //   - 开始日期、周期、对齐方式变了：没被修改过的自动记录按新的周期重新对齐。
 //     价格变了不改已有的自动记录（真实涨价不能改写历史），需要时用 RepriceAutoPayments 按当前价格重算。
 //   - 不同币种照样分开统计；不推算余额；停用、归档只停止生成，已有记录保留。
+//   - 填了优惠截止日（promo_end_at）的订阅每一期按自己的价格记：截止前优惠价，截止起续费价格；
+//     赠送、试用、权益包在优惠期内额外支付为 0 的不记（见 promo.go）。
 
 // ConfirmationAuto 是系统按周期自动记的付款。
 const ConfirmationAuto = "auto"
@@ -68,13 +70,13 @@ func forwardPrice(sub *Subscription) *autoPrice {
 }
 
 // autoCycle 返回自动记账用的周期月数和对齐方式；不满足自动记账条件时 ok 为 false。
-// 赠送、试用、权益包（成本计在父订阅上）不自动记账；待领取、待激活、试用中的订阅也不记。
+// 赠送、试用、权益包（成本计在父订阅上）不自动记账，除非填了优惠截止日（截止后按续费价格记，见 promo.go）；
+// 待领取、待激活、试用中的订阅也不记。
 func autoCycle(sub *Subscription) (months int, anchor string, ok bool) {
 	if truthy(sub.ArchivedAt) {
 		return 0, "", false
 	}
-	switch sub.SourceType {
-	case "gift", "trial", "bundle_pass":
+	if costOnParent(sub) && !truthy(sub.PromoEndAt) {
 		return 0, "", false
 	}
 	switch sub.UsageStatus {
@@ -309,7 +311,16 @@ func syncAutoPaymentsFor(c *Ctx, subID string) (AutoSyncResult, error) {
 		}
 	}
 	if !eligible {
-		return s.finish(nil)
+		advancedTo, err := s.advanceOnly(sub, serviceArchived)
+		if err != nil {
+			return AutoSyncResult{}, err
+		}
+		return s.finish(advancedTo)
+	}
+
+	promo, err := promoEnd(sub, s.tz)
+	if err != nil {
+		return AutoSyncResult{}, err
 	}
 
 	// 1. 往后记：扣费日已过的每一期记一笔，下次扣费日推进到今天之后
@@ -319,15 +330,17 @@ func syncAutoPaymentsFor(c *Ctx, subID string) (AutoSyncResult, error) {
 		if err != nil {
 			return AutoSyncResult{}, err
 		}
-		price := forwardPrice(sub)
 		anchorDay := cycleAnchorDay(sub, base, s.tz)
 		n, k := base, 0
 		for n.Compare(s.today) <= 0 && k < maxAutoPeriods {
 			next := addAnchoredMonths(base, months*(k+1), anchor, anchorDay)
 			key := n.String()
 			if _, exists := s.auto[key]; !exists && !s.skipped[key] && !s.covered(n, next) {
-				if err := s.insert(n, next, price); err != nil {
-					return AutoSyncResult{}, err
+				// 每一期按自己的价格：优惠截止前用优惠价，截止后用续费价格；优惠期内费用不在本订阅上的不记
+				if price := autoRecordPrice(sub, n, promo, forwardPrice); price != nil {
+					if err := s.insert(n, next, price); err != nil {
+						return AutoSyncResult{}, err
+					}
 				}
 			}
 			n, k = next, k+1
@@ -386,20 +399,64 @@ func syncAutoPaymentsFor(c *Ctx, subID string) (AutoSyncResult, error) {
 					}
 				}
 			}
-			if price := historyPrice(sub); price != nil {
-				for _, key := range order {
-					if _, exists := s.auto[key]; exists {
-						continue
-					}
-					p := desired[key]
-					if err := s.insert(p.start, p.endEx, price); err != nil {
-						return AutoSyncResult{}, err
-					}
+			for _, key := range order {
+				if _, exists := s.auto[key]; exists {
+					continue
+				}
+				p := desired[key]
+				price := autoRecordPrice(sub, p.start, promo, historyPrice)
+				if price == nil {
+					continue
+				}
+				if err := s.insert(p.start, p.endEx, price); err != nil {
+					return AutoSyncResult{}, err
 				}
 			}
 		}
 	}
 	return s.finish(advancedTo)
+}
+
+// advanceOnly：赠送、试用、权益包没填优惠截止日时不自动记账（费用在父订阅上，或本身就是 0），
+// 但自动续费开着、周期已知时，扣费日一过照样把下次扣费日推进到今天之后，免得一直停在过去的日期。
+func (s *autoState) advanceOnly(sub *Subscription, serviceArchived *string) (*string, error) {
+	if !costOnParent(sub) {
+		return nil, nil
+	}
+	if truthy(sub.ArchivedAt) || truthy(serviceArchived) || !truthy(sub.NextChargeAt) {
+		return nil, nil
+	}
+	if sub.AutoRenew != "on" || !forwardStatus(sub.UsageStatus) {
+		return nil, nil
+	}
+	months, ok := CycleMonths(sub.BillingCycle, sub.BillingCycleMonths)
+	if !ok {
+		return nil, nil
+	}
+	anchor := "same_day"
+	if truthy(sub.CycleAnchor) {
+		anchor = *sub.CycleAnchor
+	}
+	base, err := FlexToPlainDate(*sub.NextChargeAt, s.tz)
+	if err != nil {
+		return nil, err
+	}
+	anchorDay := cycleAnchorDay(sub, base, s.tz)
+	n, k := base, 0
+	for n.Compare(s.today) <= 0 && k < maxAutoPeriods {
+		k++
+		n = addAnchoredMonths(base, months*k, anchor, anchorDay)
+	}
+	if k == 0 {
+		return nil, nil
+	}
+	advancedTo := n.String()
+	set := jscompat.Obj("next_charge_at", advancedTo, "version", rowVersionOf(sub)+1, "updated_at", s.c.nowString())
+	if _, err := updateRow(s.c, tblSubscriptions, set, sub.ID, nil); err != nil {
+		return nil, err
+	}
+	s.result.Advanced++
+	return &advancedTo, nil
 }
 
 // historyUntil 是往回补的上限（不含）：下次扣费日；不知道时用结束日期；都不知道且正在使用时到今天为止。
@@ -478,16 +535,42 @@ func RepriceAutoPayments(c *Ctx, subID string) (*RepriceResult, error) {
 		if price == nil {
 			return nil, validation("current_price_amount", "当前价格或币种未知，无法重算自动记账")
 		}
-		at := c.nowString()
-		res, err := c.exec(`UPDATE "payments" SET "amount" = ?, "currency" = ?, "version" = "version" + 1, "updated_at" = ? `+
-			`WHERE ("payments"."subscription_id" = ? AND "payments"."confirmation" = ? AND ("payments"."amount" <> ? OR "payments"."currency" IS NOT ?))`,
-			price.amount, price.currency, at, subID, ConfirmationAuto, price.amount, price.currency)
+		settings, err := getSettings(c)
 		if err != nil {
 			return nil, err
 		}
-		n, err := res.RowsAffected()
+		promo, err := promoEnd(sub, settings.TimeZone)
 		if err != nil {
 			return nil, err
+		}
+		at := c.nowString()
+		reprice := func(p *autoPrice, extra string, args ...any) (int64, error) {
+			all := append([]any{p.amount, p.currency, at, subID, ConfirmationAuto, p.amount, p.currency}, args...)
+			res, err := c.exec(`UPDATE "payments" SET "amount" = ?, "currency" = ?, "version" = "version" + 1, "updated_at" = ? `+
+				`WHERE ("payments"."subscription_id" = ? AND "payments"."confirmation" = ? AND ("payments"."amount" <> ? OR "payments"."currency" IS NOT ?)`+extra+`)`,
+				all...)
+			if err != nil {
+				return 0, err
+			}
+			return res.RowsAffected()
+		}
+		var n int64
+		if promo == nil {
+			if n, err = reprice(price, ""); err != nil {
+				return nil, err
+			}
+		} else {
+			// 有优惠截止日：截止前的按当前价格（优惠价），截止起的按续费价格（不知道续费价格时不动）
+			if n, err = reprice(price, ` AND "payments"."coverage_start" < ?`, promo.String()); err != nil {
+				return nil, err
+			}
+			if after := priceOf(sub.RenewalPriceAmount, sub.RenewalPriceCurrency); after != nil {
+				m, err := reprice(after, ` AND "payments"."coverage_start" >= ?`, promo.String())
+				if err != nil {
+					return nil, err
+				}
+				n += m
+			}
 		}
 		if n > 0 {
 			if err := writeAudit(c, "reprice_auto_payments", "subscriptions", subID,
