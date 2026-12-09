@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { DeleteRecordDialog, RecordDialog } from "@/components/form/record-dialog";
+import { ServiceIcon, ServiceMark } from "@/components/service-icon/service-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -141,7 +142,22 @@ export function AccountsTab({ state }: { state: LibraryState }) {
           key: "service",
           header: "服务",
           icon: Boxes,
-          render: (a) => serviceMap.get(a.service_id)?.name ?? <Faint>未知服务</Faint>,
+          render: (a) => {
+            const svc = serviceMap.get(a.service_id);
+            return svc ? (
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <ServiceIcon
+                  name={svc.name}
+                  iconKey={svc.icon_key}
+                  brandColor={svc.brand_color}
+                  size="sm"
+                />
+                <span className="truncate">{svc.name}</span>
+              </span>
+            ) : (
+              <Faint>未知服务</Faint>
+            );
+          },
         },
         {
           key: "hint",
@@ -173,21 +189,32 @@ export function AccountsTab({ state }: { state: LibraryState }) {
     empty
   ) : (
     <MobileList>
-      {rows.map((a) => (
-        <ItemRow
-          key={a.id}
-          icon={UserRound}
-          muted={Boolean(a.archived_at)}
-          title={a.alias}
-          sub={
-            <span className="inline-flex items-center gap-3">
-              {serviceMap.get(a.service_id)?.name ?? "未知服务"}
-              <CountCell icon={Ticket} value={subs.data ? (subCount.get(a.id) ?? 0) : undefined} />
-            </span>
-          }
-          onClick={() => state.select(a.id)}
-        />
-      ))}
+      {rows.map((a) => {
+        const svc = serviceMap.get(a.service_id);
+        return (
+          <ItemRow
+            key={a.id}
+            icon={UserRound}
+            leading={
+              svc && (
+                <ServiceMark name={svc.name} iconKey={svc.icon_key} brandColor={svc.brand_color} />
+              )
+            }
+            muted={Boolean(a.archived_at)}
+            title={a.alias}
+            sub={
+              <span className="inline-flex items-center gap-3">
+                {svc?.name ?? "未知服务"}
+                <CountCell
+                  icon={Ticket}
+                  value={subs.data ? (subCount.get(a.id) ?? 0) : undefined}
+                />
+              </span>
+            }
+            onClick={() => state.select(a.id)}
+          />
+        );
+      })}
     </MobileList>
   );
 

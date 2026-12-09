@@ -18,6 +18,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { DeleteRecordDialog, RecordDialog } from "@/components/form/record-dialog";
+import { ServiceIcon, ServiceMark } from "@/components/service-icon/service-icon";
 import { CategorySeal } from "@/components/ticket/category-seal";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -183,6 +184,13 @@ export function ServicesTab({ state }: { state: LibraryState }) {
           grow: true,
           render: (s) => (
             <span className="inline-flex min-w-0 items-center gap-2">
+              <ServiceIcon
+                name={s.name}
+                iconKey={s.icon_key}
+                brandColor={s.brand_color}
+                size="sm"
+                muted={Boolean(s.archived_at)}
+              />
               <span className="truncate font-semibold">{s.name}</span>
               {s.archived_at && <Badge>已归档</Badge>}
             </span>
@@ -251,7 +259,7 @@ export function ServicesTab({ state }: { state: LibraryState }) {
           <ItemRow
             key={s.id}
             muted={Boolean(s.archived_at)}
-            leading={<span className="t-mark">{s.name.slice(0, 1).toUpperCase()}</span>}
+            leading={<ServiceMark name={s.name} iconKey={s.icon_key} brandColor={s.brand_color} />}
             title={s.name}
             sub={
               <span className="inline-flex items-center gap-3">
@@ -399,7 +407,14 @@ function ServiceDetail({
     <div className="grid gap-3 desk:p-5">
       <DetailHeader
         title={service.name}
-        leading={<CategorySeal category={categoryName ?? null} />}
+        leading={
+          <ServiceIcon
+            name={service.name}
+            iconKey={service.icon_key}
+            brandColor={service.brand_color}
+            muted={archived}
+          />
+        }
         badges={archived ? <Badge>已归档</Badge> : null}
         onClose={onClose}
         actions={
