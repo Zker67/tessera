@@ -8,7 +8,7 @@ import {
   Layers,
   RefreshCw,
 } from "lucide-react";
-import { ServiceIcon } from "@/components/service-icon/service-icon";
+import { ServiceMark } from "@/components/service-icon/service-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TicketMeter, TicketModel } from "./ticket";
 
@@ -78,19 +78,12 @@ function TicketBody({
     <>
       <span className="t-main">
         <span className="t-top">
-          {t.iconKey || t.brandColor ? (
-            <ServiceIcon
-              name={t.name}
-              iconKey={t.iconKey}
-              brandColor={t.brandColor}
-              muted={t.tone === "muted"}
-              className="t-mark"
-            />
-          ) : (
-            <span className="t-mark" aria-hidden>
-              {t.initial}
-            </span>
-          )}
+          <ServiceMark
+            name={t.name}
+            iconKey={t.iconKey}
+            brandColor={t.brandColor}
+            muted={t.tone === "muted"}
+          />
           <span className="t-title">
             <span className="t-name">{t.name}</span>
             {t.plan && <span className="t-plan">{t.plan}</span>}

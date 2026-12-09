@@ -13,6 +13,7 @@ import {
   Tag,
 } from "lucide-react";
 import { Money } from "@/components/money/money";
+import { ServiceMark } from "@/components/service-icon/service-icon";
 import { CategorySeal } from "@/components/ticket/category-seal";
 import { InfoTip } from "@/components/ui/info-tip";
 import { Faint, Panel, PropList, type PropItem } from "@/components/ui/panel";
@@ -38,7 +39,11 @@ function DateValue({ value, empty = "未知" }: { value: string | null; empty?: 
 
 function Text({ value, empty = "未填写" }: { value: string | null | undefined; empty?: string }) {
   if (!value?.trim()) return <Faint>{empty}</Faint>;
-  return <span className="whitespace-pre-wrap text-left select-text">{value}</span>;
+  return (
+    <span className="min-w-0 whitespace-pre-wrap text-left select-text [overflow-wrap:anywhere]">
+      {value}
+    </span>
+  );
 }
 
 export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
@@ -233,7 +238,12 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
       ? [{ key: "activated", label: "实际激活", value: <DateValue value={sub.activated_at} /> }]
       : []),
     { key: "validity", label: "有效期性质", value: label("validity_kind", sub.validity_kind) },
-    { key: "basis", label: "可用性依据", value: <Text value={sub.availability_basis} /> },
+    {
+      key: "basis",
+      label: "可用性依据",
+      block: true,
+      value: <Text value={sub.availability_basis} />,
+    },
   ];
 
   const owner: PropItem[] = [
@@ -336,13 +346,19 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
   ].filter(([, v]) => v) as [string, string][];
 
   const notes: PropItem[] = [
-    { key: "status_basis", label: "状态依据", value: <Text value={sub.status_basis} /> },
+    {
+      key: "status_basis",
+      label: "状态依据",
+      block: true,
+      value: <Text value={sub.status_basis} />,
+    },
     {
       key: "rule",
       label: "规则来源",
       icon: Link2,
+      block: true,
       value: (
-        <span className="grid justify-items-end gap-0.5">
+        <span className="grid gap-0.5">
           <Text value={sub.rule_source} />
           {sub.rule_checked_at && (
             <Faint>
@@ -352,7 +368,7 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
         </span>
       ),
     },
-    { key: "notes", label: "备注", icon: FileText, value: <Text value={sub.notes} /> },
+    { key: "notes", label: "备注", icon: FileText, block: true, value: <Text value={sub.notes} /> },
     ...legacy.map(([k, v]) => ({
       key: k,
       label: fieldLabel(k),
@@ -394,6 +410,9 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
               title: c.title,
               detail: label("parent_dependency", c.parent_dependency),
               trailing: label("availability", c.availability),
+              serviceName: c.service_name,
+              iconKey: c.icon_key,
+              brandColor: c.brand_color,
             }))}
           />
         </Panel>
@@ -406,7 +425,15 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
 export function MiniList({
   items,
 }: {
-  items: { id: string; title: string; detail?: string; trailing?: ReactNode }[];
+  items: {
+    id: string;
+    title: string;
+    detail?: string;
+    trailing?: ReactNode;
+    serviceName?: string;
+    iconKey?: string | null;
+    brandColor?: string | null;
+  }[];
 }) {
   const navigate = useNavigate();
   return (
@@ -418,9 +445,11 @@ export function MiniList({
             onClick={() => void navigate({ to: "/subscriptions/$id", params: { id: item.id } })}
             className="flex min-h-12 w-full items-center gap-2.5 rounded-[12px] border border-line px-3 text-left transition-colors duration-120 ease-ui hover:border-ink-3 focus-visible:outline-2 focus-visible:outline-ink"
           >
-            <span className="t-mark" aria-hidden>
-              {item.title.trim().charAt(0).toUpperCase()}
-            </span>
+            <ServiceMark
+              name={item.serviceName ?? item.title}
+              iconKey={item.iconKey}
+              brandColor={item.brandColor}
+            />
             <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium desk:text-[14px]">
               {item.title}
               {item.detail && <span className="ml-1.5 font-normal text-ink-3">{item.detail}</span>}

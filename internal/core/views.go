@@ -902,6 +902,9 @@ type ChildSummary struct {
 	Availability      string            `json:"availability"`
 	EndAt             *string           `json:"end_at"`
 	MonthlyEquivalent MonthlyEquivalent `json:"monthly_equivalent"`
+	// 子订阅所属服务的名称、预设图标与品牌色（详情页「包含」列表显示服务图标）
+	ServiceName string `json:"service_name"`
+	ServiceVisual
 }
 
 // SubscriptionDetail 是订阅详情。
@@ -957,6 +960,7 @@ func GetSubscriptionDetail(c *Ctx, id string) (*SubscriptionDetail, error) {
 		children = append(children, ChildSummary{
 			ID: v.ID, Title: v.Title, ParentDependency: v.ParentDependency, Availability: v.Availability,
 			EndAt: v.EndAt, MonthlyEquivalent: v.MonthlyEquivalent,
+			ServiceName: v.Service.Name, ServiceVisual: v.Service.ServiceVisual,
 		})
 	}
 	useCases, err := queryRows[UseCase](c, tblUseCases, `WHERE "use_cases"."service_id" = ?`, sub.ServiceID)
@@ -1026,6 +1030,8 @@ type ServiceBrief struct {
 	Description  *string  `json:"description"`
 	Tags         []string `json:"tags"`
 	CategoryName *string  `json:"category_name"`
+	// 预设图标与品牌色（搜索结果里显示服务图标）
+	ServiceVisual
 }
 
 // BalanceBrief 是搜索结果里的余额摘要。
@@ -1190,7 +1196,7 @@ func SearchServices(c *Ctx, rawQuery any) (*ServiceSearchResult, error) {
 		results = append(results, ServiceMatch{
 			Service: ServiceBrief{
 				ID: service.ID, Name: service.Name, Description: service.Description, Tags: tags,
-				CategoryName: lk.categoryName(service.CategoryID),
+				CategoryName: lk.categoryName(service.CategoryID), ServiceVisual: visualOf(&service.Service),
 			},
 			MatchedUseCases: matched,
 			Subscriptions:   subs,

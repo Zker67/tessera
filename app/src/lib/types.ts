@@ -352,14 +352,16 @@ export interface SubscriptionDetail {
   subscription: SubscriptionView;
   entitlements: BalanceView[];
   payments: Payment[];
-  children: {
+  children: ({
     id: string;
     title: string;
     parent_dependency: string;
     availability: Availability;
     end_at: string | null;
     monthly_equivalent: MonthlyEquivalent;
-  }[];
+    /** 子订阅所属服务的名称与预设图标 */
+    service_name: string;
+  } & ServiceVisual)[];
   links: Link[];
   use_cases: UseCase[];
   reminder_rules: ReminderRule[];
@@ -533,7 +535,7 @@ export interface SearchResult {
     description: string | null;
     tags: string[];
     category_name: string | null;
-  };
+  } & ServiceVisual;
   matched_use_cases: UseCase[];
   subscriptions: {
     id: string;

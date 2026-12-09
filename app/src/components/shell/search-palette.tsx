@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { ServiceMark } from "@/components/service-icon/service-icon";
 import { Badge } from "@/components/ui/badge";
 import { CommandPalette, type CommandItem } from "@/components/ui/command";
 import { toTicket } from "@/components/ticket/ticket";
@@ -31,11 +32,7 @@ export function SearchPalette({
       label: t.name,
       detail: t.plan ?? undefined,
       hint: t.event ? `${t.event.label} ${t.event.date}，${t.price}` : t.price,
-      leading: (
-        <span className="t-mark" aria-hidden>
-          {t.initial}
-        </span>
-      ),
+      leading: <ServiceMark name={t.name} iconKey={t.iconKey} brandColor={t.brandColor} />,
       trailing: t.stamp && (
         <Badge tone={t.stamp.kind === "review" ? "bad" : "neutral"}>{t.stamp.text}</Badge>
       ),
@@ -50,9 +47,11 @@ export function SearchPalette({
     detail: r.service.category_name ?? undefined,
     hint: serviceHint(r),
     leading: (
-      <span className="t-mark" aria-hidden>
-        {r.service.name.slice(0, 1).toUpperCase()}
-      </span>
+      <ServiceMark
+        name={r.service.name}
+        iconKey={r.service.icon_key}
+        brandColor={r.service.brand_color}
+      />
     ),
     trailing: r.subscriptions.length ? (
       <Badge>{`${r.subscriptions.length} 个订阅`}</Badge>

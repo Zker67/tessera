@@ -57,6 +57,8 @@ export interface PropItem {
   value: ReactNode;
   /** 名称后面的说明标记（tooltip 图标） */
   hint?: ReactNode;
+  /** 长文本（备注、依据）：名称占一行，值在下面整行左对齐，不挤在右列 */
+  block?: boolean;
 }
 
 /** 属性表：左列名称、右列值，行间细线（详情的概况、设置的服务器信息等）。 */
@@ -65,6 +67,25 @@ export function PropList({ items, className }: { items: PropItem[]; className?: 
     <dl className={cn("grid grid-cols-[auto_minmax(0,1fr)]", className)}>
       {items.map((item, i) => {
         const line = i < items.length - 1 ? "border-b border-line" : "";
+        if (item.block) {
+          return (
+            <div key={item.key} className="contents">
+              <dt className="col-span-2 flex items-center gap-1.5 pt-2.5 pb-1 text-[14px] text-ink-2 desk:text-[13.5px]">
+                {item.icon && <item.icon aria-hidden className="size-4 shrink-0" />}
+                <span className="whitespace-nowrap">{item.label}</span>
+                {item.hint}
+              </dt>
+              <dd
+                className={cn(
+                  "col-span-2 min-w-0 pb-2.5 text-left text-[14.5px] leading-relaxed [overflow-wrap:anywhere] desk:text-[14px]",
+                  line,
+                )}
+              >
+                {item.value}
+              </dd>
+            </div>
+          );
+        }
         return (
           <div key={item.key} className="contents">
             <dt
@@ -79,7 +100,7 @@ export function PropList({ items, className }: { items: PropItem[]; className?: 
             </dt>
             <dd
               className={cn(
-                "flex min-w-0 flex-wrap items-center justify-end gap-1.5 py-2.5 text-right text-[14.5px] desk:text-[14px]",
+                "flex min-w-0 flex-wrap items-center justify-end gap-1.5 py-2.5 text-right text-[14.5px] [overflow-wrap:anywhere] desk:text-[14px]",
                 line,
               )}
             >

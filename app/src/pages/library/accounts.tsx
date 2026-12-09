@@ -353,7 +353,7 @@ function AccountDetail({
           ]}
         />
         {account.notes && (
-          <p className="border-t border-line py-3 text-[14px] whitespace-pre-wrap text-ink-2 select-text">
+          <p className="border-t border-line py-3 text-[14px] whitespace-pre-wrap text-ink-2 select-text [overflow-wrap:anywhere]">
             {account.notes}
           </p>
         )}

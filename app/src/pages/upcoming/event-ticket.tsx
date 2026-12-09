@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
 import { Banknote, CalendarDays, Coins } from "lucide-react";
+import { ServiceMark } from "@/components/service-icon/service-icon";
 import { eventShort } from "@/components/ticket/ticket";
 import { categoryKey } from "@/lib/category";
 import { daysUntil, shortDate, todayIso } from "@/lib/format";
@@ -66,9 +67,12 @@ export function EventTicket({
     <>
       <span className={cn("t-main", compact && "!gap-1.5 !py-2.5")}>
         <span className="t-top">
-          <span className="t-mark" aria-hidden>
-            {Array.from(name.trim())[0]?.toUpperCase() ?? "?"}
-          </span>
+          <ServiceMark
+            name={name}
+            iconKey={sub?.service.icon_key}
+            brandColor={sub?.service.brand_color}
+            muted={tone === "muted"}
+          />
           <span className="t-title">
             {onOpen && actions ? (
               <button

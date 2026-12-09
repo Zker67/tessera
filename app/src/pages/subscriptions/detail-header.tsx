@@ -154,7 +154,7 @@ export function DetailActions({ detail }: { detail: SubscriptionDetail }) {
         size="sm"
         footer={<Button onClick={() => setInfo(null)}>关闭</Button>}
       >
-        <p className="text-[15px] leading-relaxed whitespace-pre-wrap select-text desk:text-[14px]">
+        <p className="text-[15px] leading-relaxed whitespace-pre-wrap select-text [overflow-wrap:anywhere] desk:text-[14px]">
           {info?.instructions ?? "没有记录链接和操作说明"}
         </p>
       </Modal>

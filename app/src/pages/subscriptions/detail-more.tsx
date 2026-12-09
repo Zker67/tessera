@@ -218,6 +218,9 @@ function ChildrenPanel({ detail }: { detail: SubscriptionDetail }) {
             title: c.title,
             detail: label("parent_dependency", c.parent_dependency),
             trailing: c.end_at ? formatFlexDate(c.end_at) : undefined,
+            serviceName: c.service_name,
+            iconKey: c.icon_key,
+            brandColor: c.brand_color,
           }))}
         />
       )}

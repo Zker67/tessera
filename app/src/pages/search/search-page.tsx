@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Boxes, LoaderCircle, Plus, Ticket } from "lucide-react";
+import { ServiceMark } from "@/components/service-icon/service-icon";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
 import { SearchInput } from "@/components/ui/input";
@@ -84,7 +85,9 @@ export function SearchPage() {
                 return (
                   <ResultRow
                     key={sub.id}
-                    initial={t.initial}
+                    mark={
+                      <ServiceMark name={t.name} iconKey={t.iconKey} brandColor={t.brandColor} />
+                    }
                     title={t.name}
                     detail={t.plan}
                     hint={t.event ? `${t.event.label} ${t.event.date}，${t.price}` : t.price}
@@ -106,7 +109,13 @@ export function SearchPage() {
               {result.services.map((r) => (
                 <ResultRow
                   key={r.service.id}
-                  initial={r.service.name.slice(0, 1).toUpperCase()}
+                  mark={
+                    <ServiceMark
+                      name={r.service.name}
+                      iconKey={r.service.icon_key}
+                      brandColor={r.service.brand_color}
+                    />
+                  }
                   title={r.service.name}
                   detail={r.service.category_name}
                   hint={serviceHint(r)}
@@ -153,14 +162,14 @@ function ResultGroup({
 }
 
 function ResultRow({
-  initial,
+  mark,
   title,
   detail,
   hint,
   trailing,
   onClick,
 }: {
-  initial: string;
+  mark: ReactNode;
   title: string;
   detail?: string | null;
   hint?: string;
@@ -173,9 +182,7 @@ function ResultRow({
       onClick={onClick}
       className="flex min-h-[60px] items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors duration-120 ease-ui active:bg-sunk"
     >
-      <span className="t-mark" aria-hidden>
-        {initial}
-      </span>
+      {mark}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[15px]">
           {title}

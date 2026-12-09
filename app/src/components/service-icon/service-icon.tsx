@@ -94,3 +94,36 @@ export function ServiceIcon({
     </span>
   );
 }
+
+/**
+ * 列表里的服务标识（票根、近期事件、搜索结果、子订阅）：有预设图标或品牌色时用服务图标，
+ * 否则是首字母方块。尺寸和圆角由 .t-mark 决定，各处统一用这一个组件，免得有的地方漏了图标。
+ */
+export function ServiceMark({
+  name,
+  iconKey,
+  brandColor,
+  muted,
+}: {
+  name: string;
+  iconKey?: string | null;
+  brandColor?: string | null;
+  muted?: boolean;
+}) {
+  if (iconKey || brandColor) {
+    return (
+      <ServiceIcon
+        name={name}
+        iconKey={iconKey}
+        brandColor={brandColor}
+        muted={muted}
+        className="t-mark"
+      />
+    );
+  }
+  return (
+    <span className="t-mark" aria-hidden>
+      {Array.from(name.trim())[0]?.toUpperCase() ?? "?"}
+    </span>
+  );
+}

@@ -508,7 +508,7 @@ function ServiceDetail({
           ]}
         />
         {(service.description || service.notes) && (
-          <div className="grid gap-2 border-t border-line py-3 text-[14px] leading-relaxed whitespace-pre-wrap select-text">
+          <div className="grid gap-2 border-t border-line py-3 text-[14px] leading-relaxed whitespace-pre-wrap select-text [overflow-wrap:anywhere]">
             {service.description && <p>{service.description}</p>}
             {service.notes && <p className="text-ink-2">{service.notes}</p>}
           </div>
