@@ -97,6 +97,41 @@ func TestCatalogShape(t *testing.T) {
 		if p.Aliases == nil {
 			t.Errorf("%s: aliases 应为数组而不是 null", p.Key)
 		}
+		if p.Plans == nil {
+			t.Errorf("%s: plans 应为数组而不是 null", p.Key)
+		}
+		planKeys := map[string]bool{}
+		for _, pl := range p.Plans {
+			if planKeys[pl.Key] {
+				t.Errorf("%s: plan key %q 重复", p.Key, pl.Key)
+			}
+			planKeys[pl.Key] = true
+			if pl.Key == "" || pl.Name == "" {
+				t.Errorf("%s: plan 缺少 key 或 name: %+v", p.Key, pl)
+			}
+			if !currencyRe.MatchString(pl.Currency) {
+				t.Errorf("%s/%s: 币种 %q 无效", p.Key, pl.Key, pl.Currency)
+			}
+			if pl.Price != nil && !priceRe.MatchString(*pl.Price) {
+				t.Errorf("%s/%s: 参考价 %q 无效", p.Key, pl.Key, *pl.Price)
+			}
+			switch pl.BillingCycle {
+			case "monthly", "yearly":
+				if pl.BillingCycleMonths != nil {
+					t.Errorf("%s/%s: %s 不应带 billing_cycle_months", p.Key, pl.Key, pl.BillingCycle)
+				}
+			case "custom":
+				if pl.BillingCycleMonths == nil || *pl.BillingCycleMonths < 2 {
+					t.Errorf("%s/%s: custom 周期缺少有效月数", p.Key, pl.Key)
+				}
+			case "unknown":
+				if pl.CycleNote == nil {
+					t.Errorf("%s/%s: unknown 周期缺少 cycle_note", p.Key, pl.Key)
+				}
+			default:
+				t.Errorf("%s/%s: 未知周期 %q", p.Key, pl.Key, pl.BillingCycle)
+			}
+		}
 		if p.Origin != "subnook" && p.Origin != "tessera" {
 			t.Errorf("%s: origin = %q", p.Key, p.Origin)
 		}
@@ -146,5 +181,14 @@ func TestGet(t *testing.T) {
 	}
 	if p, ok := Get("openaiapi"); !ok || p.Price != nil || !p.CreditBased || p.Origin != "tessera" {
 		t.Errorf("Get(openaiapi) = %+v, %v", p, ok)
+	}
+	if p, ok := Get("claude"); !ok || p.Name != "Claude" || len(p.Plans) < 3 {
+		t.Errorf("Get(claude) 应为纯服务名并包含多层级: %+v, %v", p, ok)
+	}
+	if _, ok := Get("claudemax"); ok {
+		t.Error("claudemax 已合并为 claude 的层级，不应再作为独立预设存在")
+	}
+	if p, ok := Get("warpdev"); !ok || p.Name != "Warp" || !p.HasIcon || len(p.Plans) < 2 {
+		t.Errorf("Get(warpdev) = %+v, %v", p, ok)
 	}
 }

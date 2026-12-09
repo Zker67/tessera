@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { isCallError } from "mygo-runtime";
 import { API } from "@/mygo";
 import { inMyGo } from "./platform";
+import { normalizePresetCatalog } from "./preset-catalog";
 import type {
   AppDevice,
   AuditEntry,
@@ -232,7 +233,7 @@ export const api = {
   /** 账单日历：month 为 YYYY-MM；events = "all" 时叠加到期等非扣费事件 */
   calendar: (query: { month: string; events?: "all" }) =>
     request<BillingCalendar>("/api/calendar", { query }),
-  presets: () => request<PresetCatalog>("/api/presets"),
+  presets: async () => normalizePresetCatalog(await request<PresetCatalog>("/api/presets")),
   ratesStatus: () => request<RatesSyncStatus>("/api/exchange-rates/status"),
   refreshRates: () =>
     request<{

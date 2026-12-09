@@ -30,6 +30,17 @@ Required Notice: Copyright (c) 2026 capllen (https://github.com/capllen/Subnook)
 - 用途：`tools/presets/icons.py` 为部分 Tessera 增量预设（列表见该脚本的 `EXTRA_ICONS`）下载单色 SVG，绘制成品牌色底的 96×96 WebP。
 - 图形所代表的品牌标识仍归各品牌方所有。
 
+## 3. Material Icons
+
+- 来源：[Material Design Icons](https://github.com/google/material-design-icons)（npm 包 `@material-design-icons/svg` `0.14.15`），许可证 Apache License 2.0。
+- 用途：`tools/presets/icons.py` 为没有品牌图形的通用预设（房租、宽带等）和网站图标太小的品牌下载设计图标，绘制成品牌色底的 96×96 WebP。
+- 许可证全文：<https://www.apache.org/licenses/LICENSE-2.0>
+
+## 4. 品牌官网图标
+
+- 来源：各服务官网的网站图标，经 Google 网站图标服务（`https://www.google.com/s2/favicons`）取得，转码为 96×96 WebP。列表见 `tools/presets/icons.py` 的 `EXTRA_ICONS` 中 `favicon` 条目。
+- 这些图标的商标和版权归各品牌方所有，只用于在个人台账里标识对应服务，不表示任何关联或认可。
+
 ## 附：PolyForm Noncommercial License 1.0.0 全文
 
 以下为 Subnook 仓库 `LICENSE` 文件原文（原样收录，放在代码块里以免被格式化改动）。

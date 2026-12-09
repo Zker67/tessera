@@ -2,38 +2,47 @@
 # key|名称|分类|品牌色|参考价|币种|周期数|周期单位|默认付款方式|Google Play 包名|App Store 搜索词|网站域名|无图时的设计图标
 #
 # 规则：
+# - 预设本身代表「服务」，名称只写纯服务名；同一服务的多个订阅层级写在 overrides.json 的 plans[] 里，不再拆成多个预设。
 # - 与上游同 key 的行整行覆盖上游（保留上游的位置和图标）；新 key 只能用小写字母和数字。
-# - 参考价取官方公开标价里最常见的个人档（月付价）；拿不准、按量计费或充值的留空（= 无参考价）。
+# - 参考价取官方公开标价里最常见的个人档（月付或年付）；拿不准、按量计费或充值的留空（= 无参考价）。
 # - 分类在上游枚举之外新增 DEV（开发与云）。
-# - 别名、是否按额度计费、管理页链接写在 overrides.json，不写在这里。
+# - 别名、多层级 plans、是否按额度计费、管理页链接写在 overrides.json，不写在这里。
 
-# ---- AI 与模型：上游没有的高档位、API 与新工具 ----
-chatgptpro|ChatGPT Pro|AI|#10A37F|200|USD|1|MONTH|CREDIT_CARD|||chatgpt.com|AutoAwesome
-claudemax|Claude Max|AI|#D97757|100|USD|1|MONTH|CREDIT_CARD|||claude.ai|AutoAwesome
-copilotproplus|GitHub Copilot Pro+|AI|#24292F|39|USD|1|MONTH|CREDIT_CARD|||github.com|Code
-windsurf|Windsurf Pro|AI|#0B100F|15|USD|1|MONTH|CREDIT_CARD|||windsurf.com|Code
-v0|v0 Premium|AI|#000000|20|USD|1|MONTH|CREDIT_CARD|||v0.app|Code
-replit|Replit Core|AI|#F26207|25|USD|1|MONTH|CREDIT_CARD|||replit.com|Code
-lovable|Lovable Pro|AI|#FF4F7B|25|USD|1|MONTH|CREDIT_CARD|||lovable.dev|Code
+# ---- AI 与模型 ----
+windsurf|Windsurf|AI|#0B100F|15|USD|1|MONTH|CREDIT_CARD|||windsurf.com|Code
+v0|v0|AI|#000000|20|USD|1|MONTH|CREDIT_CARD|||v0.app|Code
+replit|Replit|AI|#F26207|25|USD|1|MONTH|CREDIT_CARD|||replit.com|Code
+lovable|Lovable|AI|#FF4F7B|25|USD|1|MONTH|CREDIT_CARD|||lovable.dev|Code
+manus|Manus|AI|#1A1A1A|20|USD|1|MONTH|CREDIT_CARD|||manus.im|AutoAwesome
+factoryai|Factory AI|AI|#141414|20|USD|1|MONTH|CREDIT_CARD|||factory.ai|Code
+gumloop|Gumloop|AI|#6D28D9|37|USD|1|MONTH|CREDIT_CARD|||gumloop.com|AutoAwesome
+higgsfield|Higgsfield|AI|#111111|29|USD|1|MONTH|CREDIT_CARD|||higgsfield.ai|Videocam
+magicpatterns|Magic Patterns|AI|#6366F1|20|USD|1|MONTH|CREDIT_CARD|||magicpatterns.com|AutoAwesome
+pangram|Pangram|AI|#0F766E|45|USD|1|MONTH|CREDIT_CARD|||pangram.com|Verified
+granola|Granola|AI|#2E7D32|18|USD|1|MONTH|CREDIT_CARD|||granola.ai|Mic
+wisprflow|Wispr Flow|AI|#1F2937|15|USD|1|MONTH|CREDIT_CARD|||wisprflow.ai|Mic
+gamma|Gamma|AI|#7B4CF6|10|USD|1|MONTH|CREDIT_CARD|||gamma.app|Description
+kling|可灵 AI|AI|#00C2A8||USD|1|MONTH|CREDIT_CARD|||klingai.com|PhotoCamera
+jimeng|即梦 AI|AI|#3C8CFF||CNY|1|MONTH|ALIPAY|||jimeng.jianying.com|PhotoCamera
 openaiapi|OpenAI API|AI|#000000||USD|1|MONTH|CREDIT_CARD|||platform.openai.com|Code
 anthropicapi|Anthropic API|AI|#191919||USD|1|MONTH|CREDIT_CARD|||console.anthropic.com|Code
 geminiapi|Gemini API|AI|#8E75B2||USD|1|MONTH|CREDIT_CARD|||ai.google.dev|Code
 deepseekapi|DeepSeek API|AI|#5786FE||CNY|1|MONTH|ALIPAY|||platform.deepseek.com|Code
 openrouter|OpenRouter|AI|#6467F2||USD|1|MONTH|CREDIT_CARD|||openrouter.ai|Code
-gamma|Gamma|AI|#7B4CF6||USD|1|MONTH|CREDIT_CARD|||gamma.app|Description
-kling|可灵 AI|AI|#00C2A8||USD|1|MONTH|CREDIT_CARD|||klingai.com|PhotoCamera
-jimeng|即梦 AI 会员|AI|#3C8CFF||CNY|1|MONTH|ALIPAY|||jimeng.jianying.com|PhotoCamera
 
 # ---- 开发与云：新增 ----
-railway|Railway Hobby|DEV|#0B0D0E|5|USD|1|MONTH|CREDIT_CARD|||railway.com|Dns
-cloudflare|Cloudflare Workers Paid|DEV|#F38020|5|USD|1|MONTH|CREDIT_CARD|||cloudflare.com|Dns
-supabase|Supabase Pro|DEV|#3FCF8E|25|USD|1|MONTH|CREDIT_CARD|||supabase.com|Dns
-githubpro|GitHub Pro|DEV|#181717|4|USD|1|MONTH|CREDIT_CARD|||github.com|Code
-netlify|Netlify|DEV|#00C7B7||USD|1|MONTH|CREDIT_CARD|||netlify.com|Dns
+railway|Railway|DEV|#0B0D0E|5|USD|1|MONTH|CREDIT_CARD|||railway.com|Dns
+cloudflare|Cloudflare|DEV|#F38020|5|USD|1|MONTH|CREDIT_CARD|||cloudflare.com|Dns
+supabase|Supabase|DEV|#3FCF8E|25|USD|1|MONTH|CREDIT_CARD|||supabase.com|Dns
+githubpro|GitHub|DEV|#181717|4|USD|1|MONTH|CREDIT_CARD|||github.com|Code
+warpdev|Warp|DEV|#01A4FF|18|USD|1|MONTH|CREDIT_CARD|||warp.dev|Terminal
+n8n|n8n|DEV|#EA4B71||USD|1|MONTH|CREDIT_CARD|||n8n.io|Code
+jam|Jam|DEV|#7C5CFF||USD|1|MONTH|CREDIT_CARD|||jam.dev|BugReport
+netlify|Netlify|DEV|#00C7B7|19|USD|1|MONTH|CREDIT_CARD|||netlify.com|Dns
 flyio|Fly.io|DEV|#24175B||USD|1|MONTH|CREDIT_CARD|||fly.io|Dns
 hetzner|Hetzner Cloud|DEV|#D50C2D||EUR|1|MONTH|CREDIT_CARD|||hetzner.com|Dns
 
-# ---- 开发与云：上游原在 TOOLS（工具效率），这里只改分类为 DEV，其余列与上游一致 ----
+# ---- 开发与云：上游原在 TOOLS（工具效率），这里改分类为 DEV ----
 g_server|云服务器 / VPS|DEV|#455A64|5|USD|1|MONTH|CREDIT_CARD||||Dns
 g_domain|域名续费|DEV|#607D8B|12|USD|1|YEAR|CREDIT_CARD||||Language
 aliyun|阿里云|DEV|#FF6A00|99|CNY|1|YEAR|ALIPAY|com.alibaba.aliyun|cn:阿里云|aliyun.com|Dns
@@ -41,8 +50,17 @@ tencentcloud|腾讯云|DEV|#006EFF|99|CNY|1|YEAR|WECHAT|||cloud.tencent.com|Dns
 aws|AWS|DEV|#FF9900|10|USD|1|MONTH|CREDIT_CARD|com.amazon.aws.console.mobile|AWS Console|aws.amazon.com|Dns
 digitalocean|DigitalOcean|DEV|#0080FF|6|USD|1|MONTH|CREDIT_CARD|||digitalocean.com|Dns
 vultr|Vultr|DEV|#007BFC|5|USD|1|MONTH|CREDIT_CARD|||vultr.com|Dns
-vercel|Vercel Pro|DEV|#000000|20|USD|1|MONTH|CREDIT_CARD|||vercel.com|Dns
+vercel|Vercel|DEV|#000000|20|USD|1|MONTH|CREDIT_CARD|||vercel.com|Dns
 namecheap|Namecheap|DEV|#DE3723|12|USD|1|YEAR|CREDIT_CARD||id:com.namecheap.iosapp|namecheap.com|Language
 
 # ---- 工具效率 ----
-linear|Linear|TOOLS|#5E6AD2||USD|1|MONTH|CREDIT_CARD|||linear.app|EditNote
+linear|Linear|TOOLS|#5E6AD2|10|USD|1|MONTH|CREDIT_CARD|||linear.app|EditNote
+mobbin|Mobbin|TOOLS|#141414|15|USD|1|MONTH|CREDIT_CARD|||mobbin.com|Palette
+supercut|Supercut|TOOLS|#111111||USD|1|MONTH|CREDIT_CARD|||supercut.ai|Videocam
+lennyspass|Lenny's Product Pass|TOOLS|#FF6719|400|USD|1|YEAR|CREDIT_CARD|||lennysproductpass.com|CardMembership
+
+# ---- 学习阅读 / 音乐音频 / 生活 / 网络 ----
+readwise|Readwise|EDU|#F4A236|9.99|USD|1|MONTH|CREDIT_CARD|||readwise.io|MenuBook
+brainfm|Brain.fm|MUSIC|#5B4BFF|9.99|USD|1|MONTH|CREDIT_CARD|||brain.fm|Headphones
+wakingup|Waking Up|LIFE|#2B2B2B|129.99|USD|1|YEAR|CREDIT_CARD|||wakingup.com|SelfImprovement
+webshare|Webshare|VPN|#2563EB||USD|1|MONTH|CREDIT_CARD|||webshare.io|Public

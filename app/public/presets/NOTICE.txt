@@ -7,5 +7,12 @@ Required Notice: Copyright (c) 2026 capllen (https://github.com/capllen/Subnook)
 
 1. 品牌图标与品牌名称的商标和版权归各品牌方所有，仅用于在个人台账里标识对应服务。
 2. 以下图标由 Simple Icons 16.40.0（CC0 1.0，https://simpleicons.org/）的图形绘制：
-   anthropicapi cloudflare deepseekapi flyio geminiapi githubpro hetzner linear netlify
-   openrouter railway replit supabase v0 vercel windsurf
+   anthropicapi cloudflare deepseekapi eaplay flyio geminiapi githubpro hetzner honorcloud
+   linear n8n netlify openrouter playpass railway replit supabase ubisoftplus v0 vercel
+   warpdev windsurf
+3. 以下图标取自各服务官网的网站图标（经 Google 网站图标服务），权利归各品牌方：
+   brainfm factoryai gamma granola gumloop higgsfield jam jimeng kling lennyspass lovable
+   magicpatterns manus mobbin pangram parallels readwise supercut wakingup webshare wisprflow
+4. 以下图标由 Material Icons（@material-design-icons/svg 0.14.15，Apache License 2.0，
+   https://www.apache.org/licenses/LICENSE-2.0）的图形绘制：
+   g_airport g_broadband g_domain g_gym g_insurance g_phone g_rent g_server smartone tencentcloud

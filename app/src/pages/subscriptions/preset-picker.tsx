@@ -71,7 +71,7 @@ export function PresetPicker({
         <SearchInput
           value={q}
           onValueChange={setQ}
-          placeholder="搜索服务，例如 Claude、网盘、视频"
+          placeholder="搜索服务或层级，例如 Claude、Max、网盘"
           autoFocus
           aria-label="搜索预设"
         />

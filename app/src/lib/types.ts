@@ -687,6 +687,18 @@ export interface BillingCalendar {
 
 // ---------- 服务预设（GET /api/presets） ----------
 
+export interface PresetPlan {
+  key: string;
+  name: string;
+  price: string | null;
+  currency: string;
+  billing_cycle: "monthly" | "yearly" | "custom" | "unknown";
+  billing_cycle_months: number | null;
+  cycle_note: string | null;
+  credit_based: boolean;
+  note?: string;
+}
+
 export interface Preset {
   key: string;
   name: string;
@@ -707,6 +719,7 @@ export interface Preset {
   fallback_icon: string;
   aliases: string[];
   credit_based: boolean;
+  plans: PresetPlan[];
   origin: "subnook" | "tessera";
 }
 

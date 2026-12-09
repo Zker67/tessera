@@ -4,7 +4,7 @@
 
     uv run --with pillow python tools/presets/icons.py --src C:/Users/Windows/.tessera/subnook-ref
 
-做三件事：
+做这几件事：
 
 1. 上游图标：Subnook 的 drawable-nodpi/preset_<key>.{png,jpg,webp}，等比缩放到 SIZE×SIZE
    居中放在透明画布上（保留透明底；完全不透明的图存成不带 alpha 的 WebP，体积更小）。
@@ -12,7 +12,13 @@
 3. 增量预设用 Simple Icons（CC0）的单色 SVG：EXTRA_ICONS 里写成 ("simpleicons", <slug>) 的条目，
    下载固定版本的 SVG，用本文件里的小型路径光栅化器画成「品牌色底 + 白色（浅底时用深色）图形」。
    Pillow 不能渲染 SVG，这里只支持 Simple Icons 用到的 <path d="..."> 语法，不引入额外依赖。
-   --no-simple-icons 可以跳过这一步（例如离线时）；没有图标的预设由客户端回退到品牌色首字母。
+4. Simple Icons 没有的品牌用官网图标：EXTRA_ICONS 里写成 ("favicon", <域名>) 的条目，
+   通过 Google 网站图标服务取该域名最大的图标（PNG），边长不足 FAVICON_MIN 时跳过，免得放大后发糊。
+   带透明的图标垫白底、四周留白，和上游的整块 App 图标观感一致。
+5. 没有品牌图形的通用预设（房租、宽带等）和网站图标太小的品牌，用 Material Icons（Apache-2.0）
+   的设计图标：EXTRA_ICONS 里写成 ("material", <图标名>) 的条目，画法同第 3 条（品牌色底 + 白色图形）。
+--no-simple-icons 跳过第 3–5 步的所有下载（例如离线时），保留上次生成的图标；
+没有图标的预设由客户端回退到品牌色首字母。
 
 最后删除输出目录里不再对应任何预设的旧 .webp（NOTICE.txt 等其他文件不动），并检查总大小预算。
 生成完图标后再运行 go run ./tools/presets/gen，让 catalog.json 的 has_icon 跟上。
@@ -21,12 +27,13 @@
 from __future__ import annotations
 
 import argparse
+import io
 import math
-import os
 import re
 import sys
 import tempfile
 import urllib.request
+from itertools import pairwise
 from pathlib import Path
 
 from PIL import Image
@@ -36,6 +43,10 @@ QUALITY = 80
 BUDGET_BYTES = 800 * 1024
 SIMPLE_ICONS_VERSION = "16.40.0"
 SIMPLE_ICONS_URL = "https://cdn.jsdelivr.net/npm/simple-icons@{ver}/icons/{slug}.svg"
+MATERIAL_ICONS_VERSION = "0.14.15"
+MATERIAL_ICONS_URL = "https://cdn.jsdelivr.net/npm/@material-design-icons/svg@{ver}/filled/{name}.svg"
+FAVICON_URL = "https://www.google.com/s2/favicons?domain={domain}&sz=256"
+FAVICON_MIN = 64
 
 UPSTREAM_PSV = Path("tools/presets/upstream_subnook.psv")
 EXTRA_PSV = Path("tools/presets/extra.psv")
@@ -44,10 +55,7 @@ OUT_DIR = Path("app/public/presets")
 # 增量预设的图标来源。上游已有图标的 key（包括 extra.psv 覆盖的上游行）不需要写在这里。
 EXTRA_ICONS: dict[str, tuple[str, str]] = {
     # 复用上游同一品牌的图标
-    "chatgptpro": ("upstream", "chatgpt"),
     "openaiapi": ("upstream", "chatgpt"),
-    "claudemax": ("upstream", "claude"),
-    "copilotproplus": ("upstream", "copilot"),
     # Simple Icons（CC0，品牌标识的权利归各品牌方）
     "windsurf": ("simpleicons", "windsurf"),
     "v0": ("simpleicons", "v0"),
@@ -60,11 +68,51 @@ EXTRA_ICONS: dict[str, tuple[str, str]] = {
     "cloudflare": ("simpleicons", "cloudflare"),
     "supabase": ("simpleicons", "supabase"),
     "githubpro": ("simpleicons", "github"),
+    "warpdev": ("simpleicons", "warp"),
+    "n8n": ("simpleicons", "n8n"),
     "netlify": ("simpleicons", "netlify"),
     "flyio": ("simpleicons", "flydotio"),
     "hetzner": ("simpleicons", "hetzner"),
     "linear": ("simpleicons", "linear"),
     "vercel": ("simpleicons", "vercel"),
+    # Simple Icons：上游没有图标的品牌
+    "honorcloud": ("simpleicons", "honor"),
+    "playpass": ("simpleicons", "googleplay"),
+    "eaplay": ("simpleicons", "ea"),
+    "ubisoftplus": ("simpleicons", "ubisoft"),
+    # 官网图标（Simple Icons 没有收录；图标权利归各品牌方）
+    "lovable": ("favicon", "lovable.dev"),
+    "manus": ("favicon", "manus.im"),
+    "factoryai": ("favicon", "factory.ai"),
+    "gumloop": ("favicon", "gumloop.com"),
+    "higgsfield": ("favicon", "higgsfield.ai"),
+    "magicpatterns": ("favicon", "magicpatterns.com"),
+    "pangram": ("favicon", "pangram.com"),
+    "granola": ("favicon", "granola.ai"),
+    "wisprflow": ("favicon", "wisprflow.ai"),
+    "gamma": ("favicon", "gamma.app"),
+    "kling": ("favicon", "klingai.com"),
+    "jimeng": ("favicon", "jimeng.jianying.com"),
+    "jam": ("favicon", "jam.dev"),
+    "brainfm": ("favicon", "brain.fm"),
+    "parallels": ("favicon", "parallels.com"),
+    "mobbin": ("favicon", "mobbin.com"),
+    "supercut": ("favicon", "supercut.ai"),
+    "lennyspass": ("favicon", "lennysproductpass.com"),
+    "readwise": ("favicon", "read.readwise.io"),
+    "wakingup": ("favicon", "wakingup.com"),
+    "webshare": ("favicon", "webshare.io"),
+    # Material Icons：通用预设，以及官网图标只有 32px 的品牌
+    "g_server": ("material", "dns"),
+    "g_domain": ("material", "language"),
+    "g_phone": ("material", "phone_android"),
+    "g_broadband": ("material", "router"),
+    "g_rent": ("material", "home"),
+    "g_gym": ("material", "fitness_center"),
+    "g_insurance": ("material", "health_and_safety"),
+    "g_airport": ("material", "flight"),
+    "tencentcloud": ("material", "dns"),
+    "smartone": ("material", "sim_card"),
 }
 
 
@@ -113,21 +161,56 @@ def save_webp(im: Image.Image, path: Path, quality: int) -> None:
 # ---------------------------------------------------------------- Simple Icons
 
 
-def fetch_svg(slug: str, cache: Path) -> str | None:
-    path = cache / f"{slug}.svg"
+def fetch_cached(url: str, path: Path, label: str) -> bytes | None:
+    """下载到缓存文件（已缓存就直接读），超过 256 KB 或下载失败时返回 None。"""
     if not path.exists():
-        url = SIMPLE_ICONS_URL.format(ver=SIMPLE_ICONS_VERSION, slug=slug)
+        path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            with urllib.request.urlopen(url, timeout=20) as resp:  # noqa: S310（固定的 https CDN 地址）
+            # 地址是本文件里写死的 https 地址
+            with urllib.request.urlopen(url, timeout=20) as resp:
                 data = resp.read(256 * 1024 + 1)
         except OSError as exc:
-            print(f"  跳过 {slug}: 下载失败 {exc}")
+            print(f"  跳过 {label}: 下载失败 {exc}")
             return None
         if len(data) > 256 * 1024:
-            print(f"  跳过 {slug}: SVG 过大")
+            print(f"  跳过 {label}: 文件过大")
             return None
         path.write_bytes(data)
-    return path.read_text(encoding="utf-8", errors="replace")
+    return path.read_bytes()
+
+
+def fetch_svg(kind: str, ref: str, cache: Path) -> str | None:
+    if kind == "material":
+        url = MATERIAL_ICONS_URL.format(ver=MATERIAL_ICONS_VERSION, name=ref)
+        path = cache / f"material-{MATERIAL_ICONS_VERSION}" / f"{ref}.svg"
+    else:
+        url = SIMPLE_ICONS_URL.format(ver=SIMPLE_ICONS_VERSION, slug=ref)
+        path = cache / f"{ref}.svg"
+    data = fetch_cached(url, path, ref)
+    return data.decode("utf-8", errors="replace") if data else None
+
+
+def render_favicon(domain: str, cache: Path, size: int) -> Image.Image | None:
+    """官网图标：不透明的整块图标直接缩放；带透明的垫白底并留白。"""
+    data = fetch_cached(FAVICON_URL.format(domain=domain), cache / "favicon" / f"{domain}.img", domain)
+    if not data:
+        return None
+    try:
+        im = Image.open(io.BytesIO(data))
+        im.load()
+    except OSError:
+        print(f"  跳过 {domain}: 不是图片")
+        return None
+    if min(im.size) < FAVICON_MIN:
+        print(f"  跳过 {domain}: 图标只有 {im.size[0]}px")
+        return None
+    im = im.convert("RGBA")
+    if im.getchannel("A").getextrema()[0] == 255:
+        return fit(im, size)
+    tile = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+    inner = fit(im, round(size * 0.8))
+    tile.alpha_composite(inner, ((size - inner.width) // 2, (size - inner.height) // 2))
+    return tile
 
 
 NUM_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -306,7 +389,7 @@ def rasterize(subpaths, size: int, scale: float, offset: float) -> Image.Image:
         yc = r + 0.5
         xs = sorted((x0 + (yc - y0) * k, dirn) for x0, y0, k, dirn in rows[r])
         wind = 0
-        for (xa, da), (xb, _) in zip(xs, xs[1:]):
+        for (xa, da), (xb, _) in pairwise(xs):
             wind += da
             if wind != 0:
                 start = max(0, math.ceil(xa - 0.5))
@@ -346,12 +429,16 @@ def main() -> int:
     ap.add_argument("--src", required=True, type=Path, help="Subnook 克隆目录（含 Subnook/app/...）")
     ap.add_argument("--size", type=int, default=SIZE, help=f"边长（像素），默认 {SIZE}")
     ap.add_argument("--quality", type=int, default=QUALITY, help=f"WebP 质量，默认 {QUALITY}")
-    ap.add_argument("--no-simple-icons", action="store_true", help="不下载 Simple Icons")
+    ap.add_argument(
+        "--no-simple-icons",
+        action="store_true",
+        help="不下载外部图标（Simple Icons、官网图标、Material Icons），保留上次生成的",
+    )
     ap.add_argument(
         "--cache",
         type=Path,
         default=Path(tempfile.gettempdir()) / f"tessera-simple-icons-{SIMPLE_ICONS_VERSION}",
-        help="Simple Icons SVG 下载缓存目录",
+        help="外部图标下载缓存目录",
     )
     opt = ap.parse_args()
 
@@ -376,7 +463,8 @@ def main() -> int:
         written.add(key)
     print(f"上游图标: {len(written)} 个")
 
-    reused, drawn, skipped = 0, 0, []
+    reused, skipped = 0, []
+    drawn = {"simpleicons": 0, "favicon": 0, "material": 0}
     if not opt.no_simple_icons:
         opt.cache.mkdir(parents=True, exist_ok=True)
     for key, (kind, ref) in sorted(EXTRA_ICONS.items()):
@@ -397,15 +485,22 @@ def main() -> int:
                 else:
                     skipped.append(key)
                 continue
-            svg = fetch_svg(ref, opt.cache)
-            tile = render_simple_icon(svg, merged[key][3], opt.size) if svg else None
+            if kind == "favicon":
+                tile = render_favicon(ref, opt.cache, opt.size)
+            else:
+                svg = fetch_svg(kind, ref, opt.cache)
+                tile = render_simple_icon(svg, merged[key][3], opt.size) if svg else None
             if tile is None:
                 skipped.append(key)
                 continue
             save_webp(tile, OUT_DIR / f"{key}.webp", opt.quality)
-            drawn += 1
+            drawn[kind] += 1
         written.add(key)
-    print(f"增量图标: 复用上游 {reused} 个，Simple Icons {drawn} 个" + (f"，跳过 {', '.join(skipped)}" if skipped else ""))
+    print(
+        f"增量图标: 复用上游 {reused} 个，Simple Icons {drawn['simpleicons']} 个，"
+        f"官网图标 {drawn['favicon']} 个，Material Icons {drawn['material']} 个"
+        + (f"，跳过 {', '.join(skipped)}" if skipped else "")
+    )
 
     removed = 0
     for f in OUT_DIR.glob("*.webp"):

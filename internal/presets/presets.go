@@ -15,6 +15,21 @@ import (
 //go:embed catalog.json
 var catalogJSON []byte
 
+// Plan 是同一服务预设下的一个订阅层级（如 Plus / Pro / Max 5x）。
+// 币种、周期、积分制在生成时已从所属 Preset 继承并规范化，调用方直接读取即可。
+type Plan struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+	// Price 是该层级的参考价（十进制字符串），null 表示没有参考价
+	Price              *string `json:"price"`
+	Currency           string  `json:"currency"`
+	BillingCycle       string  `json:"billing_cycle"`
+	BillingCycleMonths *int    `json:"billing_cycle_months"`
+	CycleNote          *string `json:"cycle_note"`
+	CreditBased        bool    `json:"credit_based"`
+	Note               *string `json:"note,omitempty"`
+}
+
 // Preset 是一个服务预设。指针字段为 null 表示没有该信息（不是 0 或空字符串）。
 type Preset struct {
 	Key           string `json:"key"`
@@ -22,7 +37,7 @@ type Preset struct {
 	Category      string `json:"category"`
 	CategoryLabel string `json:"category_label"`
 	BrandColor    string `json:"brand_color"`
-	// Price 是参考价（十进制字符串），null 表示没有参考价
+	// Price 是默认参考价（十进制字符串），null 表示没有参考价；有 Plans 时与首档一致
 	Price    *string `json:"price"`
 	Currency string  `json:"currency"`
 	// BillingCycle 取 monthly / yearly / custom / unknown
@@ -42,6 +57,8 @@ type Preset struct {
 	FallbackIcon string   `json:"fallback_icon"`
 	Aliases      []string `json:"aliases"`
 	CreditBased  bool     `json:"credit_based"`
+	// Plans 是该服务可选的订阅层级；空数组表示不区分层级
+	Plans []Plan `json:"plans"`
 	// Origin 取 subnook（来自上游）或 tessera（Tessera 增量）
 	Origin string `json:"origin"`
 }

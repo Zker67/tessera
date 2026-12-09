@@ -66,11 +66,11 @@
   "presets": [
     {
       "key": "chatgpt",
-      "name": "ChatGPT Plus",
+      "name": "ChatGPT",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#10A37F",
-      "price": "20",
+      "price": "8",
       "currency": "USD",
       "billing_cycle": "monthly",
       "billing_cycle_months": null,
@@ -84,14 +84,80 @@
       "aliases": [
         "OpenAI",
         "GPT",
-        "Codex"
+        "Codex",
+        "ChatGPT Go",
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "ChatGPT Business"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "go",
+          "name": "Go",
+          "price": "8",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "plus",
+          "name": "Plus",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "pro100",
+          "name": "Pro 100",
+          "price": "100",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "pro200",
+          "name": "Pro 200",
+          "price": "200",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "pro500",
+          "name": "Pro 500",
+          "price": "500",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "business",
+          "name": "Business",
+          "price": "25",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "claude",
-      "name": "Claude Pro",
+      "name": "Claude",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#D97757",
@@ -109,18 +175,53 @@
       "aliases": [
         "Anthropic",
         "Claude Code",
+        "Claude Pro",
+        "Claude Max",
+        "Claude Ultra",
         "克劳德"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "max",
+          "name": "Max",
+          "price": "100",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "ultra",
+          "name": "Ultra",
+          "price": "200",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "gemini",
-      "name": "Google AI Pro",
+      "name": "Google AI",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#4285F4",
-      "price": "19.99",
+      "price": "4.99",
       "currency": "USD",
       "billing_cycle": "monthly",
       "billing_cycle_months": null,
@@ -132,17 +233,63 @@
       "has_icon": true,
       "fallback_icon": "AutoAwesome",
       "aliases": [
+        "Gemini",
+        "Google AI Plus",
+        "Google AI Pro",
+        "Google AI Ultra",
         "Gemini Advanced",
         "Google One AI Premium",
         "谷歌",
         "双子座"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "aiplus",
+          "name": "AI Plus",
+          "price": "4.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "aipro",
+          "name": "AI Pro",
+          "price": "19.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "aiultra5x",
+          "name": "AI Ultra 5x",
+          "price": "99.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "aiultra20x",
+          "name": "AI Ultra 20x",
+          "price": "199.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "perplexity",
-      "name": "Perplexity Pro",
+      "name": "Perplexity",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#20808D",
@@ -159,9 +306,32 @@
       "fallback_icon": "AutoAwesome",
       "aliases": [
         "PPLX",
+        "Perplexity Pro",
         "AI 搜索"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "max",
+          "name": "Max",
+          "price": "200",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -182,19 +352,43 @@
       "has_icon": true,
       "fallback_icon": "Code",
       "aliases": [
+        "Copilot",
         "Copilot Pro",
+        "Copilot Pro+",
         "代码补全"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "10",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "proplus",
+          "name": "Pro+",
+          "price": "39",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "cursor",
-      "name": "Cursor Pro",
+      "name": "Cursor",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#000000",
-      "price": "20",
+      "price": "8",
       "currency": "USD",
       "billing_cycle": "monthly",
       "billing_cycle_months": null,
@@ -207,9 +401,53 @@
       "fallback_icon": "Code",
       "aliases": [
         "Anysphere",
+        "X Subscription",
+        "Cursor Pro",
         "AI 编辑器"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "plus",
+          "name": "Plus",
+          "price": "8",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "premium",
+          "name": "Premium",
+          "price": "30",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "super",
+          "name": "Super",
+          "price": "100",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "ultra",
+          "name": "Ultra",
+          "price": "200",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -234,6 +472,48 @@
         "AI 绘画"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "basic",
+          "name": "Basic",
+          "price": "10",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "standard",
+          "name": "Standard",
+          "price": "30",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "60",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "mega",
+          "name": "Mega",
+          "price": "120",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -258,11 +538,12 @@
         "积分"
       ],
       "credit_based": true,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "grok",
-      "name": "SuperGrok",
+      "name": "Grok",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#000000",
@@ -279,14 +560,37 @@
       "fallback_icon": "AutoAwesome",
       "aliases": [
         "xAI",
-        "Grok"
+        "SuperGrok",
+        "SuperGrok Heavy"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "supergrok",
+          "name": "SuperGrok",
+          "price": "30",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "heavy",
+          "name": "SuperGrok Heavy",
+          "price": "300",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "mscopilot",
-      "name": "Copilot Pro",
+      "name": "Microsoft Copilot",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#0078D4",
@@ -302,15 +606,27 @@
       "has_icon": true,
       "fallback_icon": "AutoAwesome",
       "aliases": [
-        "Microsoft Copilot",
+        "Copilot Pro",
         "微软"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "deepl",
-      "name": "DeepL Pro",
+      "name": "DeepL",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#0F2B46",
@@ -326,14 +642,47 @@
       "has_icon": true,
       "fallback_icon": "Translate",
       "aliases": [
+        "DeepL Pro",
         "翻译"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "starter",
+          "name": "Starter",
+          "price": "8.74",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "advanced",
+          "name": "Advanced",
+          "price": "28.74",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "ultimate",
+          "name": "Ultimate",
+          "price": "57.49",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "grammarly",
-      "name": "Grammarly Premium",
+      "name": "Grammarly",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#15C39A",
@@ -349,14 +698,27 @@
       "has_icon": true,
       "fallback_icon": "EditNote",
       "aliases": [
+        "Grammarly Premium",
         "语法检查"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "12",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "characterai",
-      "name": "Character.AI c.ai+",
+      "name": "Character.AI",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#1A1A1A",
@@ -373,14 +735,27 @@
       "fallback_icon": "SmartToy",
       "aliases": [
         "c.ai",
+        "c.ai+",
         "角色扮演"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "caiplus",
+          "name": "c.ai+",
+          "price": "9.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "suno",
-      "name": "Suno Pro",
+      "name": "Suno",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#111111",
@@ -396,9 +771,32 @@
       "has_icon": true,
       "fallback_icon": "MusicNote",
       "aliases": [
+        "Suno Pro",
         "AI 音乐"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "10",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "premier",
+          "name": "Premier",
+          "price": "30",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -424,6 +822,38 @@
         "TTS"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "starter",
+          "name": "Starter",
+          "price": "5",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "creator",
+          "name": "Creator",
+          "price": "22",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -448,88 +878,43 @@
         "AI 视频"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "standard",
+          "name": "Standard",
+          "price": "15",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "35",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "unlimited",
+          "name": "Unlimited",
+          "price": "95",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "subnook"
     },
     {
-      "key": "chatgptpro",
-      "name": "ChatGPT Pro",
-      "category": "ai",
-      "category_label": "AI 与模型",
-      "brand_color": "#10A37F",
-      "price": "200",
-      "currency": "USD",
-      "billing_cycle": "monthly",
-      "billing_cycle_months": null,
-      "cycle_note": null,
-      "auto_renew": "on",
-      "payment_method": "credit_card",
-      "website_url": "https://chatgpt.com",
-      "manage_url": null,
-      "has_icon": true,
-      "fallback_icon": "AutoAwesome",
-      "aliases": [
-        "OpenAI",
-        "GPT",
-        "ChatGPT",
-        "Codex"
-      ],
-      "credit_based": false,
-      "origin": "tessera"
-    },
-    {
-      "key": "claudemax",
-      "name": "Claude Max",
-      "category": "ai",
-      "category_label": "AI 与模型",
-      "brand_color": "#D97757",
-      "price": "100",
-      "currency": "USD",
-      "billing_cycle": "monthly",
-      "billing_cycle_months": null,
-      "cycle_note": null,
-      "auto_renew": "on",
-      "payment_method": "credit_card",
-      "website_url": "https://claude.ai",
-      "manage_url": "https://claude.ai/settings/billing",
-      "has_icon": true,
-      "fallback_icon": "AutoAwesome",
-      "aliases": [
-        "Anthropic",
-        "Claude",
-        "Claude Code",
-        "克劳德"
-      ],
-      "credit_based": false,
-      "origin": "tessera"
-    },
-    {
-      "key": "copilotproplus",
-      "name": "GitHub Copilot Pro+",
-      "category": "ai",
-      "category_label": "AI 与模型",
-      "brand_color": "#24292F",
-      "price": "39",
-      "currency": "USD",
-      "billing_cycle": "monthly",
-      "billing_cycle_months": null,
-      "cycle_note": null,
-      "auto_renew": "on",
-      "payment_method": "credit_card",
-      "website_url": "https://github.com/features/copilot",
-      "manage_url": "https://github.com/settings/billing",
-      "has_icon": true,
-      "fallback_icon": "Code",
-      "aliases": [
-        "GitHub Copilot",
-        "Copilot",
-        "代码补全"
-      ],
-      "credit_based": false,
-      "origin": "tessera"
-    },
-    {
       "key": "windsurf",
-      "name": "Windsurf Pro",
+      "name": "Windsurf",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#0B100F",
@@ -546,14 +931,37 @@
       "fallback_icon": "Code",
       "aliases": [
         "Codeium",
+        "Windsurf Pro",
         "AI 编辑器"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "15",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "teams",
+          "name": "Teams",
+          "price": "30",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "tessera"
     },
     {
       "key": "v0",
-      "name": "v0 Premium",
+      "name": "v0",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#000000",
@@ -570,14 +978,37 @@
       "fallback_icon": "Code",
       "aliases": [
         "Vercel v0",
-        "v0.dev"
+        "v0.dev",
+        "v0 Premium"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "premium",
+          "name": "Premium",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "ultra",
+          "name": "Ultra",
+          "price": "200",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "tessera"
     },
     {
       "key": "replit",
-      "name": "Replit Core",
+      "name": "Replit",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#F26207",
@@ -593,14 +1024,37 @@
       "has_icon": true,
       "fallback_icon": "Code",
       "aliases": [
+        "Replit Core",
         "Replit Agent"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "core",
+          "name": "Core",
+          "price": "25",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "teams",
+          "name": "Teams",
+          "price": "40",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "tessera"
     },
     {
       "key": "lovable",
-      "name": "Lovable Pro",
+      "name": "Lovable",
       "category": "ai",
       "category_label": "AI 与模型",
       "brand_color": "#FF4F7B",
@@ -613,13 +1067,590 @@
       "payment_method": "credit_card",
       "website_url": "https://lovable.dev",
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Code",
       "aliases": [
         "Lovable.dev",
+        "Lovable Pro",
         "AI 建站"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "25",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "business",
+          "name": "Business",
+          "price": "50",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "manus",
+      "name": "Manus",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#1A1A1A",
+      "price": "19",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://manus.im",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "AutoAwesome",
+      "aliases": [
+        "Manus AI",
+        "Agent"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "starter",
+          "name": "Starter",
+          "price": "19",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "factoryai",
+      "name": "Factory AI",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#141414",
+      "price": "20",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://factory.ai",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Code",
+      "aliases": [
+        "Factory",
+        "Droid",
+        "AI 编程"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "max",
+          "name": "Max",
+          "price": "200",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "gumloop",
+      "name": "Gumloop",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#6D28D9",
+      "price": "37",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://gumloop.com",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "AutoAwesome",
+      "aliases": [
+        "AI 工作流",
+        "自动化"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "solo",
+          "name": "Solo",
+          "price": "37",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "37",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "team",
+          "name": "Team",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "higgsfield",
+      "name": "Higgsfield",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#111111",
+      "price": "9",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://higgsfield.ai",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Videocam",
+      "aliases": [
+        "AI 视频"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "basic",
+          "name": "Basic",
+          "price": "9",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "29",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "ultimate",
+          "name": "Ultimate",
+          "price": "49",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "magicpatterns",
+      "name": "Magic Patterns",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#6366F1",
+      "price": "20",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://magicpatterns.com",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "AutoAwesome",
+      "aliases": [
+        "Magic Patterns",
+        "AI 原型",
+        "UI 生成"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "starter",
+          "name": "Starter",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "pangram",
+      "name": "Pangram",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#0F766E",
+      "price": null,
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://pangram.com",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Verified",
+      "aliases": [
+        "AI 检测"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "developer",
+          "name": "Developer",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "professional",
+          "name": "Professional",
+          "price": "45",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "granola",
+      "name": "Granola",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#2E7D32",
+      "price": "18",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://granola.ai",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Mic",
+      "aliases": [
+        "会议纪要",
+        "AI 笔记"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "individual",
+          "name": "Individual",
+          "price": "18",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "business",
+          "name": "Business",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "wisprflow",
+      "name": "Wispr Flow",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#1F2937",
+      "price": "15",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://wisprflow.ai",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Mic",
+      "aliases": [
+        "Wispr",
+        "语音输入",
+        "AI 听写"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "15",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "teams",
+          "name": "Teams",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "gamma",
+      "name": "Gamma",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#7B4CF6",
+      "price": "10",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://gamma.app",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Description",
+      "aliases": [
+        "Gamma.app",
+        "AI PPT",
+        "幻灯片"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "plus",
+          "name": "Plus",
+          "price": "10",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "kling",
+      "name": "可灵 AI",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#00C2A8",
+      "price": null,
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://klingai.com",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "PhotoCamera",
+      "aliases": [
+        "Kling",
+        "可灵",
+        "快手",
+        "AI 视频"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "standard",
+          "name": "Standard",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "premier",
+          "name": "Premier",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "jimeng",
+      "name": "即梦 AI",
+      "category": "ai",
+      "category_label": "AI 与模型",
+      "brand_color": "#3C8CFF",
+      "price": null,
+      "currency": "CNY",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "alipay",
+      "website_url": "https://jimeng.jianying.com",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "PhotoCamera",
+      "aliases": [
+        "即梦",
+        "即梦 AI 会员",
+        "Dreamina",
+        "剪映",
+        "AI 视频",
+        "AI 绘画"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "basic",
+          "name": "基础会员",
+          "price": null,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "standard",
+          "name": "标准会员",
+          "price": null,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "高级会员",
+          "price": null,
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "tessera"
     },
     {
@@ -645,6 +1676,7 @@
         "OpenAI Platform"
       ],
       "credit_based": true,
+      "plans": [],
       "origin": "tessera"
     },
     {
@@ -670,6 +1702,7 @@
         "Anthropic Console"
       ],
       "credit_based": true,
+      "plans": [],
       "origin": "tessera"
     },
     {
@@ -695,6 +1728,7 @@
         "谷歌"
       ],
       "credit_based": true,
+      "plans": [],
       "origin": "tessera"
     },
     {
@@ -719,6 +1753,7 @@
         "深度求索"
       ],
       "credit_based": true,
+      "plans": [],
       "origin": "tessera"
     },
     {
@@ -743,84 +1778,7 @@
         "API 中转"
       ],
       "credit_based": true,
-      "origin": "tessera"
-    },
-    {
-      "key": "gamma",
-      "name": "Gamma",
-      "category": "ai",
-      "category_label": "AI 与模型",
-      "brand_color": "#7B4CF6",
-      "price": null,
-      "currency": "USD",
-      "billing_cycle": "monthly",
-      "billing_cycle_months": null,
-      "cycle_note": null,
-      "auto_renew": "on",
-      "payment_method": "credit_card",
-      "website_url": "https://gamma.app",
-      "manage_url": null,
-      "has_icon": false,
-      "fallback_icon": "Description",
-      "aliases": [
-        "Gamma.app",
-        "AI PPT",
-        "幻灯片"
-      ],
-      "credit_based": true,
-      "origin": "tessera"
-    },
-    {
-      "key": "kling",
-      "name": "可灵 AI",
-      "category": "ai",
-      "category_label": "AI 与模型",
-      "brand_color": "#00C2A8",
-      "price": null,
-      "currency": "USD",
-      "billing_cycle": "monthly",
-      "billing_cycle_months": null,
-      "cycle_note": null,
-      "auto_renew": "on",
-      "payment_method": "credit_card",
-      "website_url": "https://klingai.com",
-      "manage_url": null,
-      "has_icon": false,
-      "fallback_icon": "PhotoCamera",
-      "aliases": [
-        "Kling",
-        "可灵",
-        "快手",
-        "AI 视频"
-      ],
-      "credit_based": true,
-      "origin": "tessera"
-    },
-    {
-      "key": "jimeng",
-      "name": "即梦 AI 会员",
-      "category": "ai",
-      "category_label": "AI 与模型",
-      "brand_color": "#3C8CFF",
-      "price": null,
-      "currency": "CNY",
-      "billing_cycle": "monthly",
-      "billing_cycle_months": null,
-      "cycle_note": null,
-      "auto_renew": "on",
-      "payment_method": "alipay",
-      "website_url": "https://jimeng.jianying.com",
-      "manage_url": null,
-      "has_icon": false,
-      "fallback_icon": "PhotoCamera",
-      "aliases": [
-        "即梦",
-        "Dreamina",
-        "剪映",
-        "AI 视频",
-        "AI 绘画"
-      ],
-      "credit_based": true,
+      "plans": [],
       "origin": "tessera"
     },
     {
@@ -838,7 +1796,7 @@
       "payment_method": "credit_card",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Dns",
       "aliases": [
         "VPS",
@@ -846,6 +1804,7 @@
         "云主机"
       ],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -863,10 +1822,11 @@
       "payment_method": "credit_card",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Language",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -888,6 +1848,7 @@
       "fallback_icon": "Dns",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -905,10 +1866,11 @@
       "payment_method": "wechat",
       "website_url": "https://cloud.tencent.com",
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Dns",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -930,6 +1892,7 @@
       "fallback_icon": "Dns",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -951,6 +1914,7 @@
       "fallback_icon": "Dns",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -972,11 +1936,12 @@
       "fallback_icon": "Dns",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "vercel",
-      "name": "Vercel Pro",
+      "name": "Vercel",
       "category": "dev",
       "category_label": "开发与云",
       "brand_color": "#000000",
@@ -992,9 +1957,22 @@
       "has_icon": true,
       "fallback_icon": "Dns",
       "aliases": [
+        "Vercel Pro",
         "部署"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -1016,11 +1994,12 @@
       "fallback_icon": "Language",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "railway",
-      "name": "Railway Hobby",
+      "name": "Railway",
       "category": "dev",
       "category_label": "开发与云",
       "brand_color": "#0B0D0E",
@@ -1037,14 +2016,37 @@
       "fallback_icon": "Dns",
       "aliases": [
         "Railway.app",
+        "Railway Hobby",
         "部署"
       ],
       "credit_based": true,
+      "plans": [
+        {
+          "key": "hobby",
+          "name": "Hobby",
+          "price": "5",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
       "origin": "tessera"
     },
     {
       "key": "cloudflare",
-      "name": "Cloudflare Workers Paid",
+      "name": "Cloudflare",
       "category": "dev",
       "category_label": "开发与云",
       "brand_color": "#F38020",
@@ -1062,14 +2064,47 @@
       "aliases": [
         "CF",
         "Workers",
-        "Pages"
+        "Pages",
+        "Cloudflare Workers Paid"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "workerspaid",
+          "name": "Workers Paid",
+          "price": "5",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "25",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "business",
+          "name": "Business",
+          "price": "200",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "tessera"
     },
     {
       "key": "supabase",
-      "name": "Supabase Pro",
+      "name": "Supabase",
       "category": "dev",
       "category_label": "开发与云",
       "brand_color": "#3FCF8E",
@@ -1085,15 +2120,38 @@
       "has_icon": true,
       "fallback_icon": "Dns",
       "aliases": [
+        "Supabase Pro",
         "Postgres",
         "数据库"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "25",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "team",
+          "name": "Team",
+          "price": "599",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "tessera"
     },
     {
       "key": "githubpro",
-      "name": "GitHub Pro",
+      "name": "GitHub",
       "category": "dev",
       "category_label": "开发与云",
       "brand_color": "#181717",
@@ -1109,9 +2167,183 @@
       "has_icon": true,
       "fallback_icon": "Code",
       "aliases": [
-        "GitHub"
+        "GitHub Pro",
+        "GitHub Team"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "4",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "team",
+          "name": "Team",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "warpdev",
+      "name": "Warp",
+      "category": "dev",
+      "category_label": "开发与云",
+      "brand_color": "#01A4FF",
+      "price": "18",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://warp.dev",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Terminal",
+      "aliases": [
+        "Warp Terminal",
+        "终端",
+        "AI 终端"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "18",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "build",
+          "name": "Build",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "turbo",
+          "name": "Turbo",
+          "price": "40",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "n8n",
+      "name": "n8n",
+      "category": "dev",
+      "category_label": "开发与云",
+      "brand_color": "#EA4B71",
+      "price": null,
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://n8n.io",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Code",
+      "aliases": [
+        "工作流",
+        "自动化",
+        "n8n Cloud"
+      ],
+      "credit_based": true,
+      "plans": [
+        {
+          "key": "starter",
+          "name": "Cloud Starter",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        },
+        {
+          "key": "pro",
+          "name": "Cloud Pro",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": true
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "jam",
+      "name": "Jam",
+      "category": "dev",
+      "category_label": "开发与云",
+      "brand_color": "#7C5CFF",
+      "price": null,
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://jam.dev",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "BugReport",
+      "aliases": [
+        "Jam.dev",
+        "Bug 录屏",
+        "调试"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "team",
+          "name": "Team",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "tessera"
     },
     {
@@ -1120,7 +2352,7 @@
       "category": "dev",
       "category_label": "开发与云",
       "brand_color": "#00C7B7",
-      "price": null,
+      "price": "19",
       "currency": "USD",
       "billing_cycle": "monthly",
       "billing_cycle_months": null,
@@ -1131,8 +2363,22 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Dns",
-      "aliases": [],
+      "aliases": [
+        "部署"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "19",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "tessera"
     },
     {
@@ -1156,6 +2402,7 @@
         "Fly"
       ],
       "credit_based": false,
+      "plans": [],
       "origin": "tessera"
     },
     {
@@ -1180,6 +2427,7 @@
         "服务器"
       ],
       "credit_based": false,
+      "plans": [],
       "origin": "tessera"
     },
     {
@@ -1201,6 +2449,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1222,6 +2471,7 @@
       "fallback_icon": "SmartDisplay",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1243,6 +2493,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1264,6 +2515,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1285,6 +2537,7 @@
       "fallback_icon": "Tv",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1306,6 +2559,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1327,6 +2581,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1348,6 +2603,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1369,6 +2625,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1390,6 +2647,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1411,6 +2669,7 @@
       "fallback_icon": "Tv",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1432,6 +2691,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1453,6 +2713,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1474,6 +2735,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1495,6 +2757,7 @@
       "fallback_icon": "LiveTv",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1516,6 +2779,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1537,6 +2801,7 @@
       "fallback_icon": "Tv",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1558,6 +2823,7 @@
       "fallback_icon": "LiveTv",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1579,6 +2845,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1600,6 +2867,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1621,6 +2889,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1642,6 +2911,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1663,6 +2933,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1684,6 +2955,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1705,6 +2977,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1726,6 +2999,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1747,6 +3021,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1768,6 +3043,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1789,6 +3065,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1810,6 +3087,7 @@
       "fallback_icon": "Headphones",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1831,6 +3109,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1852,6 +3131,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1873,6 +3153,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1894,6 +3175,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1915,6 +3197,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1936,6 +3219,7 @@
       "fallback_icon": "MusicNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1957,6 +3241,7 @@
       "fallback_icon": "Podcasts",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -1978,7 +3263,55 @@
       "fallback_icon": "Headphones",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
+    },
+    {
+      "key": "brainfm",
+      "name": "Brain.fm",
+      "category": "music",
+      "category_label": "音乐音频",
+      "brand_color": "#5B4BFF",
+      "price": "9.99",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://brain.fm",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Headphones",
+      "aliases": [
+        "Brain FM",
+        "专注音乐",
+        "白噪音"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "monthly",
+          "name": "Monthly",
+          "price": "9.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "annual",
+          "name": "Annual",
+          "price": "69.99",
+          "currency": "USD",
+          "billing_cycle": "yearly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
     },
     {
       "key": "ms365",
@@ -1997,8 +3330,33 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Description",
-      "aliases": [],
+      "aliases": [
+        "Office 365",
+        "微软"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "personal",
+          "name": "个人版",
+          "price": "398",
+          "currency": "CNY",
+          "billing_cycle": "yearly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "family",
+          "name": "家庭版",
+          "price": "498",
+          "currency": "CNY",
+          "billing_cycle": "yearly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2020,11 +3378,12 @@
       "fallback_icon": "Brush",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "notion",
-      "name": "Notion Plus",
+      "name": "Notion",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#000000",
@@ -2039,8 +3398,34 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "EditNote",
-      "aliases": [],
+      "aliases": [
+        "Notion Plus",
+        "Notion Business",
+        "笔记"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "plus",
+          "name": "Plus",
+          "price": "10",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "business",
+          "name": "Business",
+          "price": "20",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2060,8 +3445,32 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Key",
-      "aliases": [],
+      "aliases": [
+        "密码管理"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "individual",
+          "name": "Individual",
+          "price": "2.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "families",
+          "name": "Families",
+          "price": "4.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2083,11 +3492,12 @@
       "fallback_icon": "Description",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "canva",
-      "name": "Canva Pro",
+      "name": "Canva",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#00C4CC",
@@ -2102,13 +3512,38 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Palette",
-      "aliases": [],
+      "aliases": [
+        "可画",
+        "设计"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "14.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "teams",
+          "name": "Teams",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "todoist",
-      "name": "Todoist Pro",
+      "name": "Todoist",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#E44332",
@@ -2123,13 +3558,38 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "EditNote",
-      "aliases": [],
+      "aliases": [
+        "Todoist Pro",
+        "待办"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "4",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "business",
+          "name": "Business",
+          "price": "6",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "ticktick",
-      "name": "滴答清单高级会员",
+      "name": "滴答清单",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#4772FA",
@@ -2144,8 +3604,23 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "EditNote",
-      "aliases": [],
+      "aliases": [
+        "TickTick",
+        "待办"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "premium",
+          "name": "高级会员",
+          "price": "139",
+          "currency": "CNY",
+          "billing_cycle": "yearly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2167,6 +3642,7 @@
       "fallback_icon": "EditNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2188,11 +3664,12 @@
       "fallback_icon": "EditNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "obsidian",
-      "name": "Obsidian Sync",
+      "name": "Obsidian",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#7C3AED",
@@ -2207,13 +3684,38 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "EditNote",
-      "aliases": [],
+      "aliases": [
+        "Obsidian Sync",
+        "双链笔记"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "sync",
+          "name": "Sync",
+          "price": "4",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "publish",
+          "name": "Publish",
+          "price": "8",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "bitwarden",
-      "name": "Bitwarden Premium",
+      "name": "Bitwarden",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#175DDC",
@@ -2228,8 +3730,32 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Key",
-      "aliases": [],
+      "aliases": [
+        "密码管理"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "premium",
+          "name": "Premium",
+          "price": "10",
+          "currency": "USD",
+          "billing_cycle": "yearly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "families",
+          "name": "Families",
+          "price": "40",
+          "currency": "USD",
+          "billing_cycle": "yearly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2251,6 +3777,7 @@
       "fallback_icon": "Key",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2270,8 +3797,32 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Brush",
-      "aliases": [],
+      "aliases": [
+        "UI 设计"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "professional",
+          "name": "Professional",
+          "price": "15",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "organization",
+          "name": "Organization",
+          "price": "45",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2293,11 +3844,12 @@
       "fallback_icon": "PhotoCamera",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "capcut",
-      "name": "CapCut Pro",
+      "name": "CapCut",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#000000",
@@ -2312,8 +3864,23 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Movie",
-      "aliases": [],
+      "aliases": [
+        "剪映国际版",
+        "视频剪辑"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "9.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2335,6 +3902,7 @@
       "fallback_icon": "Movie",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2356,6 +3924,7 @@
       "fallback_icon": "PhotoCamera",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2377,6 +3946,7 @@
       "fallback_icon": "Description",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2398,6 +3968,7 @@
       "fallback_icon": "EditNote",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2419,11 +3990,12 @@
       "fallback_icon": "Description",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "zoom",
-      "name": "Zoom Pro",
+      "name": "Zoom",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#0B5CFF",
@@ -2438,13 +4010,38 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "PhotoCamera",
-      "aliases": [],
+      "aliases": [
+        "Zoom Pro",
+        "视频会议"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "13.33",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "business",
+          "name": "Business",
+          "price": "18.33",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "slack",
-      "name": "Slack Pro",
+      "name": "Slack",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#4A154B",
@@ -2459,8 +4056,33 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Chat",
-      "aliases": [],
+      "aliases": [
+        "Slack Pro",
+        "团队沟通"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "8.75",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "businessplus",
+          "name": "Business+",
+          "price": "15",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2482,6 +4104,7 @@
       "fallback_icon": "Terminal",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2503,6 +4126,7 @@
       "fallback_icon": "Mail",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2524,6 +4148,7 @@
       "fallback_icon": "Mail",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2545,6 +4170,7 @@
       "fallback_icon": "Apps",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2566,11 +4192,12 @@
       "fallback_icon": "Code",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "raycast",
-      "name": "Raycast Pro",
+      "name": "Raycast",
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#FF6363",
@@ -2585,8 +4212,33 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Bolt",
-      "aliases": [],
+      "aliases": [
+        "Raycast Pro",
+        "启动器"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "8",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "proai",
+          "name": "Pro + Advanced AI",
+          "price": "16",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2604,10 +4256,11 @@
       "payment_method": "credit_card",
       "website_url": "https://parallels.com",
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Apps",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2616,7 +4269,7 @@
       "category": "tools",
       "category_label": "工具效率",
       "brand_color": "#5E6AD2",
-      "price": null,
+      "price": "10",
       "currency": "USD",
       "billing_cycle": "monthly",
       "billing_cycle_months": null,
@@ -2632,6 +4285,158 @@
         "Issue"
       ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "basic",
+          "name": "Basic",
+          "price": "10",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "business",
+          "name": "Business",
+          "price": "16",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "mobbin",
+      "name": "Mobbin",
+      "category": "tools",
+      "category_label": "工具效率",
+      "brand_color": "#141414",
+      "price": "15",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://mobbin.com",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Palette",
+      "aliases": [
+        "UI 参考",
+        "设计灵感"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": "15",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "team",
+          "name": "Team",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "supercut",
+      "name": "Supercut",
+      "category": "tools",
+      "category_label": "工具效率",
+      "brand_color": "#111111",
+      "price": null,
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://supercut.ai",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Videocam",
+      "aliases": [
+        "录屏",
+        "视频演示"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "pro",
+          "name": "Pro",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "team",
+          "name": "Team",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
+    },
+    {
+      "key": "lennyspass",
+      "name": "Lenny's Product Pass",
+      "category": "tools",
+      "category_label": "工具效率",
+      "brand_color": "#FF6719",
+      "price": "400",
+      "currency": "USD",
+      "billing_cycle": "yearly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://lennysproductpass.com",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "CardMembership",
+      "aliases": [
+        "Lenny",
+        "Product Pass",
+        "Lenny Newsletter",
+        "权益包"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "insider",
+          "name": "Insider",
+          "price": "400",
+          "currency": "USD",
+          "billing_cycle": "yearly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "tessera"
     },
     {
@@ -2651,8 +4456,42 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Cloud",
-      "aliases": [],
+      "aliases": [
+        "谷歌云盘"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "100gb",
+          "name": "100GB",
+          "price": "1.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "200gb",
+          "name": "200GB",
+          "price": "2.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "2tb",
+          "name": "2TB",
+          "price": "9.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2672,13 +4511,67 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Cloud",
-      "aliases": [],
+      "aliases": [
+        "苹果云空间"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "50gb",
+          "name": "50GB",
+          "price": "6",
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "200gb",
+          "name": "200GB",
+          "price": "21",
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "2tb",
+          "name": "2TB",
+          "price": "68",
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "6tb",
+          "name": "6TB",
+          "price": "218",
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "12tb",
+          "name": "12TB",
+          "price": "428",
+          "currency": "CNY",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
       "key": "dropbox",
-      "name": "Dropbox Plus",
+      "name": "Dropbox",
       "category": "cloud",
       "category_label": "云存储",
       "brand_color": "#0061FF",
@@ -2693,8 +4586,33 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Cloud",
-      "aliases": [],
+      "aliases": [
+        "Dropbox Plus",
+        "云盘"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "plus",
+          "name": "Plus",
+          "price": "11.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "essentials",
+          "name": "Essentials",
+          "price": "19.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -2716,6 +4634,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2737,6 +4656,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2758,6 +4678,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2779,6 +4700,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2800,6 +4722,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2821,6 +4744,7 @@
       "fallback_icon": "Storage",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2842,6 +4766,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2863,6 +4788,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2884,6 +4810,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2905,6 +4832,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2922,10 +4850,11 @@
       "payment_method": "alipay",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2947,6 +4876,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2968,6 +4898,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -2989,6 +4920,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3010,11 +4942,12 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
       "key": "onedrive",
-      "name": "OneDrive 100GB",
+      "name": "OneDrive",
       "category": "cloud",
       "category_label": "云存储",
       "brand_color": "#0078D4",
@@ -3029,8 +4962,22 @@
       "manage_url": null,
       "has_icon": true,
       "fallback_icon": "Cloud",
-      "aliases": [],
+      "aliases": [
+        "微软网盘"
+      ],
       "credit_based": false,
+      "plans": [
+        {
+          "key": "100gb",
+          "name": "100GB",
+          "price": "1.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
       "origin": "subnook"
     },
     {
@@ -3052,6 +4999,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3073,6 +5021,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3094,6 +5043,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3115,6 +5065,7 @@
       "fallback_icon": "Cloud",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3136,6 +5087,7 @@
       "fallback_icon": "School",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3157,6 +5109,7 @@
       "fallback_icon": "MenuBook",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3178,6 +5131,7 @@
       "fallback_icon": "MenuBook",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3199,6 +5153,7 @@
       "fallback_icon": "School",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3220,6 +5175,7 @@
       "fallback_icon": "MenuBook",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3241,6 +5197,7 @@
       "fallback_icon": "School",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3262,6 +5219,7 @@
       "fallback_icon": "Translate",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3283,6 +5241,7 @@
       "fallback_icon": "MenuBook",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3304,6 +5263,7 @@
       "fallback_icon": "MenuBook",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3325,6 +5285,7 @@
       "fallback_icon": "MenuBook",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3346,6 +5307,7 @@
       "fallback_icon": "MenuBook",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3367,6 +5329,7 @@
       "fallback_icon": "Translate",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3388,6 +5351,7 @@
       "fallback_icon": "Translate",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3409,7 +5373,56 @@
       "fallback_icon": "Translate",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
+    },
+    {
+      "key": "readwise",
+      "name": "Readwise",
+      "category": "edu",
+      "category_label": "学习阅读",
+      "brand_color": "#F4A236",
+      "price": "5.59",
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://readwise.io",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "MenuBook",
+      "aliases": [
+        "Reader",
+        "Readwise Reader",
+        "稍后读",
+        "摘录"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "lite",
+          "name": "Lite",
+          "price": "5.59",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "full",
+          "name": "Full",
+          "price": "9.99",
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
     },
     {
       "key": "qqvip",
@@ -3430,6 +5443,7 @@
       "fallback_icon": "Chat",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3451,6 +5465,7 @@
       "fallback_icon": "Chat",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3472,6 +5487,7 @@
       "fallback_icon": "Send",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3493,6 +5509,7 @@
       "fallback_icon": "Chat",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3514,6 +5531,7 @@
       "fallback_icon": "Chat",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3535,6 +5553,7 @@
       "fallback_icon": "Groups",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3556,6 +5575,7 @@
       "fallback_icon": "Chat",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3577,6 +5597,7 @@
       "fallback_icon": "Chat",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3598,6 +5619,7 @@
       "fallback_icon": "MenuBook",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3619,6 +5641,7 @@
       "fallback_icon": "Favorite",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3640,6 +5663,7 @@
       "fallback_icon": "Newspaper",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3661,6 +5685,7 @@
       "fallback_icon": "Groups",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3682,6 +5707,7 @@
       "fallback_icon": "Groups",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3703,6 +5729,7 @@
       "fallback_icon": "Favorite",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3724,6 +5751,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3745,6 +5773,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3766,6 +5795,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3783,10 +5813,11 @@
       "payment_method": "google_play",
       "website_url": "https://play.google.com",
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3808,6 +5839,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3829,6 +5861,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3850,6 +5883,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3871,6 +5905,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3892,6 +5927,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3913,6 +5949,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3934,6 +5971,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3955,6 +5993,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3976,6 +6015,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -3997,6 +6037,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4018,6 +6059,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4039,6 +6081,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4060,6 +6103,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4081,6 +6125,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4102,6 +6147,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4123,6 +6169,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4144,6 +6191,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4165,6 +6213,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4186,6 +6235,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4203,10 +6253,11 @@
       "payment_method": "credit_card",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4224,10 +6275,11 @@
       "payment_method": "credit_card",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4249,6 +6301,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4270,6 +6323,7 @@
       "fallback_icon": "SportsEsports",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4291,6 +6345,7 @@
       "fallback_icon": "ShoppingCart",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4312,6 +6367,7 @@
       "fallback_icon": "ShoppingCart",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4333,6 +6389,7 @@
       "fallback_icon": "ShoppingBag",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4354,6 +6411,7 @@
       "fallback_icon": "Restaurant",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4375,6 +6433,7 @@
       "fallback_icon": "Restaurant",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4396,6 +6455,7 @@
       "fallback_icon": "ShoppingCart",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4417,6 +6477,7 @@
       "fallback_icon": "ShoppingCart",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4438,6 +6499,7 @@
       "fallback_icon": "ShoppingBag",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4459,6 +6521,7 @@
       "fallback_icon": "ShoppingCart",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4480,6 +6543,7 @@
       "fallback_icon": "Restaurant",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4501,6 +6565,7 @@
       "fallback_icon": "ShoppingCart",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4522,6 +6587,7 @@
       "fallback_icon": "FitnessCenter",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4539,10 +6605,11 @@
       "payment_method": "alipay",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "PhoneAndroid",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4560,10 +6627,11 @@
       "payment_method": "alipay",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Router",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4581,10 +6649,11 @@
       "payment_method": "manual",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Home",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4602,10 +6671,11 @@
       "payment_method": "manual",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "FitnessCenter",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4623,10 +6693,11 @@
       "payment_method": "manual",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "HealthAndSafety",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4648,6 +6719,7 @@
       "fallback_icon": "SelfImprovement",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4669,6 +6741,7 @@
       "fallback_icon": "SelfImprovement",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4690,6 +6763,7 @@
       "fallback_icon": "FitnessCenter",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4711,6 +6785,7 @@
       "fallback_icon": "FitnessCenter",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4732,6 +6807,7 @@
       "fallback_icon": "Favorite",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4753,6 +6829,7 @@
       "fallback_icon": "DirectionsCar",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4774,6 +6851,7 @@
       "fallback_icon": "DirectionsCar",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4795,7 +6873,54 @@
       "fallback_icon": "DirectionsCar",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
+    },
+    {
+      "key": "wakingup",
+      "name": "Waking Up",
+      "category": "life",
+      "category_label": "生活",
+      "brand_color": "#2B2B2B",
+      "price": "129.99",
+      "currency": "USD",
+      "billing_cycle": "yearly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://wakingup.com",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "SelfImprovement",
+      "aliases": [
+        "冥想",
+        "正念"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "annual",
+          "name": "Annual",
+          "price": "129.99",
+          "currency": "USD",
+          "billing_cycle": "yearly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "monthly",
+          "name": "Monthly",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
     },
     {
       "key": "nordvpn",
@@ -4816,6 +6941,7 @@
       "fallback_icon": "VpnKey",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4837,6 +6963,7 @@
       "fallback_icon": "VpnKey",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4854,10 +6981,11 @@
       "payment_method": "manual",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "Flight",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4879,6 +7007,7 @@
       "fallback_icon": "VpnKey",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4900,6 +7029,7 @@
       "fallback_icon": "VpnKey",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4921,6 +7051,7 @@
       "fallback_icon": "VpnKey",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4942,6 +7073,7 @@
       "fallback_icon": "VpnKey",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -4963,7 +7095,66 @@
       "fallback_icon": "VpnKey",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
+    },
+    {
+      "key": "webshare",
+      "name": "Webshare",
+      "category": "vpn",
+      "category_label": "网络",
+      "brand_color": "#2563EB",
+      "price": null,
+      "currency": "USD",
+      "billing_cycle": "monthly",
+      "billing_cycle_months": null,
+      "cycle_note": null,
+      "auto_renew": "on",
+      "payment_method": "credit_card",
+      "website_url": "https://webshare.io",
+      "manage_url": null,
+      "has_icon": true,
+      "fallback_icon": "Public",
+      "aliases": [
+        "Webshare.io",
+        "代理",
+        "静态住宅代理",
+        "Proxy"
+      ],
+      "credit_based": false,
+      "plans": [
+        {
+          "key": "proxy",
+          "name": "Proxy Server",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "static",
+          "name": "Static Residential",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        },
+        {
+          "key": "residential",
+          "name": "Residential",
+          "price": null,
+          "currency": "USD",
+          "billing_cycle": "monthly",
+          "billing_cycle_months": null,
+          "cycle_note": null,
+          "credit_based": false
+        }
+      ],
+      "origin": "tessera"
     },
     {
       "key": "cmcc",
@@ -4984,6 +7175,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5005,6 +7197,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5026,6 +7219,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5047,6 +7241,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5068,6 +7263,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5089,6 +7285,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5110,6 +7307,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5127,10 +7325,11 @@
       "payment_method": "credit_card",
       "website_url": null,
       "manage_url": null,
-      "has_icon": false,
+      "has_icon": true,
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5152,6 +7351,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5173,6 +7373,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5194,6 +7395,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5215,6 +7417,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5236,6 +7439,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5257,6 +7461,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5278,6 +7483,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5299,6 +7505,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5320,6 +7527,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5341,6 +7549,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5362,6 +7571,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5383,6 +7593,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5404,6 +7615,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5425,6 +7637,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5446,6 +7659,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5467,6 +7681,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5488,6 +7703,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5509,6 +7725,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5530,6 +7747,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5551,6 +7769,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5572,6 +7791,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5593,6 +7813,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5614,6 +7835,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5635,6 +7857,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5656,6 +7879,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5677,6 +7901,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5698,6 +7923,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5719,6 +7945,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5740,6 +7967,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5761,6 +7989,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5782,6 +8011,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5803,6 +8033,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5824,6 +8055,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5845,6 +8077,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5866,6 +8099,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5887,6 +8121,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5908,6 +8143,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5929,6 +8165,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5950,6 +8187,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5971,6 +8209,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -5992,6 +8231,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6013,6 +8253,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6034,6 +8275,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6055,6 +8297,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6076,6 +8319,7 @@
       "fallback_icon": "SimCard",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6097,6 +8341,7 @@
       "fallback_icon": "Newspaper",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6118,6 +8363,7 @@
       "fallback_icon": "Newspaper",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6139,6 +8385,7 @@
       "fallback_icon": "Newspaper",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6160,6 +8407,7 @@
       "fallback_icon": "Newspaper",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6181,6 +8429,7 @@
       "fallback_icon": "Newspaper",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6202,6 +8451,7 @@
       "fallback_icon": "Newspaper",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     },
     {
@@ -6223,6 +8473,7 @@
       "fallback_icon": "Newspaper",
       "aliases": [],
       "credit_based": false,
+      "plans": [],
       "origin": "subnook"
     }
   ]

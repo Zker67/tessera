@@ -88,12 +88,27 @@ func (r row) errf(format string, args ...any) error {
 	return fmt.Errorf("%s:%d: %s", r.file, r.line, fmt.Sprintf(format, args...))
 }
 
+// planOverride 是 overrides.json 里单个订阅层级的声明。
+type planOverride struct {
+	Key                string  `json:"key"`
+	Name               string  `json:"name"`
+	Price              *string `json:"price"`
+	Currency           *string `json:"currency"`
+	BillingCycle       *string `json:"billing_cycle"`
+	BillingCycleMonths *int    `json:"billing_cycle_months"`
+	CycleNote          *string `json:"cycle_note"`
+	CreditBased        *bool   `json:"credit_based"`
+	Note               *string `json:"note"`
+}
+
 // override 是 overrides.json 里一个 key 的可选字段。
 type override struct {
-	Aliases     []string `json:"aliases"`
-	CreditBased *bool    `json:"credit_based"`
-	ManageURL   *string  `json:"manage_url"`
-	WebsiteURL  *string  `json:"website_url"`
+	Name        *string        `json:"name"`
+	Aliases     []string       `json:"aliases"`
+	CreditBased *bool          `json:"credit_based"`
+	ManageURL   *string        `json:"manage_url"`
+	WebsiteURL  *string        `json:"website_url"`
+	Plans       []planOverride `json:"plans"`
 }
 
 func main() {
@@ -337,6 +352,7 @@ func toPreset(root string, r row, catLabel map[string]string) (presets.Preset, e
 		PaymentMethod: strings.ToLower(pay),
 		FallbackIcon:  fallback,
 		Aliases:       []string{},
+		Plans:         []presets.Plan{},
 		Origin:        r.origin,
 	}
 	if auto {
@@ -384,6 +400,13 @@ func toPreset(root string, r row, catLabel map[string]string) (presets.Preset, e
 }
 
 func applyOverride(p *presets.Preset, o override) error {
+	if o.Name != nil {
+		name := strings.TrimSpace(*o.Name)
+		if name == "" {
+			return errors.New("name 不能为空")
+		}
+		p.Name = name
+	}
 	if o.Aliases != nil {
 		seen := map[string]bool{}
 		aliases := []string{}
@@ -417,13 +440,111 @@ func applyOverride(p *presets.Preset, o override) error {
 		v := *o.WebsiteURL
 		p.WebsiteURL = &v
 	}
+	if o.Plans != nil {
+		seenKey := map[string]bool{}
+		seenName := map[string]bool{}
+		plans := make([]presets.Plan, 0, len(o.Plans))
+		for _, po := range o.Plans {
+			pl, err := buildPlan(p, po)
+			if err != nil {
+				return fmt.Errorf("plan %q: %w", po.Key, err)
+			}
+			if seenKey[pl.Key] {
+				return fmt.Errorf("plan key %q 重复", pl.Key)
+			}
+			if seenName[strings.ToLower(pl.Name)] {
+				return fmt.Errorf("plan 名称 %q 重复", pl.Name)
+			}
+			seenKey[pl.Key] = true
+			seenName[strings.ToLower(pl.Name)] = true
+			plans = append(plans, pl)
+		}
+		p.Plans = plans
+		if len(plans) > 0 {
+			// 顶层默认价格与周期同首档保持一致，保证旧读取路径无歧义
+			first := plans[0]
+			p.Price = first.Price
+			p.Currency = first.Currency
+			p.BillingCycle = first.BillingCycle
+			p.BillingCycleMonths = first.BillingCycleMonths
+			p.CycleNote = first.CycleNote
+		}
+	}
 	return nil
+}
+
+func buildPlan(p *presets.Preset, po planOverride) (presets.Plan, error) {
+	if !newKeyRe.MatchString(po.Key) {
+		return presets.Plan{}, errors.New("key 只能包含小写字母和数字")
+	}
+	name := strings.TrimSpace(po.Name)
+	if name == "" {
+		return presets.Plan{}, errors.New("名称为空")
+	}
+	pl := presets.Plan{
+		Key:         po.Key,
+		Name:        name,
+		Currency:    p.Currency,
+		CreditBased: p.CreditBased,
+	}
+	if po.Price != nil {
+		v := strings.TrimSpace(*po.Price)
+		if v != "" {
+			if !priceRe.MatchString(v) || strings.Trim(strings.ReplaceAll(v, ".", ""), "0") == "" {
+				return presets.Plan{}, fmt.Errorf("参考价 %q 应为正的十进制数", v)
+			}
+			pl.Price = &v
+		}
+	}
+	if po.Currency != nil {
+		if !currencyRe.MatchString(*po.Currency) {
+			return presets.Plan{}, fmt.Errorf("币种 %q 应为三位大写字母", *po.Currency)
+		}
+		pl.Currency = *po.Currency
+	}
+	if po.BillingCycle == nil {
+		pl.BillingCycle = p.BillingCycle
+		pl.BillingCycleMonths = p.BillingCycleMonths
+		pl.CycleNote = p.CycleNote
+	} else {
+		pl.BillingCycle = *po.BillingCycle
+		switch pl.BillingCycle {
+		case "monthly", "yearly":
+			if po.BillingCycleMonths != nil {
+				return presets.Plan{}, fmt.Errorf("%s 不应设置 billing_cycle_months", pl.BillingCycle)
+			}
+		case "custom":
+			if po.BillingCycleMonths == nil || *po.BillingCycleMonths < 2 || *po.BillingCycleMonths > 120 {
+				return presets.Plan{}, errors.New("custom 周期需要 2–120 的 billing_cycle_months")
+			}
+			m := *po.BillingCycleMonths
+			pl.BillingCycleMonths = &m
+		case "unknown":
+			if po.CycleNote == nil || strings.TrimSpace(*po.CycleNote) == "" {
+				return presets.Plan{}, errors.New("unknown 周期需要非空 cycle_note")
+			}
+			n := strings.TrimSpace(*po.CycleNote)
+			pl.CycleNote = &n
+		default:
+			return presets.Plan{}, fmt.Errorf("未知周期 %q", pl.BillingCycle)
+		}
+	}
+	if po.CreditBased != nil {
+		pl.CreditBased = *po.CreditBased
+	}
+	if po.Note != nil {
+		n := strings.TrimSpace(*po.Note)
+		if n != "" {
+			pl.Note = &n
+		}
+	}
+	return pl, nil
 }
 
 func printSummary(c *presets.Catalog, upstreamRows, extraRows int) {
 	byOrigin := map[string]int{}
 	byCat := map[string]int{}
-	icons, noPrice := 0, 0
+	icons, noPrice, withPlans, totalPlans := 0, 0, 0, 0
 	for _, p := range c.Presets {
 		byOrigin[p.Origin]++
 		byCat[p.Category]++
@@ -433,9 +554,13 @@ func printSummary(c *presets.Catalog, upstreamRows, extraRows int) {
 		if p.Price == nil {
 			noPrice++
 		}
+		if len(p.Plans) > 0 {
+			withPlans++
+			totalPlans += len(p.Plans)
+		}
 	}
-	fmt.Printf("已写出 %s：共 %d 条（上游表 %d 行，增量表 %d 行；来源 subnook %d / tessera %d），有图标 %d，无参考价 %d\n",
-		outFile, len(c.Presets), upstreamRows, extraRows, byOrigin["subnook"], byOrigin["tessera"], icons, noPrice)
+	fmt.Printf("已写出 %s：共 %d 条（上游表 %d 行，增量表 %d 行；来源 subnook %d / tessera %d），含层级 %d 个服务（共 %d 档），有图标 %d，无参考价 %d\n",
+		outFile, len(c.Presets), upstreamRows, extraRows, byOrigin["subnook"], byOrigin["tessera"], withPlans, totalPlans, icons, noPrice)
 	parts := make([]string, 0, len(c.Categories))
 	for _, cat := range c.Categories {
 		parts = append(parts, fmt.Sprintf("%s %d", cat.Label, byCat[cat.Key]))

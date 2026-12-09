@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
@@ -26,8 +27,22 @@ import {
 import { notify } from "@/lib/toast";
 import { normalizeText } from "@/lib/search";
 import { useSubscriptionList } from "@/lib/subscriptions";
-import type { Preset, SubscriptionDetail, SubscriptionView, WriteResult } from "@/lib/types";
-import { PRESET_DRAFT, presetDefaults, presetServiceFields, serviceForPreset } from "./presets";
+import type {
+  Preset,
+  PresetPlan,
+  SubscriptionDetail,
+  SubscriptionView,
+  WriteResult,
+} from "@/lib/types";
+import {
+  PRESET_DRAFT,
+  planDefaults,
+  planPriceText,
+  presetDefaults,
+  presetForService,
+  presetServiceFields,
+  serviceForPreset,
+} from "./presets";
 
 // 新建与编辑订阅（.ui/components.md「新建与编辑」，Subnook §6.3）：
 // - 首屏：服务（搜索已有服务，搜不到直接「新建「q」」，保存时一起建）、套餐、价格 + 币种、周期「每 N 月 / 年」、
@@ -313,6 +328,7 @@ function SubscriptionFields({
   preset: Preset | null;
 }) {
   const services = useServices(Boolean(record));
+  const catalog = usePresets();
   const categories = useCategories();
   const serviceId = typeof form.values.service_id === "string" ? form.values.service_id : "";
   const isNewService = serviceId.startsWith(NEW_SERVICE);
@@ -409,6 +425,32 @@ function SubscriptionFields({
   const selectedService = services.data?.find((s) => s.id === serviceId);
   const fromPreset =
     Boolean(preset) && isNewService && serviceId === `${NEW_SERVICE}${preset?.name}`;
+  // 新建时若当前服务对应某个含层级的预设（无论是选预设进来的，还是已有服务/同名新服务），都提供层级快捷切换
+  const activePreset = fromPreset
+    ? preset
+    : selectedService
+      ? presetForService(catalog.data, selectedService)
+      : isNewService
+        ? presetForService(catalog.data, {
+            name: serviceId.slice(NEW_SERVICE.length),
+            preset_key: null,
+          })
+        : null;
+  const plans = !record && activePreset && activePreset.plans.length > 0 ? activePreset.plans : [];
+  const currentPlanName = String(form.values.plan_name ?? "")
+    .trim()
+    .toLowerCase();
+  const matchedPlanKey =
+    plans.find((pl) => pl.name.trim().toLowerCase() === currentPlanName)?.key ?? null;
+
+  function applyPlan(pl: PresetPlan) {
+    const filled = planDefaults(pl);
+    for (const [k, v] of Object.entries(filled)) {
+      form.setValue(k, v);
+    }
+    setCycle(cycleFromRecord(pl.billing_cycle, filled.billing_cycle_months));
+  }
+
   // 账号：这个服务已经有账号（或编辑的订阅本来就有账号）时放在首屏，否则收进「账号与状态」
   const accountUpFront = (accounts.data?.length ?? 0) > 0 || Boolean(record?.account_id);
 
@@ -432,6 +474,57 @@ function SubscriptionFields({
               {fromPreset ? `来自预设 · ${preset!.category_label}` : "已有服务"}
             </span>
           </span>
+        </div>
+      )}
+      {plans.length > 0 && (
+        <div className="grid gap-1.5" role="radiogroup" aria-label="选择订阅层级">
+          <p className="text-[12.5px] text-ink-3">选择层级</p>
+          <div className="flex flex-wrap gap-1.5">
+            {plans.map((pl) => {
+              const on = matchedPlanKey === pl.key;
+              return (
+                <button
+                  key={pl.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={form.pending}
+                  onClick={() => applyPlan(pl)}
+                  className={cn(
+                    "inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[13.5px]",
+                    "transition-[background-color,border-color,color] duration-120 ease-ui",
+                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                    on
+                      ? "border-ink bg-ink text-on-ink"
+                      : "border-line bg-card text-ink-2 hover:text-ink",
+                  )}
+                >
+                  <span className="font-[550]">{pl.name}</span>
+                  <span className="num text-[12.5px] opacity-75">{planPriceText(pl)}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={matchedPlanKey === null}
+              disabled={form.pending}
+              onClick={() => {
+                if (matchedPlanKey !== null) form.setValue("plan_name", "");
+                document.getElementById(form.idFor("plan_name"))?.focus();
+              }}
+              className={cn(
+                "inline-flex min-h-[36px] items-center rounded-[10px] border px-3 py-1.5 text-[13.5px]",
+                "transition-[background-color,border-color,color] duration-120 ease-ui",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                matchedPlanKey === null
+                  ? "border-ink bg-ink text-on-ink"
+                  : "border-line bg-card text-ink-2 hover:text-ink",
+              )}
+            >
+              自定义
+            </button>
+          </div>
         </div>
       )}
       <div className="grid gap-4 desk:grid-cols-2 desk:gap-x-3.5">

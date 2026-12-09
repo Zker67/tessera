@@ -4,61 +4,151 @@
     "credit_based": true,
     "manage_url": "https://console.anthropic.com/settings/billing"
   },
+  "bitwarden": {
+    "name": "Bitwarden",
+    "aliases": ["密码管理"],
+    "plans": [
+      { "key": "premium", "name": "Premium", "price": "10", "billing_cycle": "yearly" },
+      { "key": "families", "name": "Families", "price": "40", "billing_cycle": "yearly" }
+    ]
+  },
+  "brainfm": {
+    "aliases": ["Brain FM", "专注音乐", "白噪音"],
+    "credit_based": false,
+    "plans": [
+      { "key": "monthly", "name": "Monthly", "price": "9.99", "billing_cycle": "monthly" },
+      { "key": "annual", "name": "Annual", "price": "69.99", "billing_cycle": "yearly" }
+    ]
+  },
+  "canva": {
+    "name": "Canva",
+    "aliases": ["可画", "设计"],
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "14.99" },
+      { "key": "teams", "name": "Teams", "price": null }
+    ]
+  },
+  "capcut": {
+    "name": "CapCut",
+    "aliases": ["剪映国际版", "视频剪辑"],
+    "plans": [{ "key": "pro", "name": "Pro", "price": "9.99" }]
+  },
   "characterai": {
-    "aliases": ["c.ai", "角色扮演"],
-    "credit_based": false
+    "name": "Character.AI",
+    "aliases": ["c.ai", "c.ai+", "角色扮演"],
+    "credit_based": false,
+    "plans": [{ "key": "caiplus", "name": "c.ai+", "price": "9.99" }]
   },
   "chatgpt": {
-    "aliases": ["OpenAI", "GPT", "Codex"],
-    "credit_based": false
-  },
-  "chatgptpro": {
-    "aliases": ["OpenAI", "GPT", "ChatGPT", "Codex"],
-    "credit_based": false
+    "name": "ChatGPT",
+    "aliases": [
+      "OpenAI",
+      "GPT",
+      "Codex",
+      "ChatGPT Go",
+      "ChatGPT Plus",
+      "ChatGPT Pro",
+      "ChatGPT Business"
+    ],
+    "credit_based": false,
+    "plans": [
+      { "key": "go", "name": "Go", "price": "8" },
+      { "key": "plus", "name": "Plus", "price": "20" },
+      { "key": "pro100", "name": "Pro 100", "price": "100" },
+      { "key": "pro200", "name": "Pro 200", "price": "200" },
+      { "key": "pro500", "name": "Pro 500", "price": "500" },
+      { "key": "business", "name": "Business", "price": "25" }
+    ]
   },
   "claude": {
-    "aliases": ["Anthropic", "Claude Code", "克劳德"],
+    "name": "Claude",
+    "aliases": ["Anthropic", "Claude Code", "Claude Pro", "Claude Max", "Claude Ultra", "克劳德"],
     "credit_based": false,
-    "manage_url": "https://claude.ai/settings/billing"
-  },
-  "claudemax": {
-    "aliases": ["Anthropic", "Claude", "Claude Code", "克劳德"],
-    "credit_based": false,
-    "manage_url": "https://claude.ai/settings/billing"
+    "manage_url": "https://claude.ai/settings/billing",
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "20" },
+      { "key": "max", "name": "Max", "price": "100" },
+      { "key": "ultra", "name": "Ultra", "price": "200" }
+    ]
   },
   "cloudflare": {
-    "aliases": ["CF", "Workers", "Pages"],
-    "manage_url": "https://dash.cloudflare.com/?to=/:account/billing"
+    "aliases": ["CF", "Workers", "Pages", "Cloudflare Workers Paid"],
+    "manage_url": "https://dash.cloudflare.com/?to=/:account/billing",
+    "plans": [
+      { "key": "workerspaid", "name": "Workers Paid", "price": "5" },
+      { "key": "pro", "name": "Pro", "price": "25" },
+      { "key": "business", "name": "Business", "price": "200" }
+    ]
   },
   "copilot": {
-    "aliases": ["Copilot Pro", "代码补全"],
+    "name": "GitHub Copilot",
+    "aliases": ["Copilot", "Copilot Pro", "Copilot Pro+", "代码补全"],
     "credit_based": false,
     "manage_url": "https://github.com/settings/billing",
-    "website_url": "https://github.com/features/copilot"
-  },
-  "copilotproplus": {
-    "aliases": ["GitHub Copilot", "Copilot", "代码补全"],
-    "credit_based": false,
-    "manage_url": "https://github.com/settings/billing",
-    "website_url": "https://github.com/features/copilot"
+    "website_url": "https://github.com/features/copilot",
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "10" },
+      { "key": "proplus", "name": "Pro+", "price": "39" }
+    ]
   },
   "cursor": {
-    "aliases": ["Anysphere", "AI 编辑器"],
+    "name": "Cursor",
+    "aliases": ["Anysphere", "X Subscription", "Cursor Pro", "AI 编辑器"],
     "credit_based": true,
-    "manage_url": "https://cursor.com/dashboard"
+    "manage_url": "https://cursor.com/dashboard",
+    "plans": [
+      { "key": "plus", "name": "Plus", "price": "8" },
+      { "key": "premium", "name": "Premium", "price": "30" },
+      { "key": "super", "name": "Super", "price": "100" },
+      { "key": "ultra", "name": "Ultra", "price": "200" }
+    ]
   },
   "deepl": {
-    "aliases": ["翻译"],
-    "credit_based": false
+    "name": "DeepL",
+    "aliases": ["DeepL Pro", "翻译"],
+    "credit_based": false,
+    "plans": [
+      { "key": "starter", "name": "Starter", "price": "8.74" },
+      { "key": "advanced", "name": "Advanced", "price": "28.74" },
+      { "key": "ultimate", "name": "Ultimate", "price": "57.49" }
+    ]
   },
   "deepseekapi": {
     "aliases": ["DeepSeek", "深度求索"],
     "credit_based": true,
     "manage_url": "https://platform.deepseek.com/top_up"
   },
+  "dropbox": {
+    "name": "Dropbox",
+    "aliases": ["Dropbox Plus", "云盘"],
+    "plans": [
+      { "key": "plus", "name": "Plus", "price": "11.99" },
+      { "key": "essentials", "name": "Essentials", "price": "19.99" }
+    ]
+  },
   "elevenlabs": {
     "aliases": ["11labs", "语音合成", "TTS"],
-    "credit_based": true
+    "credit_based": true,
+    "plans": [
+      { "key": "starter", "name": "Starter", "price": "5" },
+      { "key": "creator", "name": "Creator", "price": "22" },
+      { "key": "pro", "name": "Pro", "price": "99" }
+    ]
+  },
+  "factoryai": {
+    "aliases": ["Factory", "Droid", "AI 编程"],
+    "credit_based": true,
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "20" },
+      { "key": "max", "name": "Max", "price": "200" }
+    ]
+  },
+  "figma": {
+    "aliases": ["UI 设计"],
+    "plans": [
+      { "key": "professional", "name": "Professional", "price": "15" },
+      { "key": "organization", "name": "Organization", "price": "45" }
+    ]
   },
   "flyio": {
     "aliases": ["Fly"]
@@ -68,11 +158,31 @@
   },
   "gamma": {
     "aliases": ["Gamma.app", "AI PPT", "幻灯片"],
-    "credit_based": true
+    "credit_based": true,
+    "plans": [
+      { "key": "plus", "name": "Plus", "price": "10" },
+      { "key": "pro", "name": "Pro", "price": "20" }
+    ]
   },
   "gemini": {
-    "aliases": ["Gemini Advanced", "Google One AI Premium", "谷歌", "双子座"],
-    "credit_based": false
+    "name": "Google AI",
+    "aliases": [
+      "Gemini",
+      "Google AI Plus",
+      "Google AI Pro",
+      "Google AI Ultra",
+      "Gemini Advanced",
+      "Google One AI Premium",
+      "谷歌",
+      "双子座"
+    ],
+    "credit_based": false,
+    "plans": [
+      { "key": "aiplus", "name": "AI Plus", "price": "4.99" },
+      { "key": "aipro", "name": "AI Pro", "price": "19.99" },
+      { "key": "aiultra5x", "name": "AI Ultra 5x", "price": "99.99" },
+      { "key": "aiultra20x", "name": "AI Ultra 20x", "price": "199.99" }
+    ]
   },
   "geminiapi": {
     "aliases": ["Google AI Studio", "Gemini", "谷歌"],
@@ -80,43 +190,205 @@
     "manage_url": "https://console.cloud.google.com/billing"
   },
   "githubpro": {
-    "aliases": ["GitHub"],
-    "manage_url": "https://github.com/settings/billing"
+    "aliases": ["GitHub Pro", "GitHub Team"],
+    "manage_url": "https://github.com/settings/billing",
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "4" },
+      { "key": "team", "name": "Team", "price": null }
+    ]
+  },
+  "googleone": {
+    "aliases": ["谷歌云盘"],
+    "plans": [
+      { "key": "100gb", "name": "100GB", "price": "1.99" },
+      { "key": "200gb", "name": "200GB", "price": "2.99" },
+      { "key": "2tb", "name": "2TB", "price": "9.99" }
+    ]
   },
   "grammarly": {
-    "aliases": ["语法检查"],
-    "credit_based": false
+    "name": "Grammarly",
+    "aliases": ["Grammarly Premium", "语法检查"],
+    "credit_based": false,
+    "plans": [{ "key": "pro", "name": "Pro", "price": "12" }]
+  },
+  "granola": {
+    "aliases": ["会议纪要", "AI 笔记"],
+    "credit_based": false,
+    "plans": [
+      { "key": "individual", "name": "Individual", "price": "18" },
+      { "key": "business", "name": "Business", "price": null }
+    ]
   },
   "grok": {
-    "aliases": ["xAI", "Grok"],
-    "credit_based": false
+    "name": "Grok",
+    "aliases": ["xAI", "SuperGrok", "SuperGrok Heavy"],
+    "credit_based": false,
+    "plans": [
+      { "key": "supergrok", "name": "SuperGrok", "price": "30" },
+      { "key": "heavy", "name": "SuperGrok Heavy", "price": "300" }
+    ]
+  },
+  "gumloop": {
+    "aliases": ["AI 工作流", "自动化"],
+    "credit_based": true,
+    "plans": [
+      { "key": "solo", "name": "Solo", "price": "37" },
+      { "key": "pro", "name": "Pro", "price": "37" },
+      { "key": "team", "name": "Team", "price": null }
+    ]
   },
   "hetzner": {
     "aliases": ["VPS", "服务器"]
   },
+  "higgsfield": {
+    "aliases": ["AI 视频"],
+    "credit_based": true,
+    "plans": [
+      { "key": "basic", "name": "Basic", "price": "9" },
+      { "key": "pro", "name": "Pro", "price": "29" },
+      { "key": "ultimate", "name": "Ultimate", "price": "49" }
+    ]
+  },
+  "icloud": {
+    "aliases": ["苹果云空间"],
+    "plans": [
+      { "key": "50gb", "name": "50GB", "price": "6" },
+      { "key": "200gb", "name": "200GB", "price": "21" },
+      { "key": "2tb", "name": "2TB", "price": "68" },
+      { "key": "6tb", "name": "6TB", "price": "218" },
+      { "key": "12tb", "name": "12TB", "price": "428" }
+    ]
+  },
+  "jam": {
+    "aliases": ["Jam.dev", "Bug 录屏", "调试"],
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": null },
+      { "key": "team", "name": "Team", "price": null }
+    ]
+  },
   "jimeng": {
-    "aliases": ["即梦", "Dreamina", "剪映", "AI 视频", "AI 绘画"],
-    "credit_based": true
+    "aliases": ["即梦", "即梦 AI 会员", "Dreamina", "剪映", "AI 视频", "AI 绘画"],
+    "credit_based": true,
+    "plans": [
+      { "key": "basic", "name": "基础会员", "price": null },
+      { "key": "standard", "name": "标准会员", "price": null },
+      { "key": "pro", "name": "高级会员", "price": null }
+    ]
   },
   "kling": {
     "aliases": ["Kling", "可灵", "快手", "AI 视频"],
-    "credit_based": true
+    "credit_based": true,
+    "plans": [
+      { "key": "standard", "name": "Standard", "price": null },
+      { "key": "pro", "name": "Pro", "price": null },
+      { "key": "premier", "name": "Premier", "price": null }
+    ]
+  },
+  "lennyspass": {
+    "aliases": ["Lenny", "Product Pass", "Lenny Newsletter", "权益包"],
+    "plans": [{ "key": "insider", "name": "Insider", "price": "400", "billing_cycle": "yearly" }]
   },
   "linear": {
-    "aliases": ["项目管理", "Issue"]
+    "aliases": ["项目管理", "Issue"],
+    "plans": [
+      { "key": "basic", "name": "Basic", "price": "10" },
+      { "key": "business", "name": "Business", "price": "16" }
+    ]
   },
   "lovable": {
-    "aliases": ["Lovable.dev", "AI 建站"],
-    "credit_based": true
+    "aliases": ["Lovable.dev", "Lovable Pro", "AI 建站"],
+    "credit_based": true,
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "25" },
+      { "key": "business", "name": "Business", "price": "50" }
+    ]
+  },
+  "magicpatterns": {
+    "aliases": ["Magic Patterns", "AI 原型", "UI 生成"],
+    "credit_based": true,
+    "plans": [
+      { "key": "starter", "name": "Starter", "price": "20" },
+      { "key": "pro", "name": "Pro", "price": null }
+    ]
+  },
+  "manus": {
+    "aliases": ["Manus AI", "Agent"],
+    "credit_based": true,
+    "plans": [
+      { "key": "starter", "name": "Starter", "price": "19" },
+      { "key": "pro", "name": "Pro", "price": "20" }
+    ]
   },
   "midjourney": {
     "aliases": ["MJ", "AI 绘画"],
     "credit_based": true,
-    "manage_url": "https://www.midjourney.com/account"
+    "manage_url": "https://www.midjourney.com/account",
+    "plans": [
+      { "key": "basic", "name": "Basic", "price": "10" },
+      { "key": "standard", "name": "Standard", "price": "30" },
+      { "key": "pro", "name": "Pro", "price": "60" },
+      { "key": "mega", "name": "Mega", "price": "120" }
+    ]
+  },
+  "mobbin": {
+    "aliases": ["UI 参考", "设计灵感"],
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "15" },
+      { "key": "team", "name": "Team", "price": null }
+    ]
+  },
+  "ms365": {
+    "aliases": ["Office 365", "微软"],
+    "plans": [
+      { "key": "personal", "name": "个人版", "price": "398", "billing_cycle": "yearly" },
+      { "key": "family", "name": "家庭版", "price": "498", "billing_cycle": "yearly" }
+    ]
   },
   "mscopilot": {
-    "aliases": ["Microsoft Copilot", "微软"],
-    "credit_based": false
+    "name": "Microsoft Copilot",
+    "aliases": ["Copilot Pro", "微软"],
+    "credit_based": false,
+    "plans": [{ "key": "pro", "name": "Pro", "price": "20" }]
+  },
+  "n8n": {
+    "aliases": ["工作流", "自动化", "n8n Cloud"],
+    "credit_based": true,
+    "plans": [
+      { "key": "starter", "name": "Cloud Starter", "price": null },
+      { "key": "pro", "name": "Cloud Pro", "price": null }
+    ]
+  },
+  "netlify": {
+    "aliases": ["部署"],
+    "plans": [{ "key": "pro", "name": "Pro", "price": "19" }]
+  },
+  "notion": {
+    "name": "Notion",
+    "aliases": ["Notion Plus", "Notion Business", "笔记"],
+    "plans": [
+      { "key": "plus", "name": "Plus", "price": "10" },
+      { "key": "business", "name": "Business", "price": "20" }
+    ]
+  },
+  "obsidian": {
+    "name": "Obsidian",
+    "aliases": ["Obsidian Sync", "双链笔记"],
+    "plans": [
+      { "key": "sync", "name": "Sync", "price": "4" },
+      { "key": "publish", "name": "Publish", "price": "8" }
+    ]
+  },
+  "onedrive": {
+    "name": "OneDrive",
+    "aliases": ["微软网盘"],
+    "plans": [{ "key": "100gb", "name": "100GB", "price": "1.99" }]
+  },
+  "onepassword": {
+    "aliases": ["密码管理"],
+    "plans": [
+      { "key": "individual", "name": "Individual", "price": "2.99" },
+      { "key": "families", "name": "Families", "price": "4.99" }
+    ]
   },
   "openaiapi": {
     "aliases": ["OpenAI", "GPT API", "OpenAI Platform"],
@@ -128,43 +400,170 @@
     "credit_based": true,
     "manage_url": "https://openrouter.ai/settings/credits"
   },
+  "pangram": {
+    "aliases": ["AI 检测"],
+    "credit_based": true,
+    "plans": [
+      { "key": "developer", "name": "Developer", "price": null },
+      { "key": "professional", "name": "Professional", "price": "45" }
+    ]
+  },
   "perplexity": {
-    "aliases": ["PPLX", "AI 搜索"],
-    "credit_based": false
+    "name": "Perplexity",
+    "aliases": ["PPLX", "Perplexity Pro", "AI 搜索"],
+    "credit_based": false,
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "20" },
+      { "key": "max", "name": "Max", "price": "200" }
+    ]
   },
   "poe": {
     "aliases": ["Quora", "积分"],
     "credit_based": true
   },
   "railway": {
-    "aliases": ["Railway.app", "部署"],
-    "credit_based": true
+    "aliases": ["Railway.app", "Railway Hobby", "部署"],
+    "credit_based": true,
+    "plans": [
+      { "key": "hobby", "name": "Hobby", "price": "5" },
+      { "key": "pro", "name": "Pro", "price": "20" }
+    ]
+  },
+  "raycast": {
+    "name": "Raycast",
+    "aliases": ["Raycast Pro", "启动器"],
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "8" },
+      { "key": "proai", "name": "Pro + Advanced AI", "price": "16" }
+    ]
+  },
+  "readwise": {
+    "aliases": ["Reader", "Readwise Reader", "稍后读", "摘录"],
+    "plans": [
+      { "key": "lite", "name": "Lite", "price": "5.59" },
+      { "key": "full", "name": "Full", "price": "9.99" }
+    ]
   },
   "replit": {
-    "aliases": ["Replit Agent"],
-    "credit_based": true
+    "aliases": ["Replit Core", "Replit Agent"],
+    "credit_based": true,
+    "plans": [
+      { "key": "core", "name": "Core", "price": "25" },
+      { "key": "teams", "name": "Teams", "price": "40" }
+    ]
   },
   "runway": {
     "aliases": ["Runway ML", "AI 视频"],
-    "credit_based": true
+    "credit_based": true,
+    "plans": [
+      { "key": "standard", "name": "Standard", "price": "15" },
+      { "key": "pro", "name": "Pro", "price": "35" },
+      { "key": "unlimited", "name": "Unlimited", "price": "95" }
+    ]
+  },
+  "slack": {
+    "name": "Slack",
+    "aliases": ["Slack Pro", "团队沟通"],
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "8.75" },
+      { "key": "businessplus", "name": "Business+", "price": "15" }
+    ]
   },
   "suno": {
-    "aliases": ["AI 音乐"],
-    "credit_based": true
+    "name": "Suno",
+    "aliases": ["Suno Pro", "AI 音乐"],
+    "credit_based": true,
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "10" },
+      { "key": "premier", "name": "Premier", "price": "30" }
+    ]
   },
   "supabase": {
-    "aliases": ["Postgres", "数据库"],
-    "manage_url": "https://supabase.com/dashboard/org/_/billing"
+    "aliases": ["Supabase Pro", "Postgres", "数据库"],
+    "manage_url": "https://supabase.com/dashboard/org/_/billing",
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "25" },
+      { "key": "team", "name": "Team", "price": "599" }
+    ]
+  },
+  "supercut": {
+    "aliases": ["录屏", "视频演示"],
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": null },
+      { "key": "team", "name": "Team", "price": null }
+    ]
+  },
+  "ticktick": {
+    "name": "滴答清单",
+    "aliases": ["TickTick", "待办"],
+    "plans": [{ "key": "premium", "name": "高级会员", "price": "139", "billing_cycle": "yearly" }]
+  },
+  "todoist": {
+    "name": "Todoist",
+    "aliases": ["Todoist Pro", "待办"],
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "4" },
+      { "key": "business", "name": "Business", "price": "6" }
+    ]
   },
   "v0": {
-    "aliases": ["Vercel v0", "v0.dev"],
-    "credit_based": true
+    "aliases": ["Vercel v0", "v0.dev", "v0 Premium"],
+    "credit_based": true,
+    "plans": [
+      { "key": "premium", "name": "Premium", "price": "20" },
+      { "key": "ultra", "name": "Ultra", "price": "200" }
+    ]
   },
   "vercel": {
-    "aliases": ["部署"]
+    "aliases": ["Vercel Pro", "部署"],
+    "plans": [{ "key": "pro", "name": "Pro", "price": "20" }]
+  },
+  "wakingup": {
+    "aliases": ["冥想", "正念"],
+    "plans": [
+      { "key": "annual", "name": "Annual", "price": "129.99", "billing_cycle": "yearly" },
+      { "key": "monthly", "name": "Monthly", "price": null, "billing_cycle": "monthly" }
+    ]
+  },
+  "warpdev": {
+    "aliases": ["Warp Terminal", "终端", "AI 终端"],
+    "credit_based": true,
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "18" },
+      { "key": "build", "name": "Build", "price": "20" },
+      { "key": "turbo", "name": "Turbo", "price": "40" }
+    ]
+  },
+  "webshare": {
+    "aliases": ["Webshare.io", "代理", "静态住宅代理", "Proxy"],
+    "plans": [
+      { "key": "proxy", "name": "Proxy Server", "price": null },
+      { "key": "static", "name": "Static Residential", "price": null },
+      { "key": "residential", "name": "Residential", "price": null }
+    ]
   },
   "windsurf": {
-    "aliases": ["Codeium", "AI 编辑器"],
-    "credit_based": true
+    "aliases": ["Codeium", "Windsurf Pro", "AI 编辑器"],
+    "credit_based": true,
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "15" },
+      { "key": "teams", "name": "Teams", "price": "30" }
+    ]
+  },
+  "wisprflow": {
+    "aliases": ["Wispr", "语音输入", "AI 听写"],
+    "credit_based": false,
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "15" },
+      { "key": "teams", "name": "Teams", "price": null }
+    ]
+  },
+  "zoom": {
+    "name": "Zoom",
+    "aliases": ["Zoom Pro", "视频会议"],
+    "plans": [
+      { "key": "pro", "name": "Pro", "price": "13.33" },
+      { "key": "business", "name": "Business", "price": "18.33" }
+    ]
   }
 }
