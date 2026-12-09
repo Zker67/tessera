@@ -49,6 +49,6 @@ go test ./internal/core
 ```
 
 - `records_test.go`、`ledger_test.go`、`reminders_test.go`、`balances_test.go`、`money_test.go`、`index_test.go`：逐条移植 Node 版核心测试的 49 个用例，每个用例使用临时目录里的真实 SQLite 文件。
-- `autopay_test.go`：自动记账（Go 版新增，13 个场景）：往回补、往后记与推进扣费日、手动付款优先、修改与删除、改周期重新对齐、按当前价格重算、归档与恢复。
+- `autopay_test.go`：自动记账（Go 版新增，14 个场景）：往回补、往后记与推进扣费日、手动付款优先、修改与删除、改周期重新对齐、按当前价格重算、归档与恢复。
 - `fixtures_test.go`：与 Node 版计算结果逐条比对（Zod 校验、Temporal、金额、JS 字符串、`describe`、稳定哈希），基准在 `testdata/`（基准来自 Node 版，生成脚本见提交 bf6b048）。
 - `TESSERA_GEN_TZNAMES=1 go test ./internal/core -run TestZoneNamesUpToDate` 重新生成 `tznames.go`。

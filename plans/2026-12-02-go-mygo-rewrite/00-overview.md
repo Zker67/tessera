@@ -1,6 +1,6 @@
 # Go + MyGo 重写路线图
 
-状态：`[partial]`（2026-12-02 开始，用户要求一路做到 G6）：G0–G6 的本机部分全部完成，Node 代码已删除；剩下上云部署（G3，需要用户指定服务器）、Android 真机验证和界面验收。实际产出与偏离见 [实施报告](./90-implementation-report.md)，延后的服务端改进见 [09-improvements.md](./09-improvements.md)。
+状态：`[partial]`（2026-12-02 开始，用户要求一路做到 G6）：G0–G6 的本机部分全部完成，Node 代码已删除；剩下上云部署（G3，需要用户指定服务器）和界面验收；Android 真机的功能走查已在 2026-12-09 完成（见实施报告）。实际产出与偏离见 [实施报告](./90-implementation-report.md)，延后的服务端改进见 [09-improvements.md](./09-improvements.md)。
 
 ## 背景
 

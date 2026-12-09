@@ -23,11 +23,11 @@
 | core   | `autopay.go`：同步（往后记 + 往回补 + 对齐）、重算；通用写入后同步当前订阅；删除自动记录写入「不补」；修改自动记录变成 `user_confirmed`；订阅视图新增 `auto_charge` |
 | server | 调度器每次先自动记账再重算提醒；`POST /api/subscriptions/:id/auto-payments/reprice`；MCP 说明补充 `auto` 的含义                                                     |
 | 客户端 | 近期页：会自动记账的订阅给「这期没扣」「已处理」，票面写「到期自动记账 / 已自动记账」；付款列表「自动」标记、删除提示、「按当前价格重算」；表单首屏「开始订阅」     |
-| 测试   | `internal/core/autopay_test.go`（13 个场景）、`internal/server/autopay_api_test.go`（HTTP 全流程）；Node 对照快照里的枚举和建表基准随之更新                         |
+| 测试   | `internal/core/autopay_test.go`（14 个场景）、`internal/server/autopay_api_test.go`（HTTP 全流程）；Node 对照快照里的枚举和建表基准随之更新                         |
 
 ## 验收
 
 1. [x] `go vet ./...`、`go test ./...`、`gofmt -l .`（根目录和 `app/`）。
 2. [x] `vp check`、`vp run -r test`、`vp run -r build`。
-3. [ ] 用户在 Windows 窗口里看：订阅详情的「自动」标记、重算按钮、近期页扣费提醒、表单「开始订阅」。
+3. [ ] 用户确认界面外观：订阅详情的「自动」标记、重算按钮、近期页扣费提醒、表单「开始订阅」。2026-12-09 已在 Android 真机上走查过这些元素都在、能操作；走查中发现并修正了两处问题：日期错开几天的手动月付会让相邻一期重复补记（改为按重叠天数判断），近期页提示文字过长被截断。
 4. [dropped] 真实数据库副本上验证：没有必要。`C:\Users\Windows\.tessera\data-from-node\tessera.db` 里没有任何服务、订阅或付款（2026-12-09 核对），目前只有演示数据。

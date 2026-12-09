@@ -137,6 +137,19 @@ func TestAutoPayments(t *testing.T) {
 		jsEqual(t, s.Actual.Totals, []CurrencyTotal{{Currency: "USD", Amount: "218.00"}})
 	})
 
+	t.Run("手动月付和周期错开几天：只算重叠最多的那一期，相邻一期不重复补", func(t *testing.T) {
+		env := setup(t, "2027-01-15T02:00:00Z")
+		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
+			monthly("start_at", "2026-10-18", "next_charge_at", "2027-01-18")...)
+		jsEqual(t, autoDates(t, env.ctx, sub.ID), []string{"2026-10-18", "2026-11-18", "2026-12-18"})
+		// 手动记了 11-15 付款、覆盖 11-15 至 12-14：和 11-18 那一期重叠 27 天，和 10-18 那一期只重叠 3 天
+		create(t, env.ctx, "payments", "subscription_id", sub.ID, "amount", "20", "currency", "USD",
+			"paid_at", "2026-11-15", "coverage_start", "2026-11-15", "coverage_end", "2026-12-14")
+		jsEqual(t, autoDates(t, env.ctx, sub.ID), []string{"2026-10-18", "2026-12-18"})
+		s := must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t)
+		jsEqual(t, s.Actual.Totals, []CurrencyTotal{{Currency: "USD", Amount: "60.00"}})
+	})
+
 	t.Run("改过的自动记录变成本人确认，之后不再被改动", func(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
@@ -144,9 +157,9 @@ func TestAutoPayments(t *testing.T) {
 		first := firstAuto(t, env.ctx, sub.ID)
 		res := update(t, env.ctx, "payments", first.ID, int(first.Version), "amount", "18")
 		eq(t, recField(res, "confirmation"), any("user_confirmed"))
-		// 改开始日期：改过的那条保留（算作它所在的 10-15 那一期），其他按新周期对齐
+		// 改开始日期：改过的那条（覆盖 11-01 至 11-30）保留，算作和它重叠最多的 11-15 那一期；其他按新周期对齐
 		update(t, env.ctx, "subscriptions", sub.ID, int(*sub.Version), "start_at", "2026-10-15")
-		jsEqual(t, autoDates(t, env.ctx, sub.ID), []string{"2026-11-15", "2026-12-15", "2027-01-15"})
+		jsEqual(t, autoDates(t, env.ctx, sub.ID), []string{"2026-10-15", "2026-12-15", "2027-01-15"})
 		p := must(GetRecord(env.ctx, "payments", first.ID))(t)
 		eq(t, p.Value("amount"), any("18.00"))
 		eq(t, p.Value("confirmation"), any("user_confirmed"))

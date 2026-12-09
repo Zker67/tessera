@@ -109,13 +109,18 @@ func forwardStatus(status string) bool { return status == "active" || status == 
 // span 是一笔非自动付款覆盖的日期范围（含两端）。
 type span struct{ start, end PlainDate }
 
-// overlaps 判断付款是否算作 [start, endEx) 这一期的付款：付款（覆盖期开始或付款日期）落在这一期内，
-// 或者付款的覆盖期完整包含这一期（例如年付覆盖了其中每个月）。只沾到一部分的不算，避免一笔付款占两期。
+// overlaps 判断付款是否算作 [start, endEx) 这一期的付款：按重叠天数，重叠超过这一期的一半（例如年付覆盖了
+// 其中每个月），或者超过付款自己覆盖期的一半（只有付款日期时就是付款日落在这一期内）。
+// 日期错开几天的月付只会算进重叠最多的那一期，不会让相邻一期再补一笔，也不会一笔占两期。
 func (s span) overlaps(start, endEx PlainDate) bool {
-	if s.start.Compare(start) >= 0 && s.start.Compare(endEx) < 0 {
-		return true
+	from, to := max(s.start.epochDays(), start.epochDays()), min(s.end.epochDays()+1, endEx.epochDays())
+	overlap := to - from
+	if overlap <= 0 {
+		return false
 	}
-	return s.start.Compare(start) <= 0 && s.end.Compare(endEx.AddDays(-1)) >= 0
+	periodDays := endEx.epochDays() - start.epochDays()
+	spanDays := s.end.epochDays() - s.start.epochDays() + 1
+	return overlap*2 > periodDays || overlap*2 > spanDays
 }
 
 func paymentSpan(p *Payment, tz string) (*span, error) {
