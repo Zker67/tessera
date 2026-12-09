@@ -39,7 +39,9 @@ export const STATUS_FILTERS: {
     value: "review",
     label: "需核对",
     icon: CircleAlert,
-    match: (s) => s.availability === "needs_review",
+    // 与首页「N 个订阅需核对」同一口径（服务端 needs_attention）：有待核对事项。
+    // 可用性为需核对时一定带事项；只看可用性会漏掉「续费开着但不知道下次扣费日」这类
+    match: (s) => s.attention.length > 0,
   },
 ];
 

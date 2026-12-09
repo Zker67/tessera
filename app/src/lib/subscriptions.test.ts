@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { sortSubscriptions } from "./subscriptions";
+import { STATUS_FILTERS, sortSubscriptions } from "./subscriptions";
 import type { SubscriptionView } from "./types";
 
 const TODAY = "2026-12-02";
@@ -42,4 +42,14 @@ test("名称和最近修改", () => {
   expect(sortSubscriptions(list, "title", "asc").map((s) => s.id)).toEqual(["A", "B", "C", "Z"]);
   expect(sortSubscriptions(list, "title", "desc").map((s) => s.id)).toEqual(["Z", "C", "B", "A"]);
   expect(sortSubscriptions(list, "updated").map((s) => s.id)[0]).toBe("Z");
+});
+
+test("需核对：与首页数量同一口径，只要有待核对事项就算（可用性正常也算）", () => {
+  const review = STATUS_FILTERS.find((f) => f.value === "review")!;
+  const noCharge = sub("N", {
+    availability: "available",
+    attention: [{ code: "next_charge_unknown", message: "自动续费开启，但下一次扣费日期未知" }],
+  });
+  const fine = sub("F", { availability: "available", attention: [] });
+  expect([noCharge, fine].filter(review.match).map((s) => s.id)).toEqual(["N"]);
 });
