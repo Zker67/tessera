@@ -53,7 +53,7 @@ export function SearchPage() {
 
   return (
     <div className="grid gap-3">
-      <div className="sticky top-0 z-10 -mx-4 flex items-center gap-1 bg-bg px-2 pt-1 pb-2">
+      <div className="sticky top-0 z-10 -mx-4 flex items-center gap-1 bg-bg pt-1 pr-4 pb-2 pl-2">
         <IconButton icon={ArrowLeft} label="返回" onClick={back} />
         <search className="min-w-0 flex-1">
           <SearchInput

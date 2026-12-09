@@ -202,9 +202,12 @@ body {
   background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
-:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+/* 兜底焦点框也放进 base 层：不在层里的样式会压过组件的 outline-none（输入框聚焦时出现框中框） */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
 }
 
 /* 桌面：栏内细滚动条；颜色不做过渡 */
