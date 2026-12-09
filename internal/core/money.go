@@ -253,7 +253,8 @@ func convertWith(book *rateBook, list []CurrencyTotal, target string) (*Conversi
 		sum.Add(sum, converted)
 		used = append(used, legs...)
 	}
-	total := FromUnits(RoundUnits(sum, 2), 2)
+	// 换算合计按展示币种的小数位舍入（JPY、KRW 等取整）
+	total := FromUnits(RoundUnits(sum, currencyDigits(target)), 2)
 	out := &Conversion{Currency: target, MissingRates: missing, RatesUsed: used}
 	if len(missing) == 0 {
 		out.Amount = &total

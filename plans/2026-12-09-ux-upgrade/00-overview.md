@@ -71,12 +71,14 @@ Tessera 定位为**个人自用 + 免费非商业开源**，符合参考项目 `
 
 | 阶段 | 文档                                                                               | 核心目标                                                                                      | 依赖               | 状态        |
 | ---- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------ | ----------- |
-| E1   | [01-e1-rates-and-conversion.md](./01-e1-rates-and-conversion.md)                   | 30+ 币种自动汇率、USD 交叉换算、列表换算价、多期预测展开与锚点修正                            | 无                 | `[planned]` |
-| E2   | [02-e2-presets-and-icons.md](./02-e2-presets-and-icons.md)                         | 直接复用 Subnook 264 预设与高清图标 + 增量 AI/开发预设、`services` 视觉字段与 `<ServiceIcon>` | 无（可与 E1 并行） | `[planned]` |
-| E3   | [03-e3-home-overview-and-quick-entry.md](./03-e3-home-overview-and-quick-entry.md) | 首页统一支出大卡（周/月/年 + 7/30/365 天）、预设新建入口、表单大幅瘦身与期次预览              | E1、E2             | `[planned]` |
-| E4   | [04-e4-spending-analytics.md](./04-e4-spending-analytics.md)                       | 24 个月可滑动柱状图 + 点单月联动分类环形图、花费排行、按原始币种拆分                          | E1、E2             | `[planned]` |
-| E5   | [05-e5-billing-calendar.md](./05-e5-billing-calendar.md)                           | 账单日历（月历图标网格、月度合计/已付、选中日明细与快捷操作）                                 | E1、E2             | `[planned]` |
+| E1   | [01-e1-rates-and-conversion.md](./01-e1-rates-and-conversion.md)                   | 30+ 币种自动汇率、USD 交叉换算、列表换算价、多期预测展开与锚点修正                            | 无                 | `[partial]` |
+| E2   | [02-e2-presets-and-icons.md](./02-e2-presets-and-icons.md)                         | 直接复用 Subnook 264 预设与高清图标 + 增量 AI/开发预设、`services` 视觉字段与 `<ServiceIcon>` | 无（可与 E1 并行） | `[partial]` |
+| E3   | [03-e3-home-overview-and-quick-entry.md](./03-e3-home-overview-and-quick-entry.md) | 首页统一支出大卡（周/月/年 + 7/30/365 天）、预设新建入口、表单大幅瘦身与期次预览              | E1、E2             | `[partial]` |
+| E4   | [04-e4-spending-analytics.md](./04-e4-spending-analytics.md)                       | 24 个月可滑动柱状图 + 点单月联动分类环形图、花费排行、按原始币种拆分                          | E1、E2             | `[partial]` |
+| E5   | [05-e5-billing-calendar.md](./05-e5-billing-calendar.md)                           | 账单日历（月历图标网格、月度合计/已付、选中日明细与快捷操作）                                 | E1、E2             | `[partial]` |
 
+> 状态 `[partial]`：实现与自动测试完成（提交 `0112663`），界面待用户在 Windows 与 Android 真机验收。
+>
 > 说明：E1 和 E2 完成后，E3 / E4 / E5 彼此解耦，可按顺序逐个落地并立即在桌面与 Android 真机上验收。
 
 ## 6. 总体验收标准

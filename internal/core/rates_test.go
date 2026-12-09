@@ -1,6 +1,7 @@
 package core
 
 import (
+	"math/big"
 	"testing"
 
 	"github.com/Zker67/tessera/internal/jscompat"
@@ -168,6 +169,40 @@ func TestRatesAndOverview(t *testing.T) {
 		eq(t, deref(o.Items[0].Converted.Amount), "700.00")
 		eq(t, *o.Items[0].Percent, 85.4)
 		eq(t, deref(o.RatesAsOf), "2027-02-01")
+	})
+
+	t.Run("今年合计包含付款日在今天之后的提前付款，它覆盖的那一期不再重复预计", func(t *testing.T) {
+		env := setup(t, start)
+		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
+			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly",
+			"current_price_amount", "10", "current_price_currency", "CNY", "next_charge_at", "2027-02-15")
+		create(t, env.ctx, "payments", "subscription_id", sub.ID, "amount", "10", "currency", "CNY",
+			"paid_at", "2027-03-01", "coverage_start", "2027-03-15", "coverage_end", "2027-04-14")
+		o := val(t, must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t).Overview)
+		// 2/15–12/15 共 11 期：3/15 那一期由提前付款覆盖（已付 10），其余 10 期预计 100
+		jsEqual(t, o.YearPaid.Totals, []CurrencyTotal{{Currency: "CNY", Amount: "10.00"}})
+		jsEqual(t, o.YearProjected.Totals, []CurrencyTotal{{Currency: "CNY", Amount: "100.00"}})
+		eq(t, deref(o.YearTotal.Converted.Amount), "110.00")
+	})
+
+	t.Run("0 位小数的展示币种：合计与月均、周均都取整", func(t *testing.T) {
+		env := setup(t, start)
+		rate(t, env, "USD", "JPY", "155", "2027-02-01", "示例来源")
+		createSubscription(t, env.ctx, createService(t, env.ctx).ID,
+			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly",
+			"current_price_amount", "10", "current_price_currency", "USD", "next_charge_at", "2027-02-15")
+		jpy := "JPY"
+		o := val(t, must(GetSpendingSummary(env.ctx, SpendingQuery{DisplayCurrency: &jpy}))(t).Overview)
+		eq(t, deref(o.YearTotal.Converted.Amount), "17050.00")     // 110 USD × 155
+		eq(t, deref(o.MonthlyAverage.Converted.Amount), "1421.00") // 17050 ÷ 12 = 1420.83
+		eq(t, deref(o.WeeklyAverage.Converted.Amount), "327.00")   // 17050 × 7 ÷ 365 = 326.99
+		jsEqual(t, o.MonthlyAverage.Totals, []CurrencyTotal{{Currency: "USD", Amount: "9.17"}})
+	})
+
+	t.Run("占比四舍五入远离 0，负数（纯退款）对称", func(t *testing.T) {
+		eq(t, percentOf(big.NewInt(1235), big.NewInt(10000)), 12.4)
+		eq(t, percentOf(big.NewInt(-1235), big.NewInt(10000)), -12.4)
+		eq(t, percentOf(big.NewInt(1234), big.NewInt(10000)), 12.3)
 	})
 
 	t.Run("SV6：列表视图带展示币种换算价；缺汇率时 missing，不估算", func(t *testing.T) {

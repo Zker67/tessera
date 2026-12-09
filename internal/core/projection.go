@@ -147,7 +147,7 @@ type OverviewItem struct {
 	ServiceVisual
 }
 
-// SpendingOverview 是统一换算总览：今年合计（1 月 1 日至今已付 + 今天到年底的预计）及其月均、周均，
+// SpendingOverview 是统一换算总览：今年合计（今年已付，含提前记录的 + 今天到年底的预计）及其月均、周均，
 // 未来 7 天 / 30 天 / 一年的预计，以及今年花费构成。所有数字由服务端算好，客户端不跨币种相加。
 type SpendingOverview struct {
 	DisplayCurrency *string          `json:"display_currency"`
@@ -239,27 +239,36 @@ func (d *spendingData) summarize(sums *currencySums, target string) (MoneySummar
 	return MoneySummary{Totals: totals, Converted: conv}, nil
 }
 
-// scaleSummary 把合计按 num/den 缩放（月均 = ÷12，周均 = ×7÷当年天数），金额保留 2 位。
+// roundRat 把以单位（百万分之一）计的有理数四舍五入（远离 0）到 digits 位小数，返回单位整数。
+// 一次舍入到位，不先舍到单位再舍到分，避免两次舍入的误差。
+func roundRat(r *big.Rat, digits int) *big.Int {
+	step := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(DecimalScale-digits)), nil)
+	q := new(big.Rat).Quo(r, new(big.Rat).SetInt(step))
+	abs := new(big.Rat).Abs(q)
+	n := new(big.Int).Quo(abs.Num(), abs.Denom())
+	if new(big.Rat).Sub(abs, new(big.Rat).SetInt(n)).Cmp(big.NewRat(1, 2)) >= 0 {
+		n.Add(n, big.NewInt(1))
+	}
+	if q.Sign() < 0 {
+		n.Neg(n)
+	}
+	return n.Mul(n, step)
+}
+
+// scaleSummary 把合计按 num/den 缩放（月均 = ÷12，周均 = ×7÷当年天数）。
+// 每个币种按自己的小数位舍入（JPY、KRW 等取整），换算金额按展示币种的小数位舍入。
 func scaleSummary(m MoneySummary, num, den int64) (MoneySummary, error) {
-	scale := func(amount string) (string, error) {
+	scale := func(amount, currency string) (string, error) {
 		u, err := ToUnits(amount)
 		if err != nil {
 			return "", err
 		}
 		r := new(big.Rat).SetFrac(new(big.Int).Mul(u, big.NewInt(num)), big.NewInt(den))
-		q := new(big.Int).Quo(r.Num(), r.Denom())
-		// 四舍五入到单位，再到分
-		rem := new(big.Rat).Sub(r, new(big.Rat).SetInt(q))
-		if rem.Sign() >= 0 && rem.Cmp(big.NewRat(1, 2)) >= 0 {
-			q.Add(q, big.NewInt(1))
-		} else if rem.Sign() < 0 && rem.Cmp(big.NewRat(-1, 2)) <= 0 {
-			q.Sub(q, big.NewInt(1))
-		}
-		return FromUnits(RoundUnits(q, 2), 2), nil
+		return FromUnits(roundRat(r, currencyDigits(currency)), 2), nil
 	}
 	out := MoneySummary{Totals: make([]CurrencyTotal, len(m.Totals))}
 	for i, t := range m.Totals {
-		a, err := scale(t.Amount)
+		a, err := scale(t.Amount, t.Currency)
 		if err != nil {
 			return MoneySummary{}, err
 		}
@@ -268,14 +277,14 @@ func scaleSummary(m MoneySummary, num, den int64) (MoneySummary, error) {
 	if m.Converted != nil {
 		c := *m.Converted
 		if c.Amount != nil {
-			a, err := scale(*c.Amount)
+			a, err := scale(*c.Amount, c.Currency)
 			if err != nil {
 				return MoneySummary{}, err
 			}
 			c.Amount = &a
 		}
 		if c.PartialAmount != nil {
-			a, err := scale(*c.PartialAmount)
+			a, err := scale(*c.PartialAmount, c.Currency)
 			if err != nil {
 				return MoneySummary{}, err
 			}
@@ -364,7 +373,8 @@ func (d *spendingData) buildOverview(target string) (*SpendingOverview, error) {
 	today := d.today
 	jan1 := PlainDate{Year: today.Year, Month: 1, Day: 1}
 	dec31 := PlainDate{Year: today.Year, Month: 12, Day: 31}
-	paid, err := d.paidIn(jan1, today)
+	// 今年已付取全年：提前记录、付款日在今天之后的付款也算今年；它覆盖的那一期在预计里已按覆盖期去重
+	paid, err := d.paidIn(jan1, dec31)
 	if err != nil {
 		return nil, err
 	}
@@ -374,7 +384,7 @@ func (d *spendingData) buildOverview(target string) (*SpendingOverview, error) {
 	}
 	out := &SpendingOverview{
 		Today: today.String(), Year: today.Year,
-		Description: "今年合计 = 1 月 1 日至今已确认付款（含自动记账，减退款）+ 今天到 12 月 31 日按周期展开的预计自动续费；月均 = 今年合计 ÷ 12，周均 = 今年合计 × 7 ÷ 今年天数。缺汇率的币种不计入换算合计",
+		Description: "今年合计 = 今年已确认付款（含自动记账和提前记录的付款，减退款）+ 今天到 12 月 31 日按周期展开的预计自动续费（已付覆盖期去重）；月均 = 今年合计 ÷ 12，周均 = 今年合计 × 7 ÷ 今年天数。缺汇率的币种不计入换算合计",
 		Items:       []OverviewItem{},
 	}
 	if target != "" {
@@ -520,11 +530,19 @@ func (d *spendingData) convertSums(sums *currencySums, target string) (*Converte
 	return out, rounded, nil
 }
 
-// percentOf 返回 part / total × 100，保留 1 位小数。
+// percentOf 返回 part / total × 100，保留 1 位小数，四舍五入远离 0（纯退款的负数净额也对称舍入）。
 func percentOf(part, total *big.Int) float64 {
 	r := new(big.Rat).SetFrac(new(big.Int).Mul(part, big.NewInt(1000)), total)
-	f, _ := r.Float64()
-	return float64(int64(f+0.5)) / 10
+	abs := new(big.Rat).Abs(r)
+	n := new(big.Int).Quo(abs.Num(), abs.Denom())
+	if new(big.Rat).Sub(abs, new(big.Rat).SetInt(n)).Cmp(big.NewRat(1, 2)) >= 0 {
+		n.Add(n, big.NewInt(1))
+	}
+	f := float64(n.Int64()) / 10
+	if r.Sign() < 0 {
+		f = -f
+	}
+	return f
 }
 
 // ratesAsOf 取总览用到的汇率里最新的日期（给「汇率更新于」用）。

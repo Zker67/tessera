@@ -14,17 +14,17 @@
 | ---- | ---------------------------- | ----------------------- | ------------ | ----------- |
 | SV1  | 「扣费日已过，待确认」提示   | core、REST、MCP         | C2、UP1      | `[dropped]` |
 | SV2  | 原子且幂等的确认付款端点     | core、REST、MCP         | UP1、C6      | `[dropped]` |
-| SV3  | 修正 `same_day` 锚点漂移     | core                    | 02 §2        | `[planned]` |
-| SV4  | 预测展开窗口内的多次扣费     | core、REST、MCP         | SP4          | `[planned]` |
+| SV3  | 修正 `same_day` 锚点漂移     | core                    | 02 §2        | `[done]`    |
+| SV4  | 预测展开窗口内的多次扣费     | core、REST、MCP         | SP4          | `[done]`    |
 | SV5  | 列表排序方向与按月均排序     | core、REST、MCP         | SL1          | `[planned]` |
-| SV6  | 列表视图给出换算后的价格     | core、REST、MCP         | SL7          | `[planned]` |
-| SV7  | 汇率自动拉取                 | server、表结构          | LB8          | `[planned]` |
+| SV6  | 列表视图给出换算后的价格     | core、REST、MCP         | SL7          | `[done]`    |
+| SV7  | 汇率自动拉取                 | server、表结构          | LB8          | `[done]`    |
 | SV8  | ntfy 消息带链接、按订阅替换  | server                  | NT1–NT3、UP4 | `[planned]` |
 | SV9  | 提醒发送时间可设置           | core、设置              | ST6          | `[planned]` |
-| SV10 | 花费按月份 × 分类 / 服务拆分 | core、REST、MCP         | SP1          | `[planned]` |
-| SV11 | 新建表单的下次扣费日预览     | core、REST              | SF3          | `[planned]` |
+| SV10 | 花费按月份 × 分类 / 服务拆分 | core、REST、MCP         | SP1          | `[done]`    |
+| SV11 | 新建表单的下次扣费日预览     | core、REST              | SF3          | `[done]`    |
 | SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP | C12          | `[planned]` |
-| SV13 | 预测按已付款覆盖期去重       | core                    | 02 §5        | `[planned]` |
+| SV13 | 预测按已付款覆盖期去重       | core                    | 02 §5        | `[done]`    |
 | SV14 | 提醒确认可撤销               | core、REST、MCP         | G5 客户端    | `[planned]` |
 | SV15 | 备份历史存服务端             | server、表结构、REST    | G5 客户端    | `[planned]` |
 | SV16 | 使用次数由服务端返回         | core、REST、MCP         | G5 客户端    | `[planned]` |
@@ -46,13 +46,17 @@
 - **建议**：新增 `POST /api/subscriptions/:id/charges`（体：`version`、`charge_date`、`amount`、`currency`、`next_charge_at`、`request_id`），在一个事务里写付款、推进下次扣费日、确认对应提醒，返回新的订阅 `version` 和付款 ID；「这期没扣」用同一端点不带金额。对应新增 MCP 写工具（如 `confirm_charge`）。
 - **影响面**：core 新领域函数；REST 新路由；MCP 新工具（工具数从 16 变 17）；客户端 `lib/charge.ts`、近期页、订阅详情头部；docs/api.md、docs/mcp.md。不改表结构（幂等沿用现有 `request_id` 机制）。
 
-## SV3 修正 `same_day` 锚点漂移 `[planned]`
+## SV3 修正 `same_day` 锚点漂移 `[done]`
+
+- **完成**：2026-12-09 在[体验升级计划](../2026-12-09-ux-upgrade/00-overview.md)中实现并通过自动测试（提交 `0112663`）。
 
 - **现状**：按月 `same_day` 推算下次扣费日时，以当前 `next_charge_at` 为起点；29–31 日扣费的订阅经过小月后锚点日会变小（1/31 → 2/28 → 3/28）。客户端只展示服务端的 `cycle_preview`，不自己推算。
 - **建议**：`same_day` 时锚点日取 `cycle_anchor`，没有时取 `start_at` 或最初的扣费日，推算每一期都回到锚点日（不足的月份取月末）。
 - **影响面**：只改 core 的周期推算（`internal/core/cycles.go`）和对应测试；REST / MCP 输出形状不变，数值修正；docs 不改合同，只在 docs/api.md 的周期说明补一句。
 
-## SV4 预测展开窗口内的多次扣费 `[planned]`
+## SV4 预测展开窗口内的多次扣费 `[done]`
+
+- **完成**：2026-12-09 在[体验升级计划](../2026-12-09-ux-upgrade/00-overview.md)中实现并通过自动测试（提交 `0112663`）。
 
 - **现状**：`GET /api/spending` 的未来 N 天预测每个订阅只算下一次扣费；窗口长于周期时（如按周订阅）少算。合同只有「未来 30 天」，影响小。
 - **建议**：预测在窗口内按周期展开多次扣费，每条标注为推算（如 `projected: true`）。
@@ -64,13 +68,17 @@
 - **建议**：`GET /api/subscriptions` 的 `sort` 支持方向（如 `sort=-monthly`）和按月均金额排序（同币种内比较，未知排最后，不跨币种换算）。
 - **影响面**：core 列表视图；REST 查询参数；MCP `list_subscriptions` 参数；客户端订阅页可以改为服务端排序；docs/api.md、docs/mcp.md。
 
-## SV6 列表视图给出换算后的价格 `[planned]`
+## SV6 列表视图给出换算后的价格 `[done]`
+
+- **完成**：2026-12-09 在[体验升级计划](../2026-12-09-ux-upgrade/00-overview.md)中实现并通过自动测试（提交 `0112663`）。
 
 - **现状**：列表只给原币价格，客户端不换算（`app/src/components/money/README.md`：只格式化服务端给的十进制字符串）。需要按展示币种看时没有数据。
 - **建议**：列表视图在设置了展示币种时附带换算后的金额和所用汇率的日期；没有汇率时明确返回「无法换算」，不默认 0。
 - **影响面**：core 视图；REST `GET /api/subscriptions`；MCP `list_subscriptions`；客户端票面价格胶囊；docs/api.md、docs/mcp.md。
 
-## SV7 汇率自动拉取 `[planned]`
+## SV7 汇率自动拉取 `[done]`
+
+- **完成**：2026-12-09 在[体验升级计划](../2026-12-09-ux-upgrade/00-overview.md)中实现并通过自动测试（提交 `0112663`）。
 
 - **现状**：汇率全部手动录入（`app/src/pages/library/rates.tsx`），没有内置汇率。
 - **建议**：服务端可选地定时拉取汇率，`exchange_rates` 记录来源 `source` 和来源给出的 `as_of`（不是拉取时间）；拉取失败不覆盖已有汇率。
@@ -88,13 +96,17 @@
 - **建议**：设置里新增提醒时间（如 `reminder_time`，默认 `09:00`），提醒任务按它计算触发时刻；修改后重算未发送的任务。
 - **影响面**：core 设置和提醒计算；`settings` 表新增一项（键值表则不需要迁移）；REST 设置接口；客户端设置「提醒」分区；docs/api.md。
 
-## SV10 花费按月份 × 分类 / 服务拆分 `[planned]`
+## SV10 花费按月份 × 分类 / 服务拆分 `[done]`
+
+- **完成**：2026-12-09 在[体验升级计划](../2026-12-09-ux-upgrade/00-overview.md)中实现并通过自动测试（提交 `0112663`）。
 
 - **现状**：花费页的近 6 个月柱状图只能按币种画总额（`app/src/pages/spending/trend-chart.tsx`），点某个月看不到拆分。
 - **建议**：`GET /api/spending` 增加按月份和分类、按服务汇总的分组（每个币种分开，不相加）。
 - **影响面**：core 花费汇总；REST `/api/spending`；MCP `get_spending_summary`；客户端花费页；docs/api.md、docs/mcp.md。
 
-## SV11 新建表单的下次扣费日预览 `[planned]`
+## SV11 新建表单的下次扣费日预览 `[done]`
+
+- **完成**：2026-12-09 在[体验升级计划](../2026-12-09-ux-upgrade/00-overview.md)中实现并通过自动测试（提交 `0112663`）。
 
 - **现状**：`cycle_preview` 只在订阅详情里有（已保存的订阅）；新建表单（`app/src/pages/subscriptions/subscription-form.tsx`）不能按周期、对齐方式、起始日预览扣费日，客户端也不自己推算。
 - **建议**：新增只读端点（如 `POST /api/cycle-preview`，体为周期、月数、对齐方式、起始日），返回之后几次扣费日。
@@ -106,7 +118,9 @@
 - **建议**：增加续费方式字段（如 `renewal_mode`：`auto` / `manual` / `none` / `unknown`）或等价枚举，手动续费的下一期进入预测并标注为计划。
 - **影响面**：表结构（新增迁移）；core 枚举、视图、预测；REST / MCP 输入 schema 和输出；客户端表单、徽标、近期页；docs/api.md、docs/mcp.md。改动最大，单独评估。
 
-## SV13 预测按已付款覆盖期去重 `[planned]`
+## SV13 预测按已付款覆盖期去重 `[done]`
+
+- **完成**：2026-12-09 在[体验升级计划](../2026-12-09-ux-upgrade/00-overview.md)中实现并通过自动测试（提交 `0112663`）。
 
 - **现状**：提前确认付款后，如果 `next_charge_at` 还没推进，这一期仍会计入未来预测，可能重复。
 - **建议**：已有付款的覆盖期包含某次扣费日时，这次扣费不再计入预测。

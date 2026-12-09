@@ -1,6 +1,6 @@
 # 阶段 E2：复用 Subnook 264 服务预设与高清图标（+ AI/开发增量扩展）
 
-上级：[00-overview.md](./00-overview.md) · 状态：`[planned]`
+上级：[00-overview.md](./00-overview.md) · 状态：`[partial]`（实现与自动测试完成，界面待用户验收）
 
 ## 1. 目标
 

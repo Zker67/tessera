@@ -6,7 +6,6 @@ import { CurrencyLines } from "@/components/money/money";
 import { Combobox } from "@/components/ui/combobox";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tip } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import { currencyOptions } from "@/lib/currencies";
 import { plainAmount, regionMoney } from "@/lib/format";
@@ -68,17 +67,52 @@ function converted(m: MoneySummary): { text: string | null; missing: string[] } 
   };
 }
 
-/** 原币拆解（tooltip 里看）：每个币种一行。 */
-function breakdown(m: MoneySummary) {
-  if (m.totals.length === 0) return "没有花费";
+const PERIOD_KEY = "tessera.spend-hero.period";
+
+/** 按周 / 按月 / 按年记在本机，切页或重开后保持。 */
+function usePersistedPeriod(): [Period, (p: Period) => void] {
+  const [period, setPeriod] = useState<Period>(() => {
+    try {
+      const saved = localStorage.getItem(PERIOD_KEY);
+      if (saved === "week" || saved === "month" || saved === "year") return saved;
+    } catch {
+      // 本机存储不可用时用默认值
+    }
+    return "month";
+  });
+  return [
+    period,
+    (next) => {
+      setPeriod(next);
+      try {
+        localStorage.setItem(PERIOD_KEY, next);
+      } catch {
+        // 存不下就只在本次有效
+      }
+    },
+  ];
+}
+
+/** 展开的内容：主金额或某个窗口的原币拆解，或口径说明。点一下展开、再点收起（触屏没有悬停）。 */
+type Expanded = "note" | "main" | "days_7" | "days_30" | "year" | null;
+
+/** 原币拆解：每个币种一行，不相加。 */
+function Breakdown({ title, m }: { title: string; m: MoneySummary }) {
   return (
-    <span className="grid gap-0.5">
-      {m.totals.map((t) => (
-        <span key={t.currency} className="num">
-          {plainAmount(t.amount)} {t.currency === "(未知币种)" ? "（币种未知）" : t.currency}
-        </span>
-      ))}
-    </span>
+    <div className="grid gap-1 rounded-[12px] bg-sunk px-3 py-2.5 text-[13px]">
+      <span className="text-[12px] text-ink-3">{title} · 原币</span>
+      {m.totals.length === 0 ? (
+        <span className="text-ink-3">没有花费</span>
+      ) : (
+        <ul className="flex flex-wrap gap-x-4 gap-y-0.5">
+          {m.totals.map((t) => (
+            <li key={t.currency} className="num text-[15px]">
+              {plainAmount(t.amount)} {t.currency === "(未知币种)" ? "（币种未知）" : t.currency}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -93,7 +127,9 @@ export function SpendHeroCard({
   const navigate = useNavigate();
   const query = useThisMonth();
   const overview = query.data?.overview ?? null;
-  const [period, setPeriod] = useState<Period>("month");
+  const [period, setPeriod] = usePersistedPeriod();
+  const [expanded, setExpanded] = useState<Expanded>(null);
+  const toggle = (key: Exclude<Expanded, null>) => setExpanded((cur) => (cur === key ? null : key));
   const [saving, setSaving] = useState(false);
 
   async function changeCurrency(next: string) {
@@ -136,15 +172,15 @@ export function SpendHeroCard({
         <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] text-ink-2">
           <Coins aria-hidden className="size-4 shrink-0" />
           <span className="truncate">{PERIOD_TITLE[period]}</span>
-          <Tip content={overview.description} side="bottom">
-            <button
-              type="button"
-              aria-label="口径说明"
-              className="inline-grid size-6 place-items-center rounded-full text-ink-3 hover:text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"
-            >
-              <CircleAlert aria-hidden className="size-3.5" />
-            </button>
-          </Tip>
+          <button
+            type="button"
+            aria-label="口径说明"
+            aria-expanded={expanded === "note"}
+            onClick={() => toggle("note")}
+            className="inline-grid size-7 place-items-center rounded-full text-ink-3 hover:text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"
+          >
+            <CircleAlert aria-hidden className="size-3.5" />
+          </button>
         </p>
         <Combobox
           value={display ?? ""}
@@ -159,19 +195,26 @@ export function SpendHeroCard({
         />
       </div>
 
-      {/* 主金额 */}
+      {expanded === "note" && (
+        <p className="rounded-[12px] bg-sunk px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-2">
+          {overview.description}
+        </p>
+      )}
+
+      {/* 主金额：点一下看原币拆解 */}
       <div className="grid gap-1">
         {display && shown.text ? (
-          <Tip content={breakdown(main)} side="bottom">
-            <button
-              type="button"
-              className="w-fit text-left focus-visible:outline-2 focus-visible:outline-ink"
-            >
-              <span className="num text-[38px] leading-none font-[650] tracking-tight desk:text-[42px]">
-                {shown.text}
-              </span>
-            </button>
-          </Tip>
+          <button
+            type="button"
+            aria-expanded={expanded === "main"}
+            aria-label={`${PERIOD_TITLE[period]} ${shown.text}，查看原币拆解`}
+            onClick={() => toggle("main")}
+            className="w-fit text-left focus-visible:outline-2 focus-visible:outline-ink"
+          >
+            <span className="num text-[38px] leading-none font-[650] tracking-tight desk:text-[42px]">
+              {shown.text}
+            </span>
+          </button>
         ) : (
           <CurrencyLines totals={main.totals} size="lg" empty="今年还没有花费" />
         )}
@@ -181,6 +224,7 @@ export function SpendHeroCard({
             未含 {shown.missing.join("、")}（缺汇率）
           </p>
         )}
+        {expanded === "main" && <Breakdown title={PERIOD_TITLE[period]} m={main} />}
       </div>
 
       {/* 今年花费构成：占比条 + 前三名 */}
@@ -224,27 +268,37 @@ export function SpendHeroCard({
         {overview.upcoming.map((w) => {
           const c = converted(w);
           return (
-            <Tip key={w.key} content={breakdown(w)} side="top">
-              <button
-                type="button"
-                className="grid min-w-0 gap-0.5 rounded-[12px] bg-sunk px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-ink"
-              >
-                <span className="text-[12px] text-ink-3">
-                  {WINDOW_LABEL[w.key] ?? `${w.days} 天`}
+            <button
+              key={w.key}
+              type="button"
+              aria-expanded={expanded === w.key}
+              onClick={() => toggle(w.key)}
+              className={cn(
+                "grid min-w-0 gap-0.5 rounded-[12px] bg-sunk px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-ink",
+                expanded === w.key && "bg-sel",
+              )}
+            >
+              <span className="text-[12px] text-ink-3">
+                {WINDOW_LABEL[w.key] ?? `${w.days} 天`}
+              </span>
+              <span className="num truncate text-[18px] font-semibold">
+                {display ? (c.text ?? "—") : `${w.count} 笔`}
+              </span>
+              {c.missing.length > 0 && (
+                <span className="truncate text-[11.5px] text-ink-3">
+                  未含 {c.missing.join("、")}
                 </span>
-                <span className="num truncate text-[18px] font-semibold">
-                  {display ? (c.text ?? "—") : `${w.count} 笔`}
-                </span>
-                {c.missing.length > 0 && (
-                  <span className="truncate text-[11.5px] text-ink-3">
-                    未含 {c.missing.join("、")}
-                  </span>
-                )}
-              </button>
-            </Tip>
+              )}
+            </button>
           );
         })}
       </div>
+      {(expanded === "days_7" || expanded === "days_30" || expanded === "year") && (
+        <Breakdown
+          title={WINDOW_LABEL[expanded] ?? ""}
+          m={overview.upcoming.find((w) => w.key === expanded) ?? { totals: [], converted: null }}
+        />
+      )}
 
       {/* 底栏：周 / 月 / 年 + 汇率日期 + 详细统计 */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
