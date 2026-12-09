@@ -202,36 +202,6 @@ func (m *currencySums) totals() []CurrencyTotal {
 	return out
 }
 
-type rateRecord struct {
-	rate    *big.Int
-	inverse bool
-	record  *ExchangeRate
-}
-
-// latestRate 取最新汇率：先找 from→to，没有时用 to→from 反算。
-// 与 Node 版相同：ORDER BY as_of DESC 后取第一行（不加 LIMIT，保持相同的查询计划和并列顺序）。
-func latestRate(c *Ctx, from, to string) (*rateRecord, error) {
-	for _, inverse := range []bool{false, true} {
-		base, quote := from, to
-		if inverse {
-			base, quote = to, from
-		}
-		r, err := queryFirst[ExchangeRate](c, tblExchangeRates,
-			`WHERE ("exchange_rates"."base_currency" = ? AND "exchange_rates"."quote_currency" = ?) ORDER BY "exchange_rates"."as_of" DESC`, base, quote)
-		if err != nil {
-			return nil, err
-		}
-		if r != nil {
-			units, err := ToUnits(r.Rate)
-			if err != nil {
-				return nil, err
-			}
-			return &rateRecord{rate: units, inverse: inverse, record: r}, nil
-		}
-	}
-	return nil, nil
-}
-
 // RateUsed 是换算时用到的汇率及其来源。
 type RateUsed struct {
 	From    string `json:"from"`
@@ -254,8 +224,9 @@ type Conversion struct {
 
 var errZeroRate = errors.New("汇率为 0，无法换算")
 
-// convert 把各币种合计换算成 target；target 为空时不换算（返回 nil）。
-func convert(c *Ctx, list []CurrencyTotal, target string) (*Conversion, error) {
+// convertWith 把各币种合计换算成 target；target 为空时不换算（返回 nil）。
+// 有直接汇率（正向或反向）时直接换算，否则经 USD 交叉换算；缺汇率的币种列入 missing_rates，不按 1:1 计入。
+func convertWith(book *rateBook, list []CurrencyTotal, target string) (*Conversion, error) {
 	if target == "" {
 		return nil, nil
 	}
@@ -263,23 +234,7 @@ func convert(c *Ctx, list []CurrencyTotal, target string) (*Conversion, error) {
 	used := []RateUsed{}
 	missing := []string{}
 	for _, item := range list {
-		if item.Currency == target {
-			u, err := ToUnits(item.Amount)
-			if err != nil {
-				return nil, err
-			}
-			sum.Add(sum, u)
-			continue
-		}
 		if item.Currency == UnknownCurrency {
-			missing = append(missing, item.Currency)
-			continue
-		}
-		rate, err := latestRate(c, item.Currency, target)
-		if err != nil {
-			return nil, err
-		}
-		if rate == nil {
 			missing = append(missing, item.Currency)
 			continue
 		}
@@ -287,20 +242,16 @@ func convert(c *Ctx, list []CurrencyTotal, target string) (*Conversion, error) {
 		if err != nil {
 			return nil, err
 		}
-		converted := new(big.Int)
-		if rate.inverse {
-			if rate.rate.Sign() == 0 {
-				return nil, errZeroRate
-			}
-			converted.Mul(units, scaleFactor).Quo(converted, rate.rate)
-		} else {
-			converted.Mul(units, rate.rate).Quo(converted, scaleFactor)
+		converted, legs, ok, err := book.convertUnits(units, item.Currency, target)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			missing = append(missing, item.Currency)
+			continue
 		}
 		sum.Add(sum, converted)
-		used = append(used, RateUsed{
-			From: item.Currency, To: target, Rate: rate.record.Rate, Inverse: rate.inverse,
-			AsOf: rate.record.AsOf, Source: rate.record.Source,
-		})
+		used = append(used, legs...)
 	}
 	total := FromUnits(RoundUnits(sum, 2), 2)
 	out := &Conversion{Currency: target, MissingRates: missing, RatesUsed: used}
@@ -394,14 +345,19 @@ type MonthlySpending struct {
 	Unknown     []MonthlyItem   `json:"unknown"`
 }
 
-// ForecastItem 是一笔预计续费扣费。
+// ForecastItem 是一笔预计续费扣费。NextChargeAt 是这一笔的扣费日。
 type ForecastItem struct {
 	SubscriptionID string  `json:"subscription_id"`
+	ServiceID      string  `json:"service_id"`
 	Title          string  `json:"title"`
 	NextChargeAt   string  `json:"next_charge_at"`
 	Amount         string  `json:"amount"`
 	Currency       *string `json:"currency"`
 	Basis          string  `json:"basis"` // renewal_price | current_price
+	// Occurrence 是第几次扣费：1 为订阅记录的下次扣费日，之后按周期推算；Projected 即 Occurrence > 1
+	Occurrence int  `json:"occurrence"`
+	Projected  bool `json:"projected"`
+	ServiceVisual
 }
 
 // ForecastPending 是无法预计金额或续费状态未知的订阅。
@@ -435,6 +391,8 @@ type SpendingSummary struct {
 	Actual            ActualSpending   `json:"actual"`
 	MonthlyEquivalent MonthlySpending  `json:"monthly_equivalent"`
 	Forecast          ForecastSpending `json:"forecast"`
+	// Overview 是统一换算总览（首页大卡、花费页共用），不受 from / to 影响
+	Overview *SpendingOverview `json:"overview"`
 }
 
 // temporalLimit 是 Temporal.Instant 能表示的范围（距纪元 ±10^8 天）。
@@ -475,21 +433,14 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 	if displayCurrency != "" && !IsValidCurrency(displayCurrency) {
 		return nil, validation("display_currency", "币种应为三位代码")
 	}
-	subs, err := querySubsWithService(c, "")
+	data, err := loadSpendingData(c, tz)
 	if err != nil {
 		return nil, err
 	}
+	subs, payments, paymentsBySub := data.subs, data.payments, data.bySub
 	subByID := map[string]*subWithService{}
 	for i := range subs {
 		subByID[subs[i].sub.ID] = &subs[i]
-	}
-	payments, err := queryRows[Payment](c, tblPayments, "")
-	if err != nil {
-		return nil, err
-	}
-	paymentsBySub := map[string][]Payment{}
-	for _, p := range payments {
-		paymentsBySub[p.SubscriptionID] = append(paymentsBySub[p.SubscriptionID], p)
 	}
 
 	// 1. 实际支出：已确认付款按发生日期计入，减去退款（RULE-007）
@@ -580,7 +531,8 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 	}
 	monthlyTotals := monthly.totals()
 
-	// 3. 预计自动续费：只算开启了自动续费、已知扣费日的订阅；价格或状态未知列为待确认
+	// 3. 预计自动续费：开启自动续费、已知扣费日和价格的订阅，在窗口内按周期展开每一次扣费（SV4），
+	// 已有付款覆盖的那一期不再计入（SV13）；价格或状态未知的列为待确认
 	now := c.Now()
 	horizonDays := q.ForecastDays
 	if horizonDays == nil || jscompat.IsUndefined(horizonDays) {
@@ -591,65 +543,65 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 	if err != nil {
 		return nil, err
 	}
+	loc, err := LoadZone(tz)
+	if err != nil {
+		return nil, err
+	}
+	horizonDay := PlainDateOf(horizon.In(loc))
 	var forecast currencySums
 	forecastItems, forecastPending := []ForecastItem{}, []ForecastPending{}
 	for i := range subs {
 		sub := &subs[i].sub
-		if truthy(sub.ArchivedAt) || sub.UsageStatus == "expired" || sub.UsageStatus == "revoked" {
+		title := data.title(&subs[i])
+		charges, pend, err := projectCharges(sub, paymentsBySub[sub.ID], tz, data.today, horizonDay)
+		if err != nil {
+			return nil, err
+		}
+		if pend != nil {
+			forecastPending = append(forecastPending, ForecastPending{SubscriptionID: sub.ID, Title: title, NextChargeAt: pend.date, Reason: pend.reason})
 			continue
 		}
-		title := subs[i].serviceName
-		if sub.DisplayName != nil {
-			title = *sub.DisplayName
-		}
-		switch {
-		case sub.AutoRenew == "on":
-			if !truthy(sub.NextChargeAt) {
-				forecastPending = append(forecastPending, ForecastPending{SubscriptionID: sub.ID, Title: title, Reason: "自动续费开启，但下一次扣费日期未知"})
-				continue
-			}
-			at, err := FlexToInstant(*sub.NextChargeAt, tz, EdgeStart)
+		for _, ch := range charges {
+			// 与之前的口径相同：扣费日的 0 点要在「现在」和「现在 + N 天」之间
+			at, err := FlexToInstant(ch.date.String(), tz, EdgeStart)
 			if err != nil {
 				return nil, err
 			}
 			if at.Before(now) || at.After(horizon) {
 				continue
 			}
-			amount, currency, basis := sub.RenewalPriceAmount, sub.CurrentPriceCurrency, "current_price"
-			if amount == nil {
-				amount = sub.CurrentPriceAmount
-			}
-			if truthy(sub.RenewalPriceAmount) {
-				currency, basis = sub.RenewalPriceCurrency, "renewal_price"
-			}
-			if !truthy(amount) {
-				forecastPending = append(forecastPending, ForecastPending{SubscriptionID: sub.ID, Title: title, NextChargeAt: sub.NextChargeAt, Reason: "自动续费开启，但续费价格未知"})
-				continue
-			}
-			units, err := ToUnits(*amount)
+			units, err := ToUnits(ch.amount)
 			if err != nil {
 				return nil, err
 			}
-			forecast.add(currency, units)
+			forecast.add(ch.currency, units)
+			amount, err := NormalizeDecimal(ch.amount)
+			if err != nil {
+				return nil, err
+			}
 			forecastItems = append(forecastItems, ForecastItem{
-				SubscriptionID: sub.ID, Title: title, NextChargeAt: *sub.NextChargeAt,
-				Amount: *amount, Currency: currency, Basis: basis,
+				SubscriptionID: sub.ID, ServiceID: sub.ServiceID, Title: title, NextChargeAt: ch.date.String(),
+				Amount: amount, Currency: ch.currency, Basis: ch.basis,
+				Occurrence: ch.occurrence, Projected: ch.occurrence > 1,
+				ServiceVisual: data.visuals[sub.ServiceID],
 			})
-		case sub.AutoRenew == "unknown" && truthy(sub.NextChargeAt):
-			forecastPending = append(forecastPending, ForecastPending{SubscriptionID: sub.ID, Title: title, NextChargeAt: sub.NextChargeAt, Reason: "续费状态未知，日期已知"})
 		}
 	}
 	forecastTotals := forecast.totals()
 
-	actualConverted, err := convert(c, actualTotals, displayCurrency)
+	actualConverted, err := convertWith(data.book, actualTotals, displayCurrency)
 	if err != nil {
 		return nil, err
 	}
-	monthlyConverted, err := convert(c, monthlyTotals, displayCurrency)
+	monthlyConverted, err := convertWith(data.book, monthlyTotals, displayCurrency)
 	if err != nil {
 		return nil, err
 	}
-	forecastConverted, err := convert(c, forecastTotals, displayCurrency)
+	forecastConverted, err := convertWith(data.book, forecastTotals, displayCurrency)
+	if err != nil {
+		return nil, err
+	}
+	overview, err := data.buildOverview(displayCurrency)
 	if err != nil {
 		return nil, err
 	}
@@ -671,12 +623,13 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 			Unknown:     unknown,
 		},
 		Forecast: ForecastSpending{
-			Description: "预计自动续费扣费；扣费日一过会自动记一笔付款（confirmation=auto）并推进下次扣费日，没扣时删掉那笔即可",
+			Description: "预计自动续费扣费：窗口内按周期展开每一次扣费（projected 为 true 的是按周期往后推算的），已有付款覆盖的那一期不重复计入；扣费日一过会自动记一笔付款（confirmation=auto）并推进下次扣费日，没扣时删掉那笔即可",
 			HorizonDays: horizonDays,
 			Totals:      forecastTotals,
 			Converted:   forecastConverted,
 			Items:       forecastItems,
 			Pending:     forecastPending,
 		},
+		Overview: overview,
 	}, nil
 }

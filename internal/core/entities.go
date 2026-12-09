@@ -212,6 +212,9 @@ var (
 		field("pricing_url", optURL()),
 		field("notes", optText(4000)),
 		field("tags", zopt(zarray(reqText(40)).max(50))),
+		field("preset_key", optPattern(presetKeyRE, 60, "应为小写字母、数字和下划线组成的预设标识")),
+		field("icon_key", optPattern(presetKeyRE, 60, "应为小写字母、数字和下划线组成的图标标识")),
+		field("brand_color", optPattern(brandColorRE, 7, "品牌色应为 #RRGGBB")),
 	)
 	accountCreate = strict(
 		field("service_id", refID("svc")),

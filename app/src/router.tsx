@@ -10,6 +10,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { ensureConnection } from "@/lib/connection";
 import { validateOverlaySearch } from "@/lib/overlay";
 import {
+  validateCalendarSearch,
   validateDetailSearch,
   validateLibrarySearch,
   validateSearchPageSearch,
@@ -17,6 +18,7 @@ import {
   validateSpendingSearch,
   validateSubscriptionsSearch,
 } from "@/lib/search-params";
+import { CalendarPage } from "@/pages/calendar/calendar-page";
 import { LibraryPage } from "@/pages/library/library-page";
 import { NotFoundPage } from "@/pages/not-found-page";
 import { SearchPage } from "@/pages/search/search-page";
@@ -30,6 +32,7 @@ import { SubscriptionEmpty, SubscriptionsPage } from "@/pages/subscriptions/subs
 // 路由（代码定义）。页面都在地址里：手机返回键（MyGo 里等于浏览器后退）、刷新、深链接都按地址恢复。
 //   /setup                 首次使用：服务地址 → 访问密码（未登录时所有页面都跳到这里）
 //   /upcoming              近期
+//   /calendar              账单日历（?month= 月份、?day= 选中的日期、?events=all 叠加到期等事件）
 //   /subscriptions[/$id]   订阅列表（搜索、筛选、排序在地址里）；桌面右栏 / 手机二级页是详情（?tab= 分段）
 //   /spending              花费（?month= 选中的月份）
 //   /library               资料（?tab= 服务 / 账号 / 分类与标签 / 汇率）
@@ -92,6 +95,14 @@ const upcomingRoute = createRoute({
   path: "/upcoming",
   staticData: { title: "近期" },
   component: UpcomingPage,
+});
+
+const calendarRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/calendar",
+  staticData: { title: "账单日历" },
+  validateSearch: validateCalendarSearch,
+  component: CalendarPage,
 });
 
 const subscriptionsRoute = createRoute({
@@ -159,6 +170,7 @@ const searchRoute = createRoute({
 const appChildren = [
   indexRoute,
   upcomingRoute,
+  calendarRoute,
   subscriptionsRoute.addChildren([subscriptionsIndexRoute, subscriptionRoute]),
   spendingRoute,
   libraryRoute,

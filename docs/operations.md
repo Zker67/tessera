@@ -51,17 +51,20 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 
 服务端**只读环境变量，不读 `.env` 文件**。本机运行时在命令前写变量，或者 `set -a; . ./my.env; set +a` 导出后再启动；部署时由 compose 的 `env_file` 注入。
 
-| 变量                            | 默认值                   | 说明                                                          |
-| ------------------------------- | ------------------------ | ------------------------------------------------------------- |
-| `TESSERA_PASSWORD`              | 无（必填）               | 访问密码，至少 8 个字符。缺少时服务拒绝启动                   |
-| `TESSERA_DATA_DIR`              | `data`（相对于启动目录） | 数据目录：数据库 `tessera.db` 和在线备份 `backups/`           |
-| `TESSERA_TIMEZONE`              | `Asia/Shanghai`          | 没有时区的日期按此时区换算；可在客户端设置里覆盖              |
-| `PORT`                          | `3000`                   | 监听端口                                                      |
-| `HOST`                          | `127.0.0.1`              | 监听地址；容器内为 `0.0.0.0`，手机直连电脑调试时也用它        |
-| `COOKIE_SECURE`                 | `false`                  | 部署在 HTTPS 反向代理后面时设为 `true`                        |
-| `NTFY_URL`                      | 无                       | ntfy topic 完整地址；不设置时 ntfy 渠道的提醒会失败并记录原因 |
-| `NTFY_TOKEN`                    | 无                       | 私有 ntfy 服务的访问令牌                                      |
-| `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`                  | 提醒调度间隔                                                  |
+| 变量                            | 默认值                      | 说明                                                              |
+| ------------------------------- | --------------------------- | ----------------------------------------------------------------- |
+| `TESSERA_PASSWORD`              | 无（必填）                  | 访问密码，至少 8 个字符。缺少时服务拒绝启动                       |
+| `TESSERA_DATA_DIR`              | `data`（相对于启动目录）    | 数据目录：数据库 `tessera.db` 和在线备份 `backups/`               |
+| `TESSERA_TIMEZONE`              | `Asia/Shanghai`             | 没有时区的日期按此时区换算；可在客户端设置里覆盖                  |
+| `PORT`                          | `3000`                      | 监听端口                                                          |
+| `HOST`                          | `127.0.0.1`                 | 监听地址；容器内为 `0.0.0.0`，手机直连电脑调试时也用它            |
+| `COOKIE_SECURE`                 | `false`                     | 部署在 HTTPS 反向代理后面时设为 `true`                            |
+| `NTFY_URL`                      | 无                          | ntfy topic 完整地址；不设置时 ntfy 渠道的提醒会失败并记录原因     |
+| `NTFY_TOKEN`                    | 无                          | 私有 ntfy 服务的访问令牌                                          |
+| `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`                     | 提醒调度间隔                                                      |
+| `TESSERA_RATES_AUTO_SYNC`       | `true`                      | 设为 `false` 关闭自动拉取汇率（仍可在资料页「立即更新」）         |
+| `TESSERA_RATES_URL`             | open.er-api.com 的 USD 接口 | 以 USD 为基准的汇率接口（open.er-api.com 格式）                   |
+| `TESSERA_RATES_INTERVAL_HOURS`  | `24`                        | 自动拉取间隔（1–720 小时）；失败后 1 小时内不重试，不覆盖已有汇率 |
 
 部署用的模板是 `deploy/.env.example`。逐项的校验规则见 [internal/server/README.md](../internal/server/README.md#环境变量)。
 

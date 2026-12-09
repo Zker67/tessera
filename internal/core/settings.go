@@ -12,20 +12,23 @@ import (
 type AppSettings struct {
 	// 没有时区的日期按此时区换算；换算结果会标注"时区为推定"
 	TimeZone string `json:"time_zone"`
-	// 费用摘要的换算展示币种；为空时只按原币分别汇总
+	// 费用摘要的换算展示币种；没设置过时默认 CNY（2026-12-09 起），显式设为 null 表示不换算、只按原币分别汇总
 	DisplayCurrency *string `json:"display_currency"`
 	// 余额观测超过此天数视为需要核对
 	BalanceStaleDays int64 `json:"balance_stale_days"`
 }
 
-// defaultSettings 与 Node 版 DEFAULTS 相同：时区取环境变量 TESSERA_TIMEZONE（设置了就用，哪怕为空），
+// DefaultDisplayCurrency 是没设置过展示币种时的默认值。
+const DefaultDisplayCurrency = "CNY"
+
+// defaultSettings 与 Node 版 DEFAULTS 相同（展示币种除外：默认 CNY）：时区取环境变量 TESSERA_TIMEZONE（设置了就用，哪怕为空），
 // 否则为 Asia/Shanghai。
 func defaultSettings() AppSettings {
 	tz, ok := os.LookupEnv("TESSERA_TIMEZONE")
 	if !ok {
 		tz = "Asia/Shanghai"
 	}
-	return AppSettings{TimeZone: tz, DisplayCurrency: nil, BalanceStaleDays: 30}
+	return AppSettings{TimeZone: tz, DisplayCurrency: strPtr(DefaultDisplayCurrency), BalanceStaleDays: 30}
 }
 
 var settingsPatchSchema = zobject(

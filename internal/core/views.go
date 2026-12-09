@@ -24,6 +24,7 @@ type ViewService struct {
 	CategoryName *string  `json:"category_name"`
 	Tags         []string `json:"tags"`
 	Archived     bool     `json:"archived"`
+	ServiceVisual
 }
 
 // ViewAccount 是订阅视图里的账号摘要。
@@ -75,6 +76,16 @@ type SubscriptionView struct {
 	Dates             ViewDates         `json:"dates"`
 	// AutoCharge 为 true 表示扣费日一过会自动记一笔付款并推进下次扣费日（见 autopay.go）
 	AutoCharge bool `json:"auto_charge"`
+	// ConvertedPrice 是按展示币种换算的价格（SV6）；没有展示币种或没有价格时为 null
+	ConvertedPrice *ConvertedPriceView `json:"converted_price"`
+}
+
+// ConvertedPriceView 是列表里「≈ CN¥xx」用的换算价：当前价格（没有时用续费价格）和月均折算各换算一次。
+// 缺汇率时对应项的 amount 为 null、missing 为 true，不按 1:1 估算。
+type ConvertedPriceView struct {
+	Currency string           `json:"currency"`
+	Price    *ConvertedAmount `json:"price"`
+	Monthly  *ConvertedAmount `json:"monthly"`
 }
 
 // ---------- 可用性推导 ----------
@@ -237,6 +248,8 @@ type lookup struct {
 	subIDs     []string // 查询顺序
 	payments   map[string][]Payment
 	events     map[string][]lookupEvent
+	rates      *rateBook
+	display    string // 展示币种，空表示不换算
 }
 
 func buildLookup(c *Ctx) (*lookup, error) {
@@ -244,8 +257,12 @@ func buildLookup(c *Ctx) (*lookup, error) {
 	if err != nil {
 		return nil, err
 	}
+	rates, err := loadRateBook(c)
+	if err != nil {
+		return nil, err
+	}
 	lk := &lookup{
-		tz: settings.TimeZone, now: c.Now(),
+		tz: settings.TimeZone, now: c.Now(), rates: rates, display: deref(settings.DisplayCurrency),
 		services: map[string]*serviceWithTags{}, categories: map[string]string{},
 		accounts: map[string]*Account{}, subs: map[string]*Subscription{},
 		payments: map[string][]Payment{}, events: map[string][]lookupEvent{},
@@ -367,6 +384,7 @@ func (lk *lookup) toView(sub *Subscription) (SubscriptionView, error) {
 		Service: ViewService{
 			ID: service.ID, Name: service.Name, CategoryID: service.CategoryID,
 			CategoryName: lk.categoryName(service.CategoryID), Tags: tags, Archived: truthy(service.ArchivedAt),
+			ServiceVisual: visualOf(&service.Service),
 		},
 		Availability:      derived.availability,
 		AvailabilityBasis: derived.basis,
@@ -383,6 +401,9 @@ func (lk *lookup) toView(sub *Subscription) (SubscriptionView, error) {
 			CancelDeadline:     DescribeDate(sub.CancelDeadline, lk.tz),
 		},
 	}
+	if view.ConvertedPrice, err = lk.convertedPrice(sub, &monthly); err != nil {
+		return SubscriptionView{}, err
+	}
 	if account != nil {
 		view.Account = &ViewAccount{ID: account.ID, Alias: account.Alias, WorkspaceName: account.WorkspaceName}
 	}
@@ -398,6 +419,35 @@ func (lk *lookup) toView(sub *Subscription) (SubscriptionView, error) {
 		view.NextEvent = &NextEvent{EventType: e.eventType, Label: EventLabels[e.eventType], At: e.at}
 	}
 	return view, nil
+}
+
+func (lk *lookup) convertedPrice(sub *Subscription, monthly *MonthlyEquivalent) (*ConvertedPriceView, error) {
+	if lk.display == "" {
+		return nil, nil
+	}
+	amount, currency := sub.CurrentPriceAmount, sub.CurrentPriceCurrency
+	if !truthy(amount) {
+		amount, currency = sub.RenewalPriceAmount, sub.RenewalPriceCurrency
+	}
+	out := &ConvertedPriceView{Currency: lk.display}
+	if truthy(amount) {
+		price, _, err := lk.rates.convertOne(*amount, currency, lk.display)
+		if err != nil {
+			return nil, err
+		}
+		out.Price = price
+	}
+	if monthly.Amount != nil && monthly.Basis != "included_in_parent" {
+		m, _, err := lk.rates.convertOne(*monthly.Amount, monthly.Currency, lk.display)
+		if err != nil {
+			return nil, err
+		}
+		out.Monthly = m
+	}
+	if out.Price == nil && out.Monthly == nil {
+		return nil, nil
+	}
+	return out, nil
 }
 
 // ---------- 分页 ----------
@@ -828,7 +878,7 @@ func nextCycleDatesFor(sub *Subscription, tz string) (*CyclePreview, error) {
 		return nil, err
 	}
 	dates := make([]string, 0, 3)
-	for _, d := range NextCycleDates(start, months, *sub.CycleAnchor, 3) {
+	for _, d := range nextAnchoredDates(start, months, *sub.CycleAnchor, cycleAnchorDay(sub, start, tz), 3) {
 		dates = append(dates, d.String())
 	}
 	return &CyclePreview{

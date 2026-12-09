@@ -75,6 +75,7 @@ func Start(t testing.TB) *Server {
 		"HOST=127.0.0.1",
 		"TESSERA_PASSWORD="+password,
 		"TESSERA_SCHEDULER_INTERVAL_MS=3600000",
+		"TESSERA_RATES_AUTO_SYNC=false",
 	)
 	var out syncBuffer
 	cmd.Stdout, cmd.Stderr = &out, &out

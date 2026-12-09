@@ -1,0 +1,11 @@
+本目录的服务图标（除下面第 2 条列出的以外）来自 Subnook（https://github.com/capllen/Subnook，commit 7c8da20），
+按 PolyForm Noncommercial License 1.0.0 非商业使用，已转码为 96×96 WebP。
+许可证全文：https://polyformproject.org/licenses/noncommercial/1.0.0
+详细说明见仓库根目录 THIRD_PARTY_NOTICES.md。
+
+Required Notice: Copyright (c) 2026 capllen (https://github.com/capllen/Subnook)
+
+1. 品牌图标与品牌名称的商标和版权归各品牌方所有，仅用于在个人台账里标识对应服务。
+2. 以下图标由 Simple Icons 16.40.0（CC0 1.0，https://simpleicons.org/）的图形绘制：
+   anthropicapi cloudflare deepseekapi flyio geminiapi githubpro hetzner linear netlify
+   openrouter railway replit supabase v0 vercel windsurf

@@ -33,6 +33,11 @@ out, _ := jscompat.Marshal(page)                 // 与 JSON.stringify 相同的
 | `views.go`                                      | `domain/views.ts`                        | 订阅列表与详情、服务搜索、入口、近期事件、续费状态                                             |
 | `money.go`                                      | `domain/money.ts`                        | 月均费用、支出汇总、汇率换算                                                                   |
 | `autopay.go`                                    | 无（Go 版新增，2026-12-09）              | 按周期自动记账：往回补历史、扣费日后自动记一笔并推进下次扣费日、按当前价格重算                 |
+| `rates.go`                                      | 无（Go 版新增，2026-12-09）              | 汇率簿（直接 / 反向 / 经 USD 交叉换算）、单笔换算、自动汇率写入与同步状态、服务视觉标识        |
+| `projection.go`                                 | 无（Go 版新增，2026-12-09）              | 预计扣费按周期展开并按已付覆盖期去重；统一总览（今年合计、月均、周均、未来 7/30 天 / 一年）    |
+| `analytics.go`                                  | 无（Go 版新增，2026-12-09）              | 24 个月统计：每月已付 + 预计，按分类、订阅、币种拆分                                           |
+| `calendar.go`                                   | 无（Go 版新增，2026-12-09）              | 账单日历：每天的已付、预计、overdue、unconfirmed 与可选事件，月度合计                          |
+| `presets.go`                                    | 无（Go 版新增，2026-12-09）              | 服务预设目录（转发 `internal/presets`）                                                        |
 | `balances.go`                                   | `domain/balances.ts`                     | 余额观测与余额视图                                                                             |
 | `reminders.go`                                  | `domain/reminders.ts`                    | 领域事件、提醒规则与提醒任务                                                                   |
 | `settings.go`                                   | `domain/settings.ts`                     | 应用设置                                                                                       |

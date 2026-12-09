@@ -8,6 +8,7 @@ import { plainAmount, todayIso } from "@/lib/format";
 import { useOverlay } from "@/lib/overlay";
 import type { ExchangeRate } from "@/lib/types";
 import { filterRates, parseRateDraft, sortRates, useRates } from "./library-data";
+import { RatesSyncBar } from "./rates-sync";
 import {
   EmptyTab,
   ItemRow,
@@ -18,7 +19,8 @@ import {
   type LibraryState,
 } from "./library-ui";
 
-// 汇率：每条写「1 USD = 7.11 CNY」、汇率日期和来源，新的在前。没有内置汇率，全部由用户维护。
+// 汇率：每条写「1 USD = 7.11 CNY」、汇率日期和来源，新的在前。服务端每天自动拉取以 USD 为基准的汇率
+// （来源 open.er-api.com，见 rates-sync.tsx），也可以手工新增；同一天手工录入的优先。
 // 新建走 ?overlay=rate（花费页「新增汇率」带着 draft=USD-CNY 跳过来时直接打开并预填币种）。
 
 export function rateText(r: Pick<ExchangeRate, "base_currency" | "quote_currency" | "rate">) {
@@ -121,11 +123,15 @@ export function RatesTab({ state }: { state: LibraryState }) {
     <>
       {state.desktop ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="shrink-0 border-b border-line px-5 py-3">{toolbar}</div>
+          <div className="grid shrink-0 gap-2.5 border-b border-line px-5 py-3">
+            <RatesSyncBar />
+            {toolbar}
+          </div>
           <div className="min-h-0 flex-1 overflow-y-auto">{list}</div>
         </div>
       ) : (
         <div className="grid gap-3">
+          <RatesSyncBar />
           {toolbar}
           {list}
         </div>

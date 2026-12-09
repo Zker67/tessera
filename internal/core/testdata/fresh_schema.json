@@ -310,7 +310,7 @@
       "type": "table",
       "name": "services",
       "tbl_name": "services",
-      "sql": "CREATE TABLE `services` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`name` text NOT NULL,\n\t`category_id` text,\n\t`description` text,\n\t`website_url` text,\n\t`pricing_url` text,\n\t`notes` text,\n\t`archived_at` text,\n\tFOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE set null\n)"
+      "sql": "CREATE TABLE `services` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`name` text NOT NULL,\n\t`category_id` text,\n\t`description` text,\n\t`website_url` text,\n\t`pricing_url` text,\n\t`notes` text,\n\t`archived_at` text, `preset_key` text, `icon_key` text, `brand_color` text,\n\tFOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE set null\n)"
     },
     {
       "type": "table",
@@ -360,6 +360,12 @@
       "id": null,
       "hash": "e06b319e3ac8ef5743d1b8aec362e46f60a760afab2fde5eae0d19927492fdf7",
       "created_at": 1796798787472,
+      "created_at_type": "integer"
+    },
+    {
+      "id": null,
+      "hash": "412b1c835bea3a25ae9a6fb7bfe741390acc803f4df5d5f18e5ad6f726d3f079",
+      "created_at": 1796803190517,
       "created_at_type": "integer"
     }
   ]

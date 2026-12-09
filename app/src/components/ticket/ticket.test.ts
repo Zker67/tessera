@@ -58,6 +58,9 @@ function sub(over: Partial<SubscriptionView> = {}): SubscriptionView {
       category_name: "AI 工具",
       tags: [],
       archived: false,
+      preset_key: null,
+      icon_key: null,
+      brand_color: null,
     },
     account: null,
     parent: null,
@@ -69,6 +72,7 @@ function sub(over: Partial<SubscriptionView> = {}): SubscriptionView {
     monthly_equivalent: { amount: "20", currency: "USD", basis: "current_price", explanation: "" },
     dates: {},
     auto_charge: false,
+    converted_price: null,
     ...over,
   };
 }

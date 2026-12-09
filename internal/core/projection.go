@@ -1,0 +1,551 @@
+package core
+
+import (
+	"math/big"
+	"sort"
+	"time"
+
+	"github.com/Zker67/tessera/internal/jscompat"
+)
+
+// ---------- 预计扣费展开（SV4、SV13） ----------
+
+// projectedCharge 是按周期推算的一次预计扣费。
+type projectedCharge struct {
+	date       PlainDate
+	amount     string
+	currency   *string
+	basis      string // renewal_price | current_price
+	occurrence int    // 1 = 订阅记录的下次扣费日本身；2 起为按周期往后推算的
+}
+
+// projectionPending 说明一个订阅为什么无法给出预计扣费。
+type projectionPending struct {
+	reason string
+	date   *string
+}
+
+// projectable：仍在使用（未归档、未过期、未撤销）的订阅才参与预测。
+func projectable(sub *Subscription) bool {
+	return !truthy(sub.ArchivedAt) && sub.UsageStatus != "expired" && sub.UsageStatus != "revoked"
+}
+
+// forecastPrice 是预计续费的金额：续费价格优先，没有时用当前价格（与自动记账往后记的口径一致）。
+func forecastPrice(sub *Subscription) (amount *string, currency *string, basis string) {
+	if truthy(sub.RenewalPriceAmount) {
+		return sub.RenewalPriceAmount, sub.RenewalPriceCurrency, "renewal_price"
+	}
+	return sub.CurrentPriceAmount, sub.CurrentPriceCurrency, "current_price"
+}
+
+// confirmedSpans 是订阅已确认付款（含自动记账）覆盖的日期范围，用来给预测去重。
+func confirmedSpans(payments []Payment, tz string) ([]span, error) {
+	var out []span
+	for i := range payments {
+		p := &payments[i]
+		if p.Kind != "payment" || !isConfirmed(p) {
+			continue
+		}
+		s, err := paymentSpan(p, tz)
+		if err != nil {
+			return nil, err
+		}
+		if s != nil {
+			out = append(out, *s)
+		}
+	}
+	return out, nil
+}
+
+// projectCharges 展开订阅在 [from, to]（含两端）内的预计扣费：从下次扣费日起按周期往后推，
+// 周期未知时只算下次扣费日这一次；已有付款覆盖的那一期不再计入（按与自动记账相同的重叠规则）。
+// 只有开启自动续费、价格已知的订阅有预计扣费；其他情况返回 pending 说明原因（不按 0 处理）。
+func projectCharges(sub *Subscription, payments []Payment, tz string, from, to PlainDate) ([]projectedCharge, *projectionPending, error) {
+	if !projectable(sub) {
+		return nil, nil, nil
+	}
+	switch {
+	case sub.AutoRenew == "unknown" && truthy(sub.NextChargeAt):
+		return nil, &projectionPending{reason: "续费状态未知，日期已知", date: sub.NextChargeAt}, nil
+	case sub.AutoRenew != "on":
+		return nil, nil, nil
+	case !truthy(sub.NextChargeAt):
+		return nil, &projectionPending{reason: "自动续费开启，但下一次扣费日期未知"}, nil
+	}
+	amount, currency, basis := forecastPrice(sub)
+	if !truthy(amount) {
+		return nil, &projectionPending{reason: "自动续费开启，但续费价格未知", date: sub.NextChargeAt}, nil
+	}
+	base, err := FlexToPlainDate(*sub.NextChargeAt, tz)
+	if err != nil {
+		return nil, nil, err
+	}
+	spans, err := confirmedSpans(payments, tz)
+	if err != nil {
+		return nil, nil, err
+	}
+	months, hasMonths := CycleMonths(sub.BillingCycle, sub.BillingCycleMonths)
+	anchor := "same_day"
+	if truthy(sub.CycleAnchor) {
+		anchor = *sub.CycleAnchor
+	}
+	anchorDay := cycleAnchorDay(sub, base, tz)
+	var out []projectedCharge
+	d := base
+	for k := 0; d.Compare(to) <= 0 && k < maxAutoPeriods; k++ {
+		next := d.AddDays(1)
+		if hasMonths {
+			next = addAnchoredMonths(base, months*(k+1), anchor, anchorDay)
+		}
+		if d.Compare(from) >= 0 && !spansCover(spans, d, next) {
+			out = append(out, projectedCharge{date: d, amount: *amount, currency: currency, basis: basis, occurrence: k + 1})
+		}
+		if !hasMonths {
+			break
+		}
+		d = next
+	}
+	return out, nil, nil
+}
+
+func spansCover(spans []span, start, endEx PlainDate) bool {
+	for _, s := range spans {
+		if s.overlaps(start, endEx) {
+			return true
+		}
+	}
+	return false
+}
+
+// ---------- 统一总览（首页大卡、花费页、日历共用口径） ----------
+
+// MoneySummary 是一组按币种分开的合计，加上换算到展示币种的结果（未设置展示币种时 converted 为 null）。
+type MoneySummary struct {
+	Totals    []CurrencyTotal `json:"totals"`
+	Converted *Conversion     `json:"converted"`
+}
+
+// UpcomingWindow 是未来 N 天的预计扣费（只算预计，不含已付）。
+type UpcomingWindow struct {
+	Key   string `json:"key"` // days_7 | days_30 | year
+	Days  int    `json:"days"`
+	From  string `json:"from"`
+	To    string `json:"to"`
+	Count int    `json:"count"`
+	MoneySummary
+}
+
+// OverviewItem 是今年花费构成里的一个订阅。
+type OverviewItem struct {
+	SubscriptionID string           `json:"subscription_id"`
+	ServiceID      string           `json:"service_id"`
+	Title          string           `json:"title"`
+	Totals         []CurrencyTotal  `json:"totals"`
+	Converted      *ConvertedAmount `json:"converted"`
+	// Percent 是换算后占今年合计的百分比（0–100，保留 1 位）；无法换算时为 null
+	Percent *float64 `json:"percent"`
+	ServiceVisual
+}
+
+// SpendingOverview 是统一换算总览：今年合计（1 月 1 日至今已付 + 今天到年底的预计）及其月均、周均，
+// 未来 7 天 / 30 天 / 一年的预计，以及今年花费构成。所有数字由服务端算好，客户端不跨币种相加。
+type SpendingOverview struct {
+	DisplayCurrency *string          `json:"display_currency"`
+	Today           string           `json:"today"`
+	Year            int              `json:"year"`
+	Description     string           `json:"description"`
+	YearPaid        MoneySummary     `json:"year_paid"`
+	YearProjected   MoneySummary     `json:"year_projected"`
+	YearTotal       MoneySummary     `json:"year_total"`
+	MonthlyAverage  MoneySummary     `json:"monthly_average"`
+	WeeklyAverage   MoneySummary     `json:"weekly_average"`
+	Upcoming        []UpcomingWindow `json:"upcoming"`
+	Items           []OverviewItem   `json:"items"`
+	RatesAsOf       *string          `json:"rates_as_of"`
+}
+
+// spendingData 是计算花费时一次读出的数据。
+type spendingData struct {
+	tz       string
+	today    PlainDate
+	now      time.Time
+	subs     []subWithService
+	payments []Payment
+	bySub    map[string][]Payment
+	book     *rateBook
+	visuals  map[string]ServiceVisual
+	services map[string]*Service
+	// categories 是分类 ID → 名称
+	categories map[string]string
+}
+
+func loadSpendingData(c *Ctx, tz string) (*spendingData, error) {
+	loc, err := LoadZone(tz)
+	if err != nil {
+		return nil, err
+	}
+	subs, err := querySubsWithService(c, "")
+	if err != nil {
+		return nil, err
+	}
+	payments, err := queryRows[Payment](c, tblPayments, "")
+	if err != nil {
+		return nil, err
+	}
+	book, err := loadRateBook(c)
+	if err != nil {
+		return nil, err
+	}
+	services, err := queryRows[Service](c, tblServices, "")
+	if err != nil {
+		return nil, err
+	}
+	categories, err := queryRows[Category](c, tblCategories, "")
+	if err != nil {
+		return nil, err
+	}
+	d := &spendingData{
+		tz: tz, now: c.Now(), today: PlainDateOf(c.Now().In(loc)), subs: subs, payments: payments,
+		bySub: map[string][]Payment{}, book: book, visuals: map[string]ServiceVisual{},
+		services: map[string]*Service{}, categories: map[string]string{},
+	}
+	for i := range services {
+		d.services[services[i].ID] = &services[i]
+		d.visuals[services[i].ID] = visualOf(&services[i])
+	}
+	for _, cat := range categories {
+		d.categories[cat.ID] = cat.Name
+	}
+	for _, p := range payments {
+		d.bySub[p.SubscriptionID] = append(d.bySub[p.SubscriptionID], p)
+	}
+	return d, nil
+}
+
+func (d *spendingData) title(s *subWithService) string {
+	if s.sub.DisplayName != nil {
+		return *s.sub.DisplayName
+	}
+	return s.serviceName
+}
+
+// summarize 把按币种的合计换算成展示币种。
+func (d *spendingData) summarize(sums *currencySums, target string) (MoneySummary, error) {
+	totals := sums.totals()
+	conv, err := convertWith(d.book, totals, target)
+	if err != nil {
+		return MoneySummary{}, err
+	}
+	return MoneySummary{Totals: totals, Converted: conv}, nil
+}
+
+// scaleSummary 把合计按 num/den 缩放（月均 = ÷12，周均 = ×7÷当年天数），金额保留 2 位。
+func scaleSummary(m MoneySummary, num, den int64) (MoneySummary, error) {
+	scale := func(amount string) (string, error) {
+		u, err := ToUnits(amount)
+		if err != nil {
+			return "", err
+		}
+		r := new(big.Rat).SetFrac(new(big.Int).Mul(u, big.NewInt(num)), big.NewInt(den))
+		q := new(big.Int).Quo(r.Num(), r.Denom())
+		// 四舍五入到单位，再到分
+		rem := new(big.Rat).Sub(r, new(big.Rat).SetInt(q))
+		if rem.Sign() >= 0 && rem.Cmp(big.NewRat(1, 2)) >= 0 {
+			q.Add(q, big.NewInt(1))
+		} else if rem.Sign() < 0 && rem.Cmp(big.NewRat(-1, 2)) <= 0 {
+			q.Sub(q, big.NewInt(1))
+		}
+		return FromUnits(RoundUnits(q, 2), 2), nil
+	}
+	out := MoneySummary{Totals: make([]CurrencyTotal, len(m.Totals))}
+	for i, t := range m.Totals {
+		a, err := scale(t.Amount)
+		if err != nil {
+			return MoneySummary{}, err
+		}
+		out.Totals[i] = CurrencyTotal{Currency: t.Currency, Amount: a}
+	}
+	if m.Converted != nil {
+		c := *m.Converted
+		if c.Amount != nil {
+			a, err := scale(*c.Amount)
+			if err != nil {
+				return MoneySummary{}, err
+			}
+			c.Amount = &a
+		}
+		if c.PartialAmount != nil {
+			a, err := scale(*c.PartialAmount)
+			if err != nil {
+				return MoneySummary{}, err
+			}
+			c.PartialAmount = &a
+		}
+		out.Converted = &c
+	}
+	return out, nil
+}
+
+// paidIn 汇总 [from, to] 内已确认付款（含自动记账，减退款），按订阅分开。
+func (d *spendingData) paidIn(from, to PlainDate) (map[string]*currencySums, error) {
+	out := map[string]*currencySums{}
+	for i := range d.payments {
+		p := &d.payments[i]
+		if !isConfirmed(p) || !truthy(p.PaidAt) {
+			continue
+		}
+		day, err := FlexToPlainDate(*p.PaidAt, d.tz)
+		if err != nil {
+			return nil, err
+		}
+		if day.Compare(from) < 0 || day.Compare(to) > 0 {
+			continue
+		}
+		units, err := SignedUnits(p)
+		if err != nil {
+			return nil, err
+		}
+		m, ok := out[p.SubscriptionID]
+		if !ok {
+			m = &currencySums{}
+			out[p.SubscriptionID] = m
+		}
+		m.add(p.Currency, units)
+	}
+	return out, nil
+}
+
+// projectedIn 展开 [from, to] 内全部订阅的预计扣费，按订阅分开，并返回笔数。
+func (d *spendingData) projectedIn(from, to PlainDate) (map[string]*currencySums, int, error) {
+	out := map[string]*currencySums{}
+	count := 0
+	for i := range d.subs {
+		sub := &d.subs[i].sub
+		charges, _, err := projectCharges(sub, d.bySub[sub.ID], d.tz, from, to)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, ch := range charges {
+			units, err := ToUnits(ch.amount)
+			if err != nil {
+				return nil, 0, err
+			}
+			m, ok := out[sub.ID]
+			if !ok {
+				m = &currencySums{}
+				out[sub.ID] = m
+			}
+			m.add(ch.currency, units)
+			count++
+		}
+	}
+	return out, count, nil
+}
+
+func mergeSums(parts ...map[string]*currencySums) *currencySums {
+	var all currencySums
+	for _, part := range parts {
+		for _, sums := range part {
+			for _, k := range sums.keys {
+				cur := k
+				var ptr *string
+				if cur != UnknownCurrency {
+					ptr = &cur
+				}
+				all.add(ptr, sums.sums[k])
+			}
+		}
+	}
+	return &all
+}
+
+// buildOverview 计算统一总览。target 为空表示不换算。
+func (d *spendingData) buildOverview(target string) (*SpendingOverview, error) {
+	today := d.today
+	jan1 := PlainDate{Year: today.Year, Month: 1, Day: 1}
+	dec31 := PlainDate{Year: today.Year, Month: 12, Day: 31}
+	paid, err := d.paidIn(jan1, today)
+	if err != nil {
+		return nil, err
+	}
+	projected, _, err := d.projectedIn(today, dec31)
+	if err != nil {
+		return nil, err
+	}
+	out := &SpendingOverview{
+		Today: today.String(), Year: today.Year,
+		Description: "今年合计 = 1 月 1 日至今已确认付款（含自动记账，减退款）+ 今天到 12 月 31 日按周期展开的预计自动续费；月均 = 今年合计 ÷ 12，周均 = 今年合计 × 7 ÷ 今年天数。缺汇率的币种不计入换算合计",
+		Items:       []OverviewItem{},
+	}
+	if target != "" {
+		out.DisplayCurrency = &target
+	}
+	if out.YearPaid, err = d.summarize(mergeSums(paid), target); err != nil {
+		return nil, err
+	}
+	if out.YearProjected, err = d.summarize(mergeSums(projected), target); err != nil {
+		return nil, err
+	}
+	if out.YearTotal, err = d.summarize(mergeSums(paid, projected), target); err != nil {
+		return nil, err
+	}
+	if out.MonthlyAverage, err = scaleSummary(out.YearTotal, 1, 12); err != nil {
+		return nil, err
+	}
+	daysInYear := int64(365)
+	if DaysInMonth(today.Year, 2) == 29 {
+		daysInYear = 366
+	}
+	if out.WeeklyAverage, err = scaleSummary(out.YearTotal, 7, daysInYear); err != nil {
+		return nil, err
+	}
+
+	// 未来 7 天 / 30 天 / 一年（含今天；一年 = 到明年同一天的前一天）
+	windows := []struct {
+		key string
+		to  PlainDate
+	}{
+		{"days_7", today.AddDays(6)},
+		{"days_30", today.AddDays(29)},
+		{"year", AddCalendarMonths(today, 12, "same_day").AddDays(-1)},
+	}
+	for _, w := range windows {
+		proj, count, err := d.projectedIn(today, w.to)
+		if err != nil {
+			return nil, err
+		}
+		sum, err := d.summarize(mergeSums(proj), target)
+		if err != nil {
+			return nil, err
+		}
+		out.Upcoming = append(out.Upcoming, UpcomingWindow{
+			Key: w.key, Days: w.to.epochDays() - today.epochDays() + 1, From: today.String(), To: w.to.String(),
+			Count: count, MoneySummary: sum,
+		})
+	}
+
+	// 今年花费构成：每个订阅的已付 + 预计，按换算金额从大到小
+	var totalConverted *big.Int
+	if target != "" && out.YearTotal.Converted != nil {
+		amount := out.YearTotal.Converted.Amount
+		if amount == nil {
+			amount = out.YearTotal.Converted.PartialAmount
+		}
+		if amount != nil {
+			if totalConverted, err = ToUnits(*amount); err != nil {
+				return nil, err
+			}
+		}
+	}
+	type ranked struct {
+		item  OverviewItem
+		units *big.Int
+	}
+	var rows []ranked
+	for i := range d.subs {
+		s := &d.subs[i]
+		parts := map[string]*currencySums{}
+		if p, ok := paid[s.sub.ID]; ok {
+			parts["paid"] = p
+		}
+		if p, ok := projected[s.sub.ID]; ok {
+			parts["projected"] = p
+		}
+		if len(parts) == 0 {
+			continue
+		}
+		sums := mergeSums(parts)
+		item := OverviewItem{
+			SubscriptionID: s.sub.ID, ServiceID: s.sub.ServiceID, Title: d.title(s), Totals: sums.totals(),
+			ServiceVisual: d.visuals[s.sub.ServiceID],
+		}
+		r := ranked{item: item}
+		if target != "" {
+			conv, units, err := d.convertSums(sums, target)
+			if err != nil {
+				return nil, err
+			}
+			r.item.Converted = conv
+			r.units = units
+			if units != nil && totalConverted != nil && totalConverted.Sign() > 0 {
+				pct := percentOf(units, totalConverted)
+				r.item.Percent = &pct
+			}
+		}
+		rows = append(rows, r)
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		a, b := rows[i].units, rows[j].units
+		switch {
+		case a != nil && b != nil && a.Cmp(b) != 0:
+			return a.Cmp(b) > 0
+		case a != nil && b == nil:
+			return true
+		case a == nil && b != nil:
+			return false
+		}
+		return jscompat.LocaleCompare(rows[i].item.Title, rows[j].item.Title) < 0
+	})
+	for _, r := range rows {
+		out.Items = append(out.Items, r.item)
+	}
+	out.RatesAsOf = ratesAsOf(out.YearTotal.Converted, out.Upcoming)
+	return out, nil
+}
+
+// convertSums 把一个订阅的多币种合计换算成一个展示金额；任一币种缺汇率时整体 Missing。
+func (d *spendingData) convertSums(sums *currencySums, target string) (*ConvertedAmount, *big.Int, error) {
+	total := new(big.Int)
+	var used []RateUsed
+	for _, k := range sums.keys {
+		if k == UnknownCurrency {
+			return &ConvertedAmount{Currency: target, Missing: true}, nil, nil
+		}
+		conv, u, ok, err := d.book.convertUnits(sums.sums[k], k, target)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !ok {
+			return &ConvertedAmount{Currency: target, Missing: true}, nil, nil
+		}
+		total.Add(total, conv)
+		used = append(used, u...)
+	}
+	rounded := RoundUnits(total, currencyDigits(target))
+	s := FromUnits(rounded, currencyDigits(target))
+	out := &ConvertedAmount{Currency: target, Amount: &s}
+	if asOf := oldestAsOf(used); asOf != "" {
+		out.AsOf = &asOf
+	}
+	return out, rounded, nil
+}
+
+// percentOf 返回 part / total × 100，保留 1 位小数。
+func percentOf(part, total *big.Int) float64 {
+	r := new(big.Rat).SetFrac(new(big.Int).Mul(part, big.NewInt(1000)), total)
+	f, _ := r.Float64()
+	return float64(int64(f+0.5)) / 10
+}
+
+// ratesAsOf 取总览用到的汇率里最新的日期（给「汇率更新于」用）。
+func ratesAsOf(year *Conversion, windows []UpcomingWindow) *string {
+	latest := ""
+	visit := func(c *Conversion) {
+		if c == nil {
+			return
+		}
+		for _, r := range c.RatesUsed {
+			if r.AsOf > latest {
+				latest = r.AsOf
+			}
+		}
+	}
+	visit(year)
+	for i := range windows {
+		visit(windows[i].Converted)
+	}
+	if latest == "" {
+		return nil
+	}
+	return &latest
+}

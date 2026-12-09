@@ -9,7 +9,7 @@ import { useDesktopLayout } from "@/lib/platform";
 import { errorMessage } from "@/lib/queries";
 import { useSubscriptionList } from "@/lib/subscriptions";
 import type { SubscriptionView, Upcoming } from "@/lib/types";
-import { SpendSummary } from "@/pages/spending/spend-summary";
+import { SpendHeroCard } from "@/pages/spending/spend-hero-card";
 import { ReminderList, RemindersHeading } from "./reminder-list";
 import { reminderRows } from "./reminder-rows";
 import { Timeline, TimelineHeading } from "./timeline";
@@ -75,7 +75,7 @@ export function UpcomingPage() {
   if (!desktop) {
     return (
       <div className="grid gap-5">
-        <SpendSummary />
+        <SpendHeroCard variant="home" />
         {reminders}
         {attention}
         {timeline}
@@ -86,7 +86,7 @@ export function UpcomingPage() {
     <div className="grid h-full min-h-0 grid-cols-[minmax(340px,440px)_minmax(0,1fr)]">
       <div className="min-h-0 overflow-y-auto border-r border-line">
         <div className="grid content-start gap-5 px-5 pt-4 pb-10">
-          <SpendSummary />
+          <SpendHeroCard variant="home" />
           {reminders}
           {attention}
         </div>

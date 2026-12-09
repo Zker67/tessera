@@ -2,13 +2,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { todayIso } from "@/lib/format";
 import { keys } from "@/lib/queries";
-import type { Converted, CurrencyTotal, SpendingSummary } from "@/lib/types";
+import type { Converted, CurrencyTotal, SpendingAnalytics, SpendingSummary } from "@/lib/types";
 
 // 花费的几个固定口径（Subnook SP4「同名同口径」）：每个名字只对应一组服务端查询参数，近期页和花费页共用。
 //   本月实付、未来 30 天预计：from = 本月 1 日，to = 本月末，forecast_days = 30（一次请求同时给出）
-//   今年合计：from = 1 月 1 日，to = 12 月 31 日
-//   近 6 个月实付：from = 5 个月前的 1 日，to = 本月末（actual.by_month）
-//   某个月的实付：from / to = 那个月的首尾
+//   24 个月统计：months_back = 12，months_forward = 12（/api/spending/analytics，展示币种取设置）
 // 日期按本机日历取；服务端按设置里的时区归月（返回的 range.time_zone）。客户端不做任何加总。
 
 export interface Range {
@@ -20,13 +18,6 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-/** YYYY-MM 加减若干个月。 */
-export function addMonths(month: string, delta: number): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1 + delta, 1));
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
-}
-
 /** 某个月的首尾日期。 */
 export function monthRange(month: string): Range {
   const [y, m] = month.split("-").map(Number);
@@ -36,12 +27,6 @@ export function monthRange(month: string): Range {
 
 export function currentMonth(today = todayIso()): string {
   return today.slice(0, 7);
-}
-
-/** 近 6 个月的窗口；page = 0 是包含本月的 6 个月，1 是再往前 6 个月。 */
-export function trendMonths(today = todayIso(), page = 0): string[] {
-  const last = addMonths(currentMonth(today), -6 * page);
-  return Array.from({ length: 6 }, (_, i) => addMonths(last, i - 5));
 }
 
 /** 「2026 年 12 月」 */
@@ -64,27 +49,13 @@ export function useThisMonth() {
   return useQuery<SpendingSummary>(spendingQuery({ from, to, forecast_days: 30 }));
 }
 
-/** 今年合计。 */
-export function useThisYear() {
-  const year = todayIso().slice(0, 4);
-  return useQuery<SpendingSummary>(spendingQuery({ from: `${year}-01-01`, to: `${year}-12-31` }));
-}
-
-/** 近 6 个月实付（按月份和币种）。 */
-export function useTrend(page: number) {
-  const months = trendMonths(todayIso(), page);
-  const from = monthRange(months[0]!).from;
-  const to = monthRange(months[5]!).to;
-  const query = useQuery<SpendingSummary>(spendingQuery({ from, to }));
-  return { ...query, months };
-}
-
-/** 某一个月的实付（点柱子后显示）。 */
-export function useMonthActual(month: string | undefined) {
-  const range = month ? monthRange(month) : null;
-  return useQuery<SpendingSummary>({
-    ...spendingQuery(range ? { from: range.from, to: range.to } : {}),
-    enabled: Boolean(range),
+/** 24 个月统计：过去 12 个月 + 本月 + 未来 11 个月，以及未来一年的汇总。 */
+export function useSpendingAnalytics() {
+  const query = { months_back: 12, months_forward: 12 };
+  return useQuery<SpendingAnalytics>({
+    queryKey: [...keys.spendingAnalytics, query] as const,
+    queryFn: () => api.spendingAnalytics(query),
+    placeholderData: keepPreviousData,
   });
 }
 

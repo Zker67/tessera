@@ -1,5 +1,12 @@
 import { categoryKey, type CategoryKey } from "@/lib/category";
-import { compactMoney, daysUntil, plainAmount, shortDate, todayIso } from "@/lib/format";
+import {
+  approxText,
+  compactMoney,
+  daysUntil,
+  plainAmount,
+  shortDate,
+  todayIso,
+} from "@/lib/format";
 import { label } from "@/lib/labels";
 import type { BalanceView, SubscriptionView } from "@/lib/types";
 
@@ -32,6 +39,11 @@ export interface TicketModel {
   event: { label: string; date: string } | null;
   /** 原币价格和周期，例如 $20/月；未知时写「价格未知」 */
   price: string;
+  /** 按展示币种换算的价格，例如「≈ CN¥145」；原币就是展示币种、缺汇率或没有价格时为 null */
+  approx: string | null;
+  /** 服务的预设图标与品牌色 */
+  iconKey: string | null;
+  brandColor: string | null;
   renew: RenewState;
   pass: boolean;
   creditBased: boolean;
@@ -123,6 +135,12 @@ export function toTicket(sub: SubscriptionView, today = todayIso()): TicketModel
       ? { label: eventShort(ev.event_type), date: shortDate(ev.at, today) ?? "日期未知" }
       : null,
     price: priceText(sub),
+    approx:
+      sub.current_price_amount === null
+        ? null
+        : approxText(sub.converted_price?.price, sub.current_price_currency),
+    iconKey: sub.service.icon_key ?? null,
+    brandColor: sub.service.brand_color ?? null,
     renew: renewState(sub.auto_renew),
     pass: sub.source_type === "bundle_pass",
     creditBased: sub.credit_based === "yes",

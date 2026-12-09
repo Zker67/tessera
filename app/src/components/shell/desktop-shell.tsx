@@ -19,7 +19,7 @@ import { ThemeButton } from "./theme-button";
 // 桌面布局（宽度 ≥ 720）：整窗不滚动，长内容在各自的栏内滚动。
 // 顶栏只有一层：替代系统标题栏，空白处拖动窗口、双击最大化，右端让出系统窗口按钮；
 // 左端标志对齐下方导航栏，接着是页面标题、全局搜索（Ctrl+K）、新建、外观。
-// 左侧导航 78px：近期、订阅、花费、资料，设置和连接状态在左下；选中项用 sel 底色 + 加粗，不用竖条。
+// 左侧导航 78px：近期、日历、订阅、花费、资料，设置和连接状态在左下；选中项用 sel 底色 + 加粗，不用竖条。
 
 export function DesktopShell({ children }: { children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);

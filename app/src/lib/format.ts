@@ -134,3 +134,57 @@ export function compactMoney(
   const symbol = SYMBOLS[currency];
   return symbol ? `${symbol}${shown}` : `${shown} ${currency}`;
 }
+
+// ---------- 换算价（≈ CN¥xx） ----------
+
+/** 带地区前缀的符号：同一列表里不写代码也能区分人民币和日元、美元和港元。 */
+const REGION_SYMBOLS: Record<string, string> = {
+  CNY: "CN¥",
+  USD: "US$",
+  JPY: "JP¥",
+  HKD: "HK$",
+  TWD: "NT$",
+  MOP: "MOP$",
+  SGD: "S$",
+  AUD: "A$",
+  CAD: "C$",
+  NZD: "NZ$",
+  EUR: "€",
+  GBP: "£",
+  KRW: "₩",
+  INR: "₹",
+  RUB: "₽",
+  TRY: "₺",
+  THB: "฿",
+  PHP: "₱",
+  VND: "₫",
+  UAH: "₴",
+  KZT: "₸",
+  NGN: "₦",
+  BRL: "R$",
+  MXN: "MX$",
+  ARS: "AR$",
+  CHF: "CHF",
+  MYR: "RM",
+  IDR: "Rp",
+  HUF: "Ft",
+};
+
+/** 带地区前缀的金额，例如 CN¥145.03、US$20、Ft 2,990；不认识的币种写代码。 */
+export function regionMoney(amount: string, currency: string): string {
+  const symbol = REGION_SYMBOLS[currency];
+  if (!symbol) return `${plainAmount(amount)} ${currency}`;
+  // 以字母结尾的符号（CHF、RM、Rp、Ft）和数字之间留空格
+  const sep = /[A-Za-z]$/.test(symbol) ? " " : "";
+  return `${symbol}${sep}${plainAmount(amount)}`;
+}
+
+/** 换算价提示「≈ CN¥145.03」；原币就是展示币种或缺汇率时返回 null（缺汇率不估算）。 */
+export function approxText(
+  converted: { currency: string; amount: string | null } | null | undefined,
+  originalCurrency: string | null | undefined,
+): string | null {
+  if (!converted || converted.amount === null) return null;
+  if (originalCurrency && originalCurrency === converted.currency) return null;
+  return `≈ ${regionMoney(converted.amount, converted.currency)}`;
+}

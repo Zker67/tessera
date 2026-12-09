@@ -42,6 +42,10 @@ type Service struct {
 	PricingURL  *string `json:"pricing_url"`
 	Notes       *string `json:"notes"`
 	ArchivedAt  *string `json:"archived_at"`
+	// 视觉标识（2026-12-09，迁移 0003）：来自哪个预设、用哪个预设图标、品牌色；都可空
+	PresetKey  *string `json:"preset_key"`
+	IconKey    *string `json:"icon_key"`
+	BrandColor *string `json:"brand_color"`
 }
 
 type ServiceTag struct {

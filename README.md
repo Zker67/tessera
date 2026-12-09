@@ -14,6 +14,7 @@
 | 产品范围与技术选型 | 已确认，见 [产品范围](docs/product-scope.md)、[技术选型](docs/architecture/tech-stack.md)                                                                                                         |
 | 首版（Node）       | M0–M4 完成，2026-12-02 改写为 Go + MyGo，Node 代码在 G6 删除（最后一个包含它的提交是 `bf6b048`），见 [归档计划](plans/archive/2026-10-23-tessera-v1/00-overview.md)                               |
 | Go + MyGo 重写     | G1、G2、G4、G5、G6 完成；G3 本地完成、上云待指定服务器；Android 真机已装正式签名 APK 并走过主要页面（2026-12-09），界面外观待用户确认。见 [计划](plans/2026-12-02-go-mygo-rewrite/00-overview.md) |
+| 体验升级（E1–E5）  | 2026-12-09：自动汇率与统一换算、服务预设与品牌图标、首页总览卡与预设新建、24 个月统计、账单日历；服务端与自动测试完成，界面待用户验收。见 [计划](plans/2026-12-09-ux-upgrade/00-overview.md)      |
 | 部署               | 暂不部署；镜像已在本地构建验证，以后部署到云服务器                                                                                                                                                |
 
 ## 核心需求
@@ -70,6 +71,8 @@ tessera/
 ├── internal/                     # 服务端：业务核心、存储与迁移、REST / MCP、演示数据
 ├── app/                          # MyGo 客户端（Windows + Android）
 ├── deploy/                       # Dockerfile、compose.yaml
+├── tools/presets/                # 服务预设源表（Subnook 上游 + 增量）、生成器与图标转换脚本
+├── THIRD_PARTY_NOTICES.md        # 第三方许可声明（Subnook 预设与图标，PolyForm Noncommercial 1.0.0）
 ├── .ui/                          # 界面设计合同（方向 D「票根 + 镶嵌」）
 ├── docs/
 │   ├── requirements/             # 原始需求包（只读）

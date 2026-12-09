@@ -232,12 +232,15 @@ func schedulerPeriod(ms float64) time.Duration {
 }
 
 // StartScheduler 立即执行一次调度，之后按间隔执行；上一次还没结束时跳过本次。
+// 同时启动自动汇率检查（TESSERA_RATES_AUTO_SYNC 关闭时不拉取），Stop 时一并等待结束。
 func (s *Server) StartScheduler(deliver Deliver) *Scheduler {
 	if deliver == nil {
 		deliver = NtfyDeliver(s.cfg, nil)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	sc := &Scheduler{cancel: cancel, done: make(chan struct{})}
+	ratesDone := make(chan struct{})
+	s.startRatesLoop(ctx, ratesDone)
 	tick := func() {
 		if _, err := s.RunSchedulerTick(ctx, deliver); err != nil && ctx.Err() == nil {
 			s.logger.Printf("提醒调度失败: %v", err)
@@ -245,6 +248,7 @@ func (s *Server) StartScheduler(deliver Deliver) *Scheduler {
 	}
 	go func() {
 		defer close(sc.done)
+		defer func() { <-ratesDone }()
 		tick()
 		ticker := time.NewTicker(schedulerPeriod(s.cfg.SchedulerInterval))
 		defer ticker.Stop()

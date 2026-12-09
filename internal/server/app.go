@@ -31,6 +31,8 @@ type Server struct {
 	limiter *loginLimiter
 	mcp     http.Handler
 	logger  *log.Logger
+	// ratesClient 是拉取汇率用的 HTTP 客户端，nil 时用 http.DefaultClient
+	ratesClient *http.Client
 }
 
 // New 创建服务。db 由调用方打开和关闭。

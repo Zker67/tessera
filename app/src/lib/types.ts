@@ -92,6 +92,25 @@ export interface Service extends Row {
   notes: string | null;
   archived_at: string | null;
   tags: string[];
+  /** 来自哪个预设、用哪个预设图标、品牌色（#RRGGBB）；都可空 */
+  preset_key: string | null;
+  icon_key: string | null;
+  brand_color: string | null;
+}
+
+/** 服务的视觉标识：订阅视图、排行、日历里统一带上。 */
+export interface ServiceVisual {
+  preset_key: string | null;
+  icon_key: string | null;
+  brand_color: string | null;
+}
+
+/** 一笔金额换算到展示币种：缺汇率时 amount 为 null、missing 为 true（不按 1:1 估算）。 */
+export interface ConvertedAmount {
+  currency: string;
+  amount: string | null;
+  as_of: string | null;
+  missing: boolean;
 }
 
 export interface Account extends Row {
@@ -154,7 +173,7 @@ export interface SubscriptionView extends Subscription {
     category_name: string | null;
     tags: string[];
     archived: boolean;
-  };
+  } & ServiceVisual;
   account: { id: string; alias: string; workspace_name: string | null } | null;
   parent: { id: string; title: string; end_at: string | null; usage_status: string } | null;
   title: string;
@@ -166,6 +185,12 @@ export interface SubscriptionView extends Subscription {
   dates: Record<string, DateInfo | null>;
   /** 扣费日一过服务端会自动记一笔付款并推进下次扣费日 */
   auto_charge: boolean;
+  /** 按展示币种换算的价格（列表「≈ CN¥xx」）；没有展示币种或没有价格时为 null */
+  converted_price: {
+    currency: string;
+    price: ConvertedAmount | null;
+    monthly: ConvertedAmount | null;
+  } | null;
 }
 
 export interface Entitlement extends Row {
@@ -401,16 +426,80 @@ export interface SpendingSummary {
     horizon_days: number;
     totals: CurrencyTotal[];
     converted: Converted | null;
-    items: {
+    items: ({
       subscription_id: string;
+      service_id: string;
       title: string;
+      /** 这一笔的扣费日 */
       next_charge_at: string;
       amount: string;
       currency: string | null;
       basis: string;
-    }[];
+      /** 第几次扣费：1 为记录的下次扣费日，之后按周期推算（projected） */
+      occurrence: number;
+      projected: boolean;
+    } & ServiceVisual)[];
     pending: { subscription_id: string; title: string; next_charge_at?: string; reason: string }[];
   };
+  /** 统一换算总览（首页大卡、花费页共用），不受 from / to 影响 */
+  overview: SpendingOverview | null;
+}
+
+/** 一组按币种分开的合计 + 换算到展示币种的结果。 */
+export interface MoneySummary {
+  totals: CurrencyTotal[];
+  converted: Converted | null;
+}
+
+export interface SpendingOverview {
+  display_currency: string | null;
+  today: string;
+  year: number;
+  description: string;
+  year_paid: MoneySummary;
+  year_projected: MoneySummary;
+  year_total: MoneySummary;
+  monthly_average: MoneySummary;
+  weekly_average: MoneySummary;
+  upcoming: ({
+    key: "days_7" | "days_30" | "year";
+    days: number;
+    from: string;
+    to: string;
+    count: number;
+  } & MoneySummary)[];
+  items: ({
+    subscription_id: string;
+    service_id: string;
+    title: string;
+    totals: CurrencyTotal[];
+    converted: ConvertedAmount | null;
+    percent: number | null;
+  } & ServiceVisual)[];
+  rates_as_of: string | null;
+}
+
+/** 自动汇率的同步状态（GET /api/exchange-rates/status）。 */
+export interface RatesSyncStatus {
+  auto_sync: boolean;
+  source: string;
+  last_attempt_at: string | null;
+  last_success_at: string | null;
+  as_of: string | null;
+  updated: number;
+  last_error: string | null;
+  currency_count: number;
+  supported_count: number;
+  display_currency: string | null;
+}
+
+/** 新建表单的期次预览（POST /api/cycle-preview）。 */
+export interface CyclePreviewResult {
+  supported: boolean;
+  base: string;
+  anchor: string;
+  dates: string[];
+  note: string;
 }
 
 export interface SearchResult {
@@ -492,4 +581,138 @@ export interface MetaSchema {
   list_filters: string[];
   create_schema: { properties: Record<string, JsonSchema>; required?: string[] };
   update_schema: { properties: Record<string, JsonSchema>; required?: string[] };
+}
+
+// ---------- 24 个月统计（GET /api/spending/analytics） ----------
+
+export interface AnalyticsCategory {
+  category_id: string | null;
+  name: string;
+  count: number;
+  totals: CurrencyTotal[];
+  /** 换算金额；missing 为 true 时只含已换算部分 */
+  converted: ConvertedAmount | null;
+  percent: number | null;
+}
+
+export interface AnalyticsSubscription extends ServiceVisual {
+  subscription_id: string;
+  service_id: string;
+  title: string;
+  category_id: string | null;
+  category_name: string | null;
+  totals: CurrencyTotal[];
+  converted: ConvertedAmount | null;
+  percent: number | null;
+  paid: boolean;
+  projected: boolean;
+}
+
+export interface AnalyticsCurrency {
+  currency: string;
+  count: number;
+  amount: string;
+  converted: ConvertedAmount | null;
+}
+
+export interface AnalyticsBreakdown {
+  from: string;
+  to: string;
+  paid: MoneySummary;
+  projected: MoneySummary;
+  total: MoneySummary;
+  by_category: AnalyticsCategory[];
+  by_subscription: AnalyticsSubscription[];
+  by_currency: AnalyticsCurrency[];
+}
+
+export interface AnalyticsMonth extends AnalyticsBreakdown {
+  /** YYYY-MM */
+  month: string;
+  is_current: boolean;
+  is_future: boolean;
+}
+
+export interface SpendingAnalytics {
+  description: string;
+  display_currency: string | null;
+  today: string;
+  months: AnalyticsMonth[];
+  next_year: AnalyticsBreakdown;
+  overview: SpendingOverview;
+}
+
+// ---------- 账单日历（GET /api/calendar） ----------
+
+export type CalendarEntryKind =
+  | "payment"
+  | "refund"
+  | "scheduled"
+  | "overdue"
+  | "unconfirmed"
+  | "event";
+
+export interface CalendarEntry extends ServiceVisual {
+  date: string;
+  kind: CalendarEntryKind;
+  subscription_id: string;
+  service_id: string;
+  title: string;
+  amount: string | null;
+  currency: string | null;
+  converted: ConvertedAmount | null;
+  payment_id: string | null;
+  /** 已记付款的确认方式：user_confirmed | auto | pending */
+  confirmation: string | null;
+  auto_renew: string;
+  auto_charge: boolean;
+  /** 按周期往后推算的预计扣费 */
+  projected: boolean;
+  event_type: string | null;
+  event_label: string | null;
+}
+
+export interface BillingCalendar {
+  description: string;
+  month: string;
+  from: string;
+  to: string;
+  today: string;
+  display_currency: string | null;
+  bill_count: number;
+  summary: { total: MoneySummary; paid: MoneySummary; remaining: MoneySummary };
+  /** 只有有条目的日子，按日期升序 */
+  days: { date: string; entries: CalendarEntry[] }[];
+}
+
+// ---------- 服务预设（GET /api/presets） ----------
+
+export interface Preset {
+  key: string;
+  name: string;
+  category: string;
+  category_label: string;
+  brand_color: string;
+  price: string | null;
+  currency: string;
+  billing_cycle: "monthly" | "yearly" | "custom" | "unknown";
+  billing_cycle_months: number | null;
+  cycle_note: string | null;
+  /** on：默认自动扣款；unknown：手动付款 */
+  auto_renew: "on" | "unknown";
+  payment_method: string;
+  website_url: string | null;
+  manage_url: string | null;
+  has_icon: boolean;
+  fallback_icon: string;
+  aliases: string[];
+  credit_based: boolean;
+  origin: "subnook" | "tessera";
+}
+
+export interface PresetCatalog {
+  version: number;
+  upstream: { repo: string; commit: string; license: string };
+  categories: { key: string; label: string }[];
+  presets: Preset[];
 }

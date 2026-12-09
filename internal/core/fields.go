@@ -57,6 +57,25 @@ func optURL() zSchema {
 	return zopt(znull(pipe))
 }
 
+var (
+	presetKeyRE  = regexp.MustCompile(`^[a-z0-9_]+$`)
+	brandColorRE = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+)
+
+// optPattern：去掉首尾空白，空字符串视为清空；其余必须匹配 re 且不超过 max 个字符。
+func optPattern(re *regexp.Regexp, max int, message string) zSchema {
+	pipe := zpipe(zstr().max(max).trim(), ztransform(func(v any) any {
+		if v.(string) == "" {
+			return nil
+		}
+		return v
+	})).refine(func(v any) bool {
+		s, ok := v.(string)
+		return !ok || re.MatchString(s)
+	}, message)
+	return zopt(znull(pipe))
+}
+
 // flexDate()：灵活精度日期（不去空白）。
 func flexDate() *zString {
 	return zstr().refine(IsValidFlexDate, FlexDateMessage)

@@ -1,229 +1,404 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "cn";
-import { Banknote, CalendarRange, ChartColumn, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { ConversionNote, CurrencyLines } from "@/components/money/money";
+import {
+  CalendarRange,
+  ChartColumn,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  X,
+} from "lucide-react";
+import { CurrencyLines } from "@/components/money/money";
 import { IconButton } from "@/components/ui/icon-button";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Panel } from "@/components/ui/panel";
+import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tip } from "@/components/ui/tooltip";
 import { compactMoney } from "@/lib/format";
-import type { SpendingSummary } from "@/lib/types";
-import { currentMonth, monthLabel, noteFor, useMonthActual, useTrend } from "./spending-queries";
+import type { MoneySummary, SpendingAnalytics } from "@/lib/types";
+import {
+  UNKNOWN_CURRENCY,
+  amountOf,
+  basisMoney,
+  initialScrollLeft,
+  missingRates,
+  monthBars,
+  type Bar,
+  type Basis,
+  type Range,
+} from "./analytics-data";
+import { LedgerGaps } from "./ledger-gaps";
+import { monthLabel } from "./spending-queries";
 
-// 近 6 个月实付（.ui/layouts.md、Subnook SP1/SP6/SP10）：每个币种一张柱状图，不同币种不叠加。
-// 点柱子选中这个月，下方显示这个月各币种的实付；再点一次或点图表空白处取消（选中的月份写在地址 ?month=）。
-// 没有付款记录的月份不画柱子，只留一条虚线底，tooltip 写明「没有付款记录」，不当成 0 画。
-// 手机上不横向滚动：左右滑动或点 ‹ › 整屏切换到更早 / 更近的 6 个月。柱高只按比例画，不做金额运算。
+// 24 个月柱状图（.ui/components.md「24 个月柱状图」、Subnook §6）：
+// 过去 12 个月 + 本月 + 未来 11 个月，柱高 = 整月合计；已付实色、预计浅色加虚线顶，本月上下分段。
+// 点一列选中这个月（写进 ?month=），下方环形图、排行、币种都切到这个月；再点一次、点空白处或 Esc 取消，回到「未来一年」。
+// 图表区单独横向滑动（浏览器按手势方向锁定，不影响页面竖滑），打开时本月停在左侧约 22%；桌面标题行有 ‹ › 翻页。
+// 没有展示币种时只画一个原币种（标题行切换），不同币种不相加。
 
 export interface TrendPanelProps {
-  selected: string | undefined;
+  data: SpendingAnalytics | undefined;
+  basis: Basis | null;
+  range: Range | null;
+  /** 没有展示币种时可选的原币种 */
+  currencies: string[];
+  onPickCurrency: (currency: string) => void;
   onSelect: (month: string | undefined) => void;
+  desktop: boolean;
   className?: string;
 }
 
-/** 窗口里出现过的币种，按第一次出现的顺序。 */
-export function trendCurrencies(byMonth: SpendingSummary["actual"]["by_month"]): string[] {
-  const seen: string[] = [];
-  for (const m of byMonth) {
-    for (const t of m.totals) if (!seen.includes(t.currency)) seen.push(t.currency);
-  }
-  return seen;
+const PAID = "bg-[color-mix(in_srgb,var(--ink)_55%,var(--card))]";
+const PAID_ON = "bg-ink";
+const PROJECTED =
+  "bg-[color-mix(in_srgb,var(--ink)_16%,var(--card))] border-t-[1.5px] border-dashed border-[color-mix(in_srgb,var(--ink)_50%,var(--card))]";
+const PROJECTED_ON =
+  "bg-[color-mix(in_srgb,var(--ink)_32%,var(--card))] border-t-[1.5px] border-dashed border-ink";
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function TrendPanel({ selected, onSelect, className }: TrendPanelProps) {
-  const [page, setPage] = useState(0);
-  const trend = useTrend(page);
-  const months = trend.months;
-  const byMonth = trend.data?.actual.by_month ?? [];
-  const currencies = trendCurrencies(byMonth);
-  const swipe = useRef<{ x: number; y: number } | null>(null);
+export function TrendPanel({
+  data,
+  basis,
+  range,
+  currencies,
+  onPickCurrency,
+  onSelect,
+  desktop,
+  className,
+}: TrendPanelProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const positioned = useRef(false);
+  const [edges, setEdges] = useState({ start: true, end: true });
+  const bars = data && basis ? monthBars(data.months, basis) : [];
+  const selected = range?.month ?? undefined;
+  const hasBars = bars.length > 0;
 
-  function onPointerDown(e: PointerEvent) {
-    if (e.pointerType === "mouse") return;
-    swipe.current = { x: e.clientX, y: e.clientY };
+  function updateEdges() {
+    const el = scroller.current;
+    if (!el) return;
+    const start = el.scrollLeft <= 1;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+    // 滚动时只在到达 / 离开两端时才更新，避免每帧重渲染
+    setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
   }
-  function onPointerUp(e: PointerEvent) {
-    const start = swipe.current;
-    swipe.current = null;
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(e.clientY - start.y)) return;
-    // 向右滑看更早的月份，向左滑回到更近的月份
-    setPage((p) => (dx > 0 ? p + 1 : Math.max(0, p - 1)));
+
+  // 首次有柱子时定位：地址里选中的月份（没有就是本月）停在左侧约 22%
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el || positioned.current || !hasBars) return;
+    const target = selected ?? bars.find((b) => b.current)?.month;
+    const col = target ? el.querySelector<HTMLElement>(`[data-month="${target}"]`) : null;
+    if (col) el.scrollLeft = initialScrollLeft(col.offsetLeft, el.clientWidth, el.scrollWidth);
+    positioned.current = true;
+    updateEdges();
+  });
+
+  // 窗口缩放后重新判断两端
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const ro = new ResizeObserver(updateEdges);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasBars]);
+
+  function page(dir: 1 | -1) {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollBy({
+      left: dir * el.clientWidth * 0.75,
+      behavior: reducedMotion() ? "auto" : "smooth",
+    });
   }
+
+  const picker = basis?.mode === "original" && currencies.length > 1 && (
+    <>
+      <InfoTip content="未设置展示币种：每次只画一个币种，不同币种不相加" />
+      <Segmented
+        value={basis.currency}
+        onValueChange={onPickCurrency}
+        options={currencies.map((c) => ({
+          value: c,
+          label: c === UNKNOWN_CURRENCY ? "币种未知" : c,
+        }))}
+        aria-label="图表币种"
+        className="max-w-[60vw] overflow-x-auto desk:max-w-none"
+      />
+    </>
+  );
 
   return (
     <Panel
-      title="近 6 个月实付"
+      title="每月花费"
       icon={ChartColumn}
       className={className}
-      tag={
-        <span className="num ml-1 rounded-[6px] bg-sunk px-1.5 text-[13px] whitespace-nowrap text-ink-2">
-          {months[0]} 至 {months[5]}
-        </span>
-      }
       actions={
-        <>
-          <IconButton
-            icon={ChevronLeft}
-            label="更早的 6 个月"
-            onClick={() => setPage((p) => p + 1)}
-          />
-          <IconButton
-            icon={ChevronRight}
-            label="更近的 6 个月"
-            disabled={page === 0}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          />
-        </>
+        (picker || desktop) && (
+          <>
+            {picker}
+            {desktop && (
+              <>
+                <IconButton
+                  icon={ChevronLeft}
+                  label="更早"
+                  disabled={edges.start}
+                  onClick={() => page(-1)}
+                />
+                <IconButton
+                  icon={ChevronRight}
+                  label="更晚"
+                  disabled={edges.end}
+                  onClick={() => page(1)}
+                />
+              </>
+            )}
+          </>
+        )
       }
     >
       <div
-        className="grid gap-4 touch-pan-y"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => (swipe.current = null)}
+        className="grid gap-3"
         onClick={(e) => {
-          if (e.target === e.currentTarget) onSelect(undefined);
+          // 点图表空白处取消选中（列、按钮、切换器之外）
+          if (!(e.target as HTMLElement).closest("button, a, [role=radiogroup]")) {
+            onSelect(undefined);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && selected) onSelect(undefined);
         }}
       >
-        {!trend.data ? (
-          <Skeleton className="h-[150px] desk:h-[200px]" />
-        ) : currencies.length === 0 ? (
-          <p className="grid h-[120px] place-items-center text-[14px] text-ink-3">
-            这 6 个月没有付款记录
-          </p>
+        {!data || !range ? (
+          <>
+            <div className="grid gap-1.5">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-8 w-40" />
+            </div>
+            <Skeleton className="h-[150px] desk:h-[190px]" />
+          </>
         ) : (
-          <div
-            className={cn("grid gap-4", currencies.length > 1 && "desk:grid-cols-2")}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) onSelect(undefined);
-            }}
-          >
-            {currencies.map((c) => (
-              <CurrencyBars
-                key={c}
-                currency={c}
-                months={months}
-                byMonth={byMonth}
-                selected={selected}
-                onSelect={onSelect}
-              />
-            ))}
-          </div>
+          <>
+            <RangeSummary range={range} basis={basis} onClear={() => onSelect(undefined)} />
+            {!basis ? (
+              <p className="grid h-[120px] place-items-center text-[14px] text-ink-3">
+                这 24 个月没有花费
+              </p>
+            ) : (
+              <div
+                ref={scroller}
+                onScroll={updateEdges}
+                className="relative -mx-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] desk:[scrollbar-width:thin]"
+              >
+                <div
+                  role="list"
+                  aria-label="每月花费"
+                  className="flex h-[150px] w-max desk:h-[190px]"
+                >
+                  {bars.map((bar, i) => (
+                    <Column
+                      key={bar.month}
+                      bar={bar}
+                      basis={basis}
+                      first={i === 0}
+                      selected={selected}
+                      onSelect={onSelect}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
-        {selected && <SelectedMonth month={selected} onClear={() => onSelect(undefined)} />}
+        <LedgerGaps />
       </div>
     </Panel>
   );
 }
 
-function CurrencyBars({
-  currency,
-  months,
-  byMonth,
+/** 一列：柱子 + 月份标签，整列可点（手机 44px 宽、桌面 56px）。 */
+function Column({
+  bar,
+  basis,
+  first,
   selected,
   onSelect,
 }: {
-  currency: string;
-  months: string[];
-  byMonth: SpendingSummary["actual"]["by_month"];
+  bar: Bar;
+  basis: Basis;
+  first: boolean;
   selected: string | undefined;
   onSelect: (month: string | undefined) => void;
 }) {
-  const now = currentMonth();
-  const values = months.map((m) => {
-    const amount =
-      byMonth.find((b) => b.month === m)?.totals.find((t) => t.currency === currency)?.amount ??
-      null;
-    return { month: m, amount };
-  });
-  const max = Math.max(0, ...values.map((v) => (v.amount === null ? 0 : Number(v.amount))));
-  const code = currency === "(未知币种)" ? null : currency;
+  const on = bar.month === selected;
+  const dim = selected !== undefined && !on;
+  const [year, mm] = bar.month.split("-");
+  const january = mm === "01";
+  const tip = columnTip(bar, basis);
+  const paidShare = bar.paidShare;
+  const segment = (grow: number): CSSProperties => ({ flex: `${grow} 1 0` });
   return (
-    <figure className="m-0 grid gap-2">
-      <figcaption className="flex items-center gap-1.5 text-[13px] text-ink-2">
-        <Banknote aria-hidden className="size-4" />
-        <span className="num text-[15px]">{code ?? "币种未知"}</span>
-      </figcaption>
-      <div role="list" className="grid h-[132px] grid-cols-6 gap-2 desk:h-[170px]">
-        {values.map((v) => {
-          const n = v.amount === null ? 0 : Number(v.amount);
-          const ratio = max > 0 ? Math.max(n, 0) / max : 0;
-          const on = v.month === selected;
-          const dim = selected !== undefined && !on;
-          const tip =
-            v.amount === null
-              ? `${monthLabel(v.month)}没有付款记录`
-              : `${monthLabel(v.month)} ${compactMoney(v.amount, code)}`;
-          return (
-            <Tip key={v.month} content={tip} side="top">
-              <button
-                type="button"
-                role="listitem"
-                aria-label={tip}
-                aria-pressed={on}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelect(on ? undefined : v.month);
-                }}
-                className="group/bar grid min-w-0 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-1.5 rounded-[8px] pt-1 focus-visible:outline-2 focus-visible:outline-ink"
-              >
-                <span className="flex h-full w-full items-end justify-center">
-                  {v.amount === null ? (
-                    <span className="h-0 w-[70%] max-w-[34px] border-t-2 border-dashed border-line" />
-                  ) : (
-                    <span
-                      className={cn(
-                        "w-[70%] max-w-[34px] rounded-t-[4px] rounded-b-[2px] transition-[height,background-color,opacity] duration-200 ease-ui",
-                        v.month === now || on
-                          ? "bg-ink"
-                          : "bg-[color-mix(in_srgb,var(--ink)_24%,var(--card))] group-hover/bar:bg-[color-mix(in_srgb,var(--ink)_55%,var(--card))]",
-                        dim && "opacity-35",
-                      )}
-                      style={{ height: `${Math.max(ratio * 100, 3)}%` }}
-                    />
-                  )}
-                </span>
+    <Tip content={tip} side="top">
+      <button
+        type="button"
+        role="listitem"
+        data-month={bar.month}
+        aria-label={tip}
+        aria-pressed={on}
+        onClick={() => onSelect(on ? undefined : bar.month)}
+        className={cn(
+          "group/col relative grid h-full w-11 shrink-0 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-1.5 rounded-[8px] pt-4 pb-0.5 desk:w-14",
+          "transition-colors duration-120 ease-ui hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
+          january && !first && "rounded-l-none border-l border-dashed border-line",
+        )}
+      >
+        {(january || first) && (
+          <span className="num absolute top-0 left-1 text-[11.5px] leading-none text-ink-3">
+            {year}
+          </span>
+        )}
+        <span className="flex h-full w-full items-end justify-center">
+          {bar.empty ? (
+            <span className="h-0 w-[60%] max-w-7 border-t-2 border-dashed border-line" />
+          ) : (
+            <span
+              className={cn(
+                "flex w-[60%] max-w-7 flex-col overflow-hidden rounded-t-[4px] rounded-b-[2px] transition-[height,opacity] duration-200 ease-ui",
+                dim && "opacity-40",
+              )}
+              style={{ height: `${Math.max(bar.height * 100, 3)}%` }}
+            >
+              {paidShare < 1 && (
                 <span
                   className={cn(
-                    "text-[11.5px] whitespace-nowrap",
-                    on ? "font-semibold text-ink" : "text-ink-3",
+                    "transition-colors duration-120 ease-ui",
+                    on ? PROJECTED_ON : PROJECTED,
                   )}
-                >
-                  {Number(v.month.slice(5))} 月
-                </span>
-              </button>
-            </Tip>
-          );
-        })}
-      </div>
-    </figure>
+                  style={segment(1 - paidShare)}
+                />
+              )}
+              {paidShare > 0 && (
+                <span
+                  className={cn(
+                    "transition-colors duration-120 ease-ui",
+                    on
+                      ? PAID_ON
+                      : cn(
+                          PAID,
+                          "group-hover/col:bg-[color-mix(in_srgb,var(--ink)_72%,var(--card))]",
+                        ),
+                  )}
+                  style={segment(paidShare)}
+                />
+              )}
+            </span>
+          )}
+        </span>
+        <span
+          className={cn(
+            "text-[11.5px] whitespace-nowrap",
+            on || bar.current ? "font-semibold text-ink" : "text-ink-3",
+          )}
+        >
+          {bar.current ? "本月" : `${Number(mm)}月`}
+        </span>
+      </button>
+    </Tip>
   );
 }
 
-/** 选中月份的各币种实付。 */
-function SelectedMonth({ month, onClear }: { month: string; onClear: () => void }) {
-  const actual = useMonthActual(month);
-  const data = actual.data?.actual;
+/** 列的说明：月份 + 已付 / 预计；没有花费时写明，不写 0。 */
+function columnTip(bar: Bar, basis: Basis): string {
+  const label = monthLabel(bar.month);
+  if (bar.empty) {
+    return basis.mode === "original"
+      ? `${label}没有 ${basis.currency === UNKNOWN_CURRENCY ? "币种未知的" : basis.currency} 花费`
+      : `${label}没有花费`;
+  }
+  const parts: string[] = [];
+  if (bar.paid && bar.paid.value > 0) parts.push(`已付 ${basisMoney(bar.paid, basis)}`);
+  if (bar.projected && bar.projected.value > 0) {
+    parts.push(`预计 ${basisMoney(bar.projected, basis)}`);
+  }
+  const partial = bar.total?.partial ? "（缺汇率，只含已换算部分）" : "";
+  return `${label} ${parts.join(" · ")}${partial}`;
+}
+
+/** 顶部：当前范围 + 合计，下一行已付 / 预计（色块兼作图例）。 */
+function RangeSummary({
+  range,
+  basis,
+  onClear,
+}: {
+  range: Range;
+  basis: Basis | null;
+  onClear: () => void;
+}) {
+  const b = range.breakdown;
+  const total = basis?.mode === "converted" ? amountOf(b.total, basis) : null;
+  const missing = basis?.mode === "converted" ? missingRates(b.total) : [];
   return (
-    <div className="grid gap-1.5 rounded-[12px] bg-sunk px-3.5 py-3">
-      <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-card px-2 py-0.5 text-[13px] font-semibold">
+    <div className="grid gap-1">
+      <div className="flex min-h-8 items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-sunk px-2 py-0.5 text-[13px] font-semibold">
           <CalendarRange aria-hidden className="size-4" />
-          {monthLabel(month)}
+          {range.label}
         </span>
-        <span className="flex-1" />
-        <IconButton icon={X} label="取消选中" onClick={onClear} />
+        {range.month === null ? (
+          <InfoTip content={`${b.from} 至 ${b.to}：已付 + 预计自动续费；点柱子只看某个月`} />
+        ) : (
+          <IconButton icon={X} label="取消选中" onClick={onClear} className="desk:size-7" />
+        )}
       </div>
-      {data ? (
-        <>
-          <CurrencyLines totals={data.totals} size="md" empty="这个月没有付款记录" />
-          <ConversionNote converted={noteFor(data.totals, data.converted)} />
-        </>
+      {total ? (
+        <span className="num text-[30px] leading-[1.05] font-[650]">
+          {basis && basisMoney(total, basis)}
+        </span>
       ) : (
-        <Skeleton className="h-6 w-28" />
+        <CurrencyLines totals={b.total.totals} size="md" empty={`${range.label}没有花费`} />
       )}
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12.5px] text-ink-2">
+        <Part label="已付" swatch={PAID} summary={b.paid} basis={basis} />
+        <Part label="预计" swatch={PROJECTED} summary={b.projected} basis={basis} />
+        {missing.length > 0 && (
+          <span className="inline-flex items-center gap-1 text-ink-3">
+            <CircleAlert aria-hidden className="size-3.5 text-red" />
+            未含 {missing.join("、")}（缺汇率）
+          </span>
+        )}
+      </div>
     </div>
+  );
+}
+
+function Part({
+  label,
+  swatch,
+  summary,
+  basis,
+}: {
+  label: string;
+  swatch: string;
+  summary: MoneySummary;
+  basis: Basis | null;
+}) {
+  if (summary.totals.length === 0) return null;
+  const a = basis?.mode === "converted" ? amountOf(summary, basis) : null;
+  // 有换算额写一个数；没有展示币种时每个币种分开写，不相加
+  const text =
+    a && basis
+      ? basisMoney(a, basis)
+      : summary.totals
+          .map((t) => compactMoney(t.amount, t.currency === UNKNOWN_CURRENCY ? null : t.currency))
+          .join(" · ");
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden className={cn("size-2.5 rounded-[3px]", swatch)} />
+      {label}
+      <span className="num text-[14px] text-ink">{text}</span>
+    </span>
   );
 }

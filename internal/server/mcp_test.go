@@ -64,13 +64,14 @@ func TestMCP(t *testing.T) {
 			byName[tool.Name] = tool
 		}
 		for _, n := range []string{"search_services", "list_subscriptions", "get_subscription", "get_balances",
-			"get_upcoming_events", "get_spending_summary", "get_service_links", "create_record", "update_record",
+			"get_upcoming_events", "get_spending_summary", "get_spending_analytics", "get_billing_calendar",
+			"get_service_links", "create_record", "update_record",
 			"delete_record", "record_balance", "set_renewal_status", "describe_schema"} {
 			if byName[n] == nil {
 				t.Fatalf("缺少工具 %s", n)
 			}
 		}
-		if len(list.Tools) != 16 {
+		if len(list.Tools) != 18 {
 			t.Fatalf("工具数量 %d", len(list.Tools))
 		}
 		if !byName["list_subscriptions"].Annotations.ReadOnlyHint {
@@ -79,6 +80,21 @@ func TestMCP(t *testing.T) {
 		if d := byName["delete_record"].Annotations.DestructiveHint; d == nil || !*d {
 			t.Fatal("delete_record 应标注 destructive")
 		}
+	})
+
+	t.Run("按月统计与账单日历（只读令牌可用）", func(t *testing.T) {
+		a := call(t, reader, "get_spending_analytics", "months_back", 1, "months_forward", 2)
+		if a.isError {
+			t.Fatalf("get_spending_analytics: %s", a.text)
+		}
+		expectEqual(t, "months", len(get(a.data, "months").([]any)), 3)
+		c := call(t, reader, "get_billing_calendar", "month", "2027-02", "include_non_billing", true)
+		if c.isError {
+			t.Fatalf("get_billing_calendar: %s", c.text)
+		}
+		expectEqual(t, "month", get(c.data, "month"), "2027-02")
+		bad := call(t, reader, "get_billing_calendar", "month", "2027-2")
+		expectEqual(t, "bad month", bad.isError, true)
 	})
 
 	t.Run("无效令牌被拒绝（401）", func(t *testing.T) {

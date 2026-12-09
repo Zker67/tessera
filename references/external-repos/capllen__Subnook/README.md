@@ -88,6 +88,7 @@ Subnook 是一个 Android 订阅与分期记账 App，用 Kotlin + Jetpack Compo
 - PolyForm Noncommercial 1.0.0 允许非商业用途的使用和修改，但禁止商业用途。分发任何一部分时，必须附上许可证条款和 `Required Notice: Copyright (c) 2026 capllen (https://github.com/capllen/Subnook)`。
 - Tessera 的做法：只记录思路和结构，不复制代码、预设数据和截图，引用上游时写文件路径。
 - 以后如果确实要复用代码或数据，需要先单独评估许可证，并把结论记进 [05-adoption.md](./05-adoption.md)。
+- 2026-12-09：用户确认 Tessera 属于非商业使用，复用了 `presets.psv` 和预设图标（不含代码），声明见仓库根 `THIRD_PARTY_NOTICES.md`，结论见 [04 §1.4](./04-presets-data.md#14-对-tessera-的意义)。
 
 ## 截图与版本差异
 

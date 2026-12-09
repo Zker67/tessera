@@ -67,9 +67,13 @@ func TestMoney(t *testing.T) {
 		update(t, env.ctx, "subscriptions", sub.ID, 1, "current_price_amount", "800")
 		s := summary(t, env, SpendingQuery{})
 		jsEqual(t, s.Actual.Totals, []CurrencyTotal{{Currency: "CNY", Amount: "500.00"}})
-		eq(t, len(s.Forecast.Items), 1)
+		// 6 个月一期：365 天窗口内展开为 6 月 1 日和 12 月 1 日两次（SV4），第二次标为按周期推算
+		eq(t, len(s.Forecast.Items), 2)
 		eq(t, s.Forecast.Items[0].Amount, "1200.00")
 		eq(t, s.Forecast.Items[0].Basis, "renewal_price")
+		eq(t, s.Forecast.Items[0].Projected, false)
+		eq(t, s.Forecast.Items[1].NextChargeAt, "2027-12-01")
+		eq(t, s.Forecast.Items[1].Projected, true)
 	})
 
 	t.Run("AC-014：无汇率时按币种分别汇总；设置汇率后换算保留原币和汇率依据", func(t *testing.T) {

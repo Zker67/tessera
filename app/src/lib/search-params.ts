@@ -84,13 +84,34 @@ export function validateDetailSearch(s: Record<string, unknown>): SubscriptionDe
 // ---------- 花费 ----------
 
 export interface SpendingSearch {
-  /** 选中的月份 YYYY-MM（点柱子），再点一次取消 */
+  /** 24 个月柱状图上选中的月份 YYYY-MM，再点一次取消；不在 24 个月内时按未选处理 */
   month?: string;
 }
 
 export function validateSpendingSearch(s: Record<string, unknown>): SpendingSearch {
   const m = str(s.month);
-  return { month: m && /^\d{4}-\d{2}$/.test(m) ? m : undefined };
+  return { month: m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : undefined };
+}
+
+// ---------- 账单日历 ----------
+
+export interface CalendarSearch {
+  /** 看哪个月 YYYY-MM，默认本月 */
+  month?: string;
+  /** 选中的日期 YYYY-MM-DD，默认今天（不在这个月时取第一个有账单的日子） */
+  day?: string;
+  /** all：叠加到期、取消截止等非扣费事件 */
+  events?: "all";
+}
+
+export function validateCalendarSearch(s: Record<string, unknown>): CalendarSearch {
+  const m = str(s.month);
+  const d = str(s.day);
+  return {
+    month: m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : undefined,
+    day: d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined,
+    events: s.events === "all" ? "all" : undefined,
+  };
 }
 
 // ---------- 资料 ----------

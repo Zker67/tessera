@@ -1,6 +1,6 @@
 # 04 预设库与数据
 
-上级：[README.md](./README.md)。本文只描述格式和流程，不包含 `Subnook/tools/presets.psv` 里的任何预设数据。
+上级：[README.md](./README.md)。本文只描述格式和流程，不包含 `Subnook/tools/presets.psv` 里的任何预设数据（2026-12-09 起数据本身已复用进 Tessera，见 §1.4）。
 
 ## 1. 预设库
 
@@ -59,10 +59,19 @@
 
 ### 1.4 对 Tessera 的意义
 
-Tessera 的服务由用户自己维护（`services` 表），没有预设库，也没有图标字段。结论见 [05](./05-adoption.md)。
+> 2026-12-09 更新：用户决定在非商业前提下直接复用这份预设表和图标，原结论「不复制这份数据」作废。
 
-- 不复制这份数据。PolyForm Noncommercial 许可证下的数据不能进入 Tessera 仓库。
-- 可以借鉴的是"表格作为唯一数据源 + 生成代码 + 带校验的抓图脚本 + 联系表人工审核"这条流程。如果以后要做服务图标，可以参考这条流程。
+- 决定：复用 `Subnook/tools/presets.psv`（264 条）和 `drawable-nodpi/preset_*`（248 个图标），实施计划见 [E2 预设与图标](../../../plans/2026-12-09-ux-upgrade/02-e2-presets-and-icons.md)。
+- 理由：
+  - Tessera 是个人自用、免费的非商业开源项目，属于 PolyForm Noncommercial 1.0.0 允许的用途；用户已确认合规。
+  - 预设和图标已经由上游人工审校，自己从零收集和逐张审图的成本远高于复用。
+  - 预设只是新建时的模板，保存后与预设没有联动，参考价过时不影响已有数据。
+- 合规做法：
+  - 仓库根 `THIRD_PARTY_NOTICES.md` 收录许可证全文和 `Required Notice: Copyright (c) 2026 capllen (https://github.com/capllen/Subnook)`，`app/public/presets/NOTICE.txt` 带同一行声明。
+  - 上游表原样放在 `tools/presets/upstream_subnook.psv`，Tessera 的增量和改动只写在 `extra.psv`、`overrides.json`，方便以后 diff 同步；生成的目录里 `origin = "subnook"` 标出上游条目。
+  - 品牌图标的权利仍归各品牌方。
+- 流程上沿用上游"表格作为唯一数据源 + 生成 + 校验"的做法：`tools/presets/gen`（Go）生成 `internal/presets/catalog.json`，`tools/presets/icons.py` 转码图标，说明见 `tools/presets/README.md`。
+- 原结论（保留备查）：不复制这份数据，只借鉴流程。
 
 ## 2. 币种与汇率
 

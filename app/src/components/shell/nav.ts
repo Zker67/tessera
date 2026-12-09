@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   CalendarDays,
   ChartColumn,
   Database,
@@ -8,10 +9,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-// 导航项（.ui/components.md「导航」）：桌面左侧 5 项，设置在左下；手机底部 4 项，资料和设置收进「我的」。
+// 导航项（.ui/components.md「导航」）：桌面左侧 5 项 + 左下设置；手机底部 5 项，资料和设置收进「我的」。
+// 日历用 CalendarDays（月历网格），近期改用 CalendarClock，两个图标并排时不混淆。
 
 export interface NavItem {
-  to: "/upcoming" | "/subscriptions" | "/spending" | "/library" | "/settings" | "/me";
+  to: "/upcoming" | "/calendar" | "/subscriptions" | "/spending" | "/library" | "/settings" | "/me";
   label: string;
   icon: LucideIcon;
   /** 这些路径下也算选中 */
@@ -19,7 +21,8 @@ export interface NavItem {
 }
 
 export const DESKTOP_NAV: NavItem[] = [
-  { to: "/upcoming", label: "近期", icon: CalendarDays },
+  { to: "/upcoming", label: "近期", icon: CalendarClock },
+  { to: "/calendar", label: "日历", icon: CalendarDays },
   { to: "/subscriptions", label: "订阅", icon: Ticket },
   { to: "/spending", label: "花费", icon: ChartColumn },
   { to: "/library", label: "资料", icon: Database },
@@ -34,7 +37,8 @@ export const DESKTOP_SETTINGS: NavItem = {
 };
 
 export const MOBILE_NAV: NavItem[] = [
-  { to: "/upcoming", label: "近期", icon: CalendarDays },
+  { to: "/upcoming", label: "近期", icon: CalendarClock },
+  { to: "/calendar", label: "日历", icon: CalendarDays },
   { to: "/subscriptions", label: "订阅", icon: Ticket },
   { to: "/spending", label: "花费", icon: ChartColumn },
   { to: "/me", label: "我的", icon: UserRound, also: ["/settings", "/library"] },

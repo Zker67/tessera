@@ -6,6 +6,11 @@ import type {
   AppDevice,
   AuditEntry,
   BalanceView,
+  BillingCalendar,
+  CyclePreviewResult,
+  PresetCatalog,
+  RatesSyncStatus,
+  SpendingAnalytics,
   EntityType,
   Link,
   Meta,
@@ -222,6 +227,26 @@ export const api = {
     ),
   upcoming: (days = 30) => request<Upcoming>("/api/upcoming", { query: { days } }),
   spending: (query?: Query) => request<SpendingSummary>("/api/spending", { query }),
+  spendingAnalytics: (query?: Query) =>
+    request<SpendingAnalytics>("/api/spending/analytics", { query }),
+  /** 账单日历：month 为 YYYY-MM；events = "all" 时叠加到期等非扣费事件 */
+  calendar: (query: { month: string; events?: "all" }) =>
+    request<BillingCalendar>("/api/calendar", { query }),
+  presets: () => request<PresetCatalog>("/api/presets"),
+  ratesStatus: () => request<RatesSyncStatus>("/api/exchange-rates/status"),
+  refreshRates: () =>
+    request<{
+      result: { updated: number; as_of: string; source: string };
+      status: RatesSyncStatus;
+    }>("/api/exchange-rates/refresh", { method: "POST" }),
+  cyclePreview: (body: {
+    billing_cycle: string;
+    billing_cycle_months?: number | null;
+    cycle_anchor?: string | null;
+    base_date: string;
+    start_at?: string | null;
+    count?: number;
+  }) => request<CyclePreviewResult>("/api/cycle-preview", { method: "POST", body }),
   balances: (query: Query) => request<BalanceView[]>("/api/balances", { query }),
   recordBalance: (
     body: {

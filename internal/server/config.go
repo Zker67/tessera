@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/Zker67/tessera/internal/jscompat"
 )
@@ -32,7 +33,15 @@ type Config struct {
 	SchedulerInterval float64 // 毫秒
 	// Warnings 是启动时要打印的提示（例如设置了已经不再支持的 TESSERA_WEB_DIST）
 	Warnings []string
+	// 自动汇率（2026-12-09）：RatesAutoSync 为 false 时不自动拉取（仍可手动刷新）；
+	// RatesURL 是以 USD 为基准的汇率接口（open.er-api.com 格式）；RatesInterval 是两次拉取的间隔
+	RatesAutoSync bool
+	RatesURL      string
+	RatesInterval time.Duration
 }
+
+// DefaultRatesURL 是默认的汇率源：open.er-api.com 免费接口，不需要 key，以 USD 为基准每日更新。
+const DefaultRatesURL = "https://open.er-api.com/v6/latest/USD"
 
 // ErrPassword 是访问密码不满足要求时的错误，提示文字与 Node 版相同。
 var ErrPassword = errors.New("请设置环境变量 TESSERA_PASSWORD（访问密码，至少 8 个字符），见 docs/operations.md")
@@ -45,6 +54,9 @@ var ErrPassword = errors.New("请设置环境变量 TESSERA_PASSWORD（访问密
 //   - COOKIE_SECURE：等于 "true" 时 Cookie 带 Secure
 //   - NTFY_URL、NTFY_TOKEN：ntfy 推送地址和令牌
 //   - TESSERA_SCHEDULER_INTERVAL_MS：提醒调度间隔，默认 60000
+//   - TESSERA_RATES_AUTO_SYNC：等于 "false" 时关闭自动拉取汇率，默认开启
+//   - TESSERA_RATES_URL：汇率接口地址，默认 DefaultRatesURL
+//   - TESSERA_RATES_INTERVAL_HOURS：自动拉取间隔（小时，1–720 的整数），默认 24
 func LoadConfig(lookup func(string) (string, bool)) (*Config, error) {
 	if lookup == nil {
 		lookup = os.LookupEnv
@@ -77,6 +89,17 @@ func LoadConfig(lookup func(string) (string, bool)) (*Config, error) {
 		CookieSecure:      get("COOKIE_SECURE", "") == "true",
 		SchedulerInterval: jscompat.StringToNumber(get("TESSERA_SCHEDULER_INTERVAL_MS", "60000")),
 	}
+	cfg.RatesAutoSync = get("TESSERA_RATES_AUTO_SYNC", "true") != "false"
+	cfg.RatesURL = get("TESSERA_RATES_URL", DefaultRatesURL)
+	if cfg.RatesURL == "" {
+		cfg.RatesURL = DefaultRatesURL
+	}
+	rawHours := get("TESSERA_RATES_INTERVAL_HOURS", "24")
+	hours := jscompat.StringToNumber(rawHours)
+	if math.IsNaN(hours) || hours != math.Trunc(hours) || hours < 1 || hours > 720 {
+		return nil, fmt.Errorf("TESSERA_RATES_INTERVAL_HOURS 应为 1–720 的整数，实际为 %q", rawHours)
+	}
+	cfg.RatesInterval = time.Duration(hours) * time.Hour
 	if url := get("NTFY_URL", ""); url != "" {
 		cfg.Ntfy = &NtfyConfig{URL: url, Token: get("NTFY_TOKEN", "")}
 	}

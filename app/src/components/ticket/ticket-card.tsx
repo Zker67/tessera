@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { Banknote, CalendarDays, Infinity as InfinityIcon, Layers, RefreshCw } from "lucide-react";
+import { ServiceIcon } from "@/components/service-icon/service-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TicketMeter, TicketModel } from "./ticket";
 
@@ -70,9 +71,19 @@ function TicketBody({
     <>
       <span className="t-main">
         <span className="t-top">
-          <span className="t-mark" aria-hidden>
-            {t.initial}
-          </span>
+          {t.iconKey || t.brandColor ? (
+            <ServiceIcon
+              name={t.name}
+              iconKey={t.iconKey}
+              brandColor={t.brandColor}
+              muted={t.tone === "muted"}
+              className="t-mark"
+            />
+          ) : (
+            <span className="t-mark" aria-hidden>
+              {t.initial}
+            </span>
+          )}
           <span className="t-title">
             <span className="t-name">{t.name}</span>
             {t.plan && <span className="t-plan">{t.plan}</span>}
@@ -89,6 +100,7 @@ function TicketBody({
           <span className="t-chip">
             <Banknote aria-hidden />
             <span className="num">{t.price}</span>
+            {t.approx && <span className="num t-approx">{t.approx}</span>}
           </span>
           {t.pass && (
             <span className="t-chip">

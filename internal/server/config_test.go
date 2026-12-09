@@ -73,6 +73,29 @@ func TestLoadConfig(t *testing.T) {
 	})
 }
 
+func TestRatesConfig(t *testing.T) {
+	cfg, err := LoadConfig(env(map[string]string{"TESSERA_PASSWORD": "12345678"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.RatesAutoSync || cfg.RatesURL != DefaultRatesURL || cfg.RatesInterval != 24*time.Hour {
+		t.Fatalf("自动汇率默认值 %+v", cfg)
+	}
+	cfg, err = LoadConfig(env(map[string]string{"TESSERA_PASSWORD": "12345678", "TESSERA_RATES_AUTO_SYNC": "false",
+		"TESSERA_RATES_URL": "http://127.0.0.1:9/rates", "TESSERA_RATES_INTERVAL_HOURS": "6"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.RatesAutoSync || cfg.RatesURL != "http://127.0.0.1:9/rates" || cfg.RatesInterval != 6*time.Hour {
+		t.Fatalf("自动汇率配置 %+v", cfg)
+	}
+	for _, h := range []string{"0", "1.5", "abc", "721"} {
+		if _, err := LoadConfig(env(map[string]string{"TESSERA_PASSWORD": "12345678", "TESSERA_RATES_INTERVAL_HOURS": h})); err == nil {
+			t.Errorf("TESSERA_RATES_INTERVAL_HOURS=%q 应报错", h)
+		}
+	}
+}
+
 func TestNtfyURL(t *testing.T) {
 	got, err := ntfyURL("https://ntfy.example/topic?b=1&title=old&title=x&a=%E4%BD%A0#f", "Tessera · 服务到期")
 	if err != nil {

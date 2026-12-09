@@ -24,6 +24,9 @@ const services: Service[] = [
     pricing_url: null,
     notes: null,
     archived_at: null,
+    preset_key: null,
+    icon_key: null,
+    brand_color: null,
     tags: ["写作", "代码"],
   },
   {
@@ -36,6 +39,9 @@ const services: Service[] = [
     pricing_url: null,
     notes: null,
     archived_at: null,
+    preset_key: null,
+    icon_key: null,
+    brand_color: null,
     tags: ["存储", "写作"],
   },
 ];

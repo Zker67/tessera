@@ -14,6 +14,8 @@ type apiRoute struct {
 	method   string
 	segments []string // 以 ":" 开头的段是路径参数
 	handle   func(s *Server, c *apiCall) error
+	// unlocked 为 true 时处理函数在核心锁外执行（需要等待网络的路由，如刷新汇率），自己负责加锁
+	unlocked bool
 }
 
 // apiCall 是一次业务接口调用：每次都用新的 OWNER 上下文，对应 ctxOf(req)。
@@ -81,6 +83,12 @@ func (s *Server) withNtfy(settings core.AppSettings) (*jscompat.Object, error) {
 }
 
 var subscriptionQueryTypes = map[string]queryType{"needs_attention": qBoolean, "include_archived": qBoolean, "limit": qNumber}
+
+func unlockedRoute(method, path string, h func(s *Server, c *apiCall) error) apiRoute {
+	rt := route(method, path, h)
+	rt.unlocked = true
+	return rt
+}
 
 func route(method, path string, h func(s *Server, c *apiCall) error) apiRoute {
 	return apiRoute{method: method, segments: strings.Split(strings.TrimPrefix(path, "/"), "/"), handle: h}
@@ -224,6 +232,78 @@ var apiRoutes = []apiRoute{
 			query.DisplayCurrency = &dc
 		}
 		res, err := core.GetSpendingSummary(c.ctx, query)
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
+	route("GET", "/spending/analytics", func(s *Server, c *apiCall) error {
+		q := parseQuery(c.query, map[string]queryType{"months_back": qNumber, "months_forward": qNumber})
+		query := core.AnalyticsQuery{MonthsBack: optional(q.Value("months_back")), MonthsForward: optional(q.Value("months_forward"))}
+		if dc, ok := q.Value("display_currency").(string); ok {
+			if dc == "none" {
+				dc = ""
+			}
+			query.DisplayCurrency = &dc
+		}
+		res, err := core.GetSpendingAnalytics(c.ctx, query)
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
+	route("GET", "/calendar", func(s *Server, c *apiCall) error {
+		q := parseQuery(c.query, map[string]queryType{})
+		query := core.CalendarQuery{Month: str(q.Value("month")), IncludeNonBilling: str(q.Value("events")) == "all"}
+		if dc, ok := q.Value("display_currency").(string); ok {
+			if dc == "none" {
+				dc = ""
+			}
+			query.DisplayCurrency = &dc
+		}
+		res, err := core.GetBillingCalendar(c.ctx, query)
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
+	route("GET", "/presets", func(s *Server, c *apiCall) error {
+		res, err := core.ListPresets()
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
+	route("GET", "/exchange-rates/status", func(s *Server, c *apiCall) error {
+		res, err := core.GetRatesSyncStatus(c.ctx, s.cfg.RatesAutoSync)
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
+	unlockedRoute("POST", "/exchange-rates/refresh", func(s *Server, c *apiCall) error {
+		// 网络请求在锁外进行；失败时返回 502 和原因（同步状态里也会记下）
+		res, refreshErr := s.RefreshRates(c.r.Context())
+		var status *core.RatesSyncStatus
+		if err := s.locked(func() error {
+			var err error
+			status, err = core.GetRatesSyncStatus(c.ctx, s.cfg.RatesAutoSync)
+			return err
+		}); err != nil {
+			return err
+		}
+		if refreshErr != nil {
+			return c.rp.json(502, jscompat.Obj("error", jscompat.Obj("code", "rates_fetch_failed",
+				"message", "更新汇率失败："+refreshErr.Error(), "retryable", true, "details", jscompat.Obj("status", status))))
+		}
+		return c.rp.json(200, jscompat.Obj("result", res, "status", status))
+	}),
+	route("POST", "/cycle-preview", func(s *Server, c *apiCall) error {
+		b, err := c.body()
+		if err != nil {
+			return err
+		}
+		res, err := core.PreviewCycle(c.ctx, b)
 		if err != nil {
 			return err
 		}
@@ -415,6 +495,7 @@ func (s *Server) serveAPI(w http.ResponseWriter, q *request, rest string) {
 	rp := newReply()
 	var optionsAllow []string
 	handled := false
+	var deferred func(s *Server, c *apiCall) error
 	err := s.locked(func() error {
 		if err := s.authorizeAPI(q); err != nil {
 			return err
@@ -444,10 +525,17 @@ func (s *Server) serveAPI(w http.ResponseWriter, q *request, rest string) {
 			}
 			q.params = params
 			handled = true
+			if rt.unlocked {
+				deferred = rt.handle
+				return nil
+			}
 			return rt.handle(s, &apiCall{request: q, rp: rp, ctx: s.ownerCtx()})
 		}
 		return nil
 	})
+	if err == nil && deferred != nil {
+		err = deferred(s, &apiCall{request: q, rp: rp, ctx: s.ownerCtx()})
+	}
 	switch {
 	case err != nil:
 		s.sendError(w, r, err)

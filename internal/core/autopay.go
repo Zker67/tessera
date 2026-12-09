@@ -320,9 +320,10 @@ func syncAutoPaymentsFor(c *Ctx, subID string) (AutoSyncResult, error) {
 			return AutoSyncResult{}, err
 		}
 		price := forwardPrice(sub)
+		anchorDay := cycleAnchorDay(sub, base, s.tz)
 		n, k := base, 0
 		for n.Compare(s.today) <= 0 && k < maxAutoPeriods {
-			next := AddCalendarMonths(base, months*(k+1), anchor)
+			next := addAnchoredMonths(base, months*(k+1), anchor, anchorDay)
 			key := n.String()
 			if _, exists := s.auto[key]; !exists && !s.skipped[key] && !s.covered(n, next) {
 				if err := s.insert(n, next, price); err != nil {

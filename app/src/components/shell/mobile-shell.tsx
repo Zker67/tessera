@@ -10,7 +10,7 @@ import { isActive, MOBILE_NAV } from "./nav";
 import { useHideMobileNav, usePageTitle } from "./page";
 import { ThemeButton } from "./theme-button";
 
-// 手机布局（宽度 < 720）：整页滚动，没有内部滚动条；底部导航 4 项 + 右下角「新建」。
+// 手机布局（宽度 < 720）：整页滚动，没有内部滚动条；底部导航 5 项 + 右下角「新建」。
 // Android 上页面排在系统状态栏和导航栏之间，不需要顶栏；Windows 窗口缩窄时也用这套布局，
 // 这时顶部保留一条可拖动的窗口顶栏。订阅详情等二级页面盖住底部导航，自己带返回。
 // 一级页面顶部是页面标题 + 搜索按钮，点开全屏搜索（/search）。
@@ -72,7 +72,7 @@ function BottomNav() {
   return (
     <nav
       aria-label="主导航"
-      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-card px-1.5 pb-[env(safe-area-inset-bottom,0px)]"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-card px-1.5 pb-[env(safe-area-inset-bottom,0px)]"
     >
       {MOBILE_NAV.map((item) => {
         const active = isActive(item, pathname);
@@ -89,7 +89,7 @@ function BottomNav() {
           >
             <span
               className={cn(
-                "grid h-[30px] w-14 place-items-center rounded-full transition-colors duration-200 ease-ui group-active:bg-line",
+                "grid h-[30px] w-12 place-items-center rounded-full transition-colors duration-200 ease-ui group-active:bg-line",
                 active && "bg-sunk",
               )}
             >

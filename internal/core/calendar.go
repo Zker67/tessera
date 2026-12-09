@@ -1,0 +1,325 @@
+package core
+
+import (
+	"math/big"
+	"regexp"
+	"sort"
+	"strconv"
+
+	"github.com/Zker67/tessera/internal/jscompat"
+)
+
+// ---------- 账单日历（E5） ----------
+//
+// 一个月里每一天的账单：已确认的付款和退款按付款日期；今天起按周期展开的预计扣费（已付覆盖期去重）；
+// 自动续费开启但扣费日已过、还没有付款的记为 overdue；续费状态未知的下次扣费日记为 unconfirmed。
+// 可选叠加到期、取消截止等非扣费事件。所有日期都由服务端给出，客户端不推算。
+
+// CalendarQuery 是日历查询条件。
+type CalendarQuery struct {
+	Month             string // YYYY-MM，空表示本月
+	IncludeNonBilling bool
+	DisplayCurrency   *string
+}
+
+// CalendarEntry 是日历上的一条。
+type CalendarEntry struct {
+	Date string `json:"date"`
+	// Kind：payment（已记付款，看 confirmation）| refund | scheduled（预计扣费）| overdue（扣费日已过未记付款）
+	// | unconfirmed（续费状态未知）| event（非扣费事件）
+	Kind           string           `json:"kind"`
+	SubscriptionID string           `json:"subscription_id"`
+	ServiceID      string           `json:"service_id"`
+	Title          string           `json:"title"`
+	Amount         *string          `json:"amount"`
+	Currency       *string          `json:"currency"`
+	Converted      *ConvertedAmount `json:"converted"`
+	PaymentID      *string          `json:"payment_id"`
+	Confirmation   *string          `json:"confirmation"`
+	AutoRenew      string           `json:"auto_renew"`
+	AutoCharge     bool             `json:"auto_charge"`
+	// Projected：按周期往后推算的（不是记录的下次扣费日本身）
+	Projected  bool    `json:"projected"`
+	EventType  *string `json:"event_type"`
+	EventLabel *string `json:"event_label"`
+	ServiceVisual
+}
+
+// CalendarDay 是有条目的一天。
+type CalendarDay struct {
+	Date    string          `json:"date"`
+	Entries []CalendarEntry `json:"entries"`
+}
+
+// CalendarSummary 是月度合计：total = paid + remaining。
+type CalendarSummary struct {
+	Total     MoneySummary `json:"total"`
+	Paid      MoneySummary `json:"paid"`
+	Remaining MoneySummary `json:"remaining"`
+}
+
+// BillingCalendar 是一个月的账单日历。
+type BillingCalendar struct {
+	Description     string          `json:"description"`
+	Month           string          `json:"month"`
+	From            string          `json:"from"`
+	To              string          `json:"to"`
+	Today           string          `json:"today"`
+	DisplayCurrency *string         `json:"display_currency"`
+	BillCount       int             `json:"bill_count"`
+	Summary         CalendarSummary `json:"summary"`
+	Days            []CalendarDay   `json:"days"`
+}
+
+var monthRE = regexp.MustCompile(`^(\d{4})-(\d{2})$`)
+
+// GetBillingCalendar 计算一个月的账单日历。
+func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
+	settings, err := getSettings(c)
+	if err != nil {
+		return nil, err
+	}
+	target := deref(settings.DisplayCurrency)
+	if q.DisplayCurrency != nil {
+		target = *q.DisplayCurrency
+	}
+	if target != "" && !IsValidCurrency(target) {
+		return nil, validation("display_currency", "币种应为三位代码")
+	}
+	d, err := loadSpendingData(c, settings.TimeZone)
+	if err != nil {
+		return nil, err
+	}
+	from := PlainDate{Year: d.today.Year, Month: d.today.Month, Day: 1}
+	if q.Month != "" {
+		m := monthRE.FindStringSubmatch(q.Month)
+		if m == nil {
+			return nil, validation("month", "月份格式应为 YYYY-MM")
+		}
+		y, _ := strconv.Atoi(m[1])
+		mo, _ := strconv.Atoi(m[2])
+		if mo < 1 || mo > 12 || y < 1900 || y > 9999 {
+			return nil, validation("month", "月份格式应为 YYYY-MM")
+		}
+		from = PlainDate{Year: y, Month: mo, Day: 1}
+	}
+	to := PlainDate{Year: from.Year, Month: from.Month, Day: DaysInMonth(from.Year, from.Month)}
+	out := &BillingCalendar{
+		Description: "已记付款按付款日期；今天起按周期展开的预计扣费（已付覆盖期去重）；扣费日已过未记付款为 overdue，续费状态未知为 unconfirmed。合计 = 已付 + 待付，缺汇率的币种不计入换算合计",
+		Month:       from.YearMonthString(), From: from.String(), To: to.String(), Today: d.today.String(),
+		Days: []CalendarDay{},
+	}
+	if target != "" {
+		out.DisplayCurrency = &target
+	}
+	byDay := map[string][]CalendarEntry{}
+	var paid, remaining currencySums
+	subByID := map[string]*subWithService{}
+	for i := range d.subs {
+		subByID[d.subs[i].sub.ID] = &d.subs[i]
+	}
+	convert := func(amount *string, currency *string) (*ConvertedAmount, error) {
+		if target == "" || amount == nil {
+			return nil, nil
+		}
+		conv, _, err := d.book.convertOne(*amount, currency, target)
+		return conv, err
+	}
+	base := func(s *subWithService, date PlainDate, kind string) CalendarEntry {
+		return CalendarEntry{
+			Date: date.String(), Kind: kind, SubscriptionID: s.sub.ID, ServiceID: s.sub.ServiceID, Title: d.title(s),
+			AutoRenew: s.sub.AutoRenew, AutoCharge: AutoChargeEnabled(&s.sub), ServiceVisual: d.visuals[s.sub.ServiceID],
+		}
+	}
+
+	// 1. 已记付款（含自动记账、待核对）和退款
+	for i := range d.payments {
+		p := &d.payments[i]
+		s, ok := subByID[p.SubscriptionID]
+		if !ok || !truthy(p.PaidAt) {
+			continue
+		}
+		day, err := FlexToPlainDate(*p.PaidAt, d.tz)
+		if err != nil {
+			return nil, err
+		}
+		if day.Compare(from) < 0 || day.Compare(to) > 0 {
+			continue
+		}
+		kind := "payment"
+		if p.Kind == "refund" {
+			kind = "refund"
+		}
+		e := base(s, day, kind)
+		amount, currency := p.Amount, p.Currency
+		e.Amount, e.Currency = &amount, currency
+		e.PaymentID, e.Confirmation = strPtr(p.ID), strPtr(p.Confirmation)
+		if e.Converted, err = convert(e.Amount, currency); err != nil {
+			return nil, err
+		}
+		if isConfirmed(p) {
+			units, err := SignedUnits(p)
+			if err != nil {
+				return nil, err
+			}
+			paid.add(currency, units)
+			if kind == "payment" {
+				out.BillCount++
+			}
+		}
+		byDay[e.Date] = append(byDay[e.Date], e)
+	}
+
+	// 2. 预计扣费（今天起）、overdue、unconfirmed
+	startProj := from
+	if startProj.Compare(d.today) < 0 {
+		startProj = d.today
+	}
+	for i := range d.subs {
+		s := &d.subs[i]
+		sub := &s.sub
+		if startProj.Compare(to) <= 0 {
+			charges, _, err := projectCharges(sub, d.bySub[sub.ID], d.tz, startProj, to)
+			if err != nil {
+				return nil, err
+			}
+			for _, ch := range charges {
+				e := base(s, ch.date, "scheduled")
+				amount, err := NormalizeDecimal(ch.amount)
+				if err != nil {
+					return nil, err
+				}
+				e.Amount, e.Currency, e.Projected = &amount, ch.currency, ch.occurrence > 1
+				if e.Converted, err = convert(e.Amount, ch.currency); err != nil {
+					return nil, err
+				}
+				units, err := ToUnits(ch.amount)
+				if err != nil {
+					return nil, err
+				}
+				remaining.add(ch.currency, units)
+				out.BillCount++
+				byDay[e.Date] = append(byDay[e.Date], e)
+			}
+		}
+		if !projectable(sub) || !truthy(sub.NextChargeAt) || (sub.AutoRenew != "on" && sub.AutoRenew != "unknown") {
+			continue
+		}
+		next, err := FlexToPlainDate(*sub.NextChargeAt, d.tz)
+		if err != nil {
+			return nil, err
+		}
+		if next.Compare(from) < 0 || next.Compare(to) > 0 {
+			continue
+		}
+		kind := "unconfirmed"
+		if sub.AutoRenew == "on" {
+			// 今天及以后的已在预计扣费里
+			if next.Compare(d.today) >= 0 {
+				continue
+			}
+			kind = "overdue"
+		}
+		spans, err := confirmedSpans(d.bySub[sub.ID], d.tz)
+		if err != nil {
+			return nil, err
+		}
+		endEx := next.AddDays(1)
+		if months, ok := CycleMonths(sub.BillingCycle, sub.BillingCycleMonths); ok {
+			anchor := "same_day"
+			if truthy(sub.CycleAnchor) {
+				anchor = *sub.CycleAnchor
+			}
+			endEx = addAnchoredMonths(next, months, anchor, cycleAnchorDay(sub, next, d.tz))
+		}
+		if spansCover(spans, next, endEx) {
+			continue
+		}
+		e := base(s, next, kind)
+		amount, currency, _ := forecastPrice(sub)
+		if truthy(amount) {
+			normalized, err := NormalizeDecimal(*amount)
+			if err != nil {
+				return nil, err
+			}
+			e.Amount, e.Currency = &normalized, currency
+			if e.Converted, err = convert(e.Amount, currency); err != nil {
+				return nil, err
+			}
+			if kind == "overdue" {
+				units, err := ToUnits(*amount)
+				if err != nil {
+					return nil, err
+				}
+				remaining.add(currency, units)
+			}
+		}
+		out.BillCount++
+		byDay[e.Date] = append(byDay[e.Date], e)
+	}
+
+	// 3. 非扣费事件（到期、取消截止、领取 / 激活截止、积分失效）
+	if q.IncludeNonBilling {
+		events, err := CollectEvents(c)
+		if err != nil {
+			return nil, err
+		}
+		for _, ev := range events {
+			if ev.EventType == "charge" {
+				continue
+			}
+			s, ok := subByID[ev.SubscriptionID]
+			if !ok {
+				continue
+			}
+			day, err := FlexToPlainDate(ev.EventAt, d.tz)
+			if err != nil {
+				return nil, err
+			}
+			if day.Compare(from) < 0 || day.Compare(to) > 0 {
+				continue
+			}
+			e := base(s, day, "event")
+			e.EventType = strPtr(ev.EventType)
+			e.EventLabel = strPtr(EventLabels[ev.EventType])
+			if ev.Title != "" {
+				e.Title = ev.Title
+			}
+			byDay[e.Date] = append(byDay[e.Date], e)
+		}
+	}
+
+	if out.Summary.Paid, err = d.summarize(&paid, target); err != nil {
+		return nil, err
+	}
+	if out.Summary.Remaining, err = d.summarize(&remaining, target); err != nil {
+		return nil, err
+	}
+	var total currencySums
+	for _, part := range []*currencySums{&paid, &remaining} {
+		for _, k := range part.keys {
+			total.add(currencyPtr(k), new(big.Int).Set(part.sums[k]))
+		}
+	}
+	if out.Summary.Total, err = d.summarize(&total, target); err != nil {
+		return nil, err
+	}
+
+	keys := make([]string, 0, len(byDay))
+	for k := range byDay {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	kindRank := map[string]int{"overdue": 0, "unconfirmed": 1, "scheduled": 2, "payment": 3, "refund": 4, "event": 5}
+	for _, k := range keys {
+		entries := byDay[k]
+		sort.SliceStable(entries, func(i, j int) bool {
+			if a, b := kindRank[entries[i].Kind], kindRank[entries[j].Kind]; a != b {
+				return a < b
+			}
+			return jscompat.LocaleCompare(entries[i].Title, entries[j].Title) < 0
+		})
+		out.Days = append(out.Days, CalendarDay{Date: k, Entries: entries})
+	}
+	return out, nil
+}

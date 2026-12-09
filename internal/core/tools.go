@@ -41,6 +41,16 @@ var toolSchemas = map[string]*zObject{
 		field("forecast_days", zopt(znum().int().min(1).max(3650))),
 		field("display_currency", zopt(znull(zstr()))),
 	),
+	"get_spending_analytics": zstripObject(
+		field("months_back", zdescribe(zopt(znum().int().min(1).max(24)), "本月之前的月数，默认 12")),
+		field("months_forward", zdescribe(zopt(znum().int().min(1).max(24)), "含本月往后的月数，默认 12")),
+		field("display_currency", zopt(znull(zstr()))),
+	),
+	"get_billing_calendar": zstripObject(
+		field("month", zdescribe(zopt(zstr()), "月份 YYYY-MM，默认本月")),
+		field("include_non_billing", zdescribe(zopt(zbool()), "同时列出到期、取消截止等非扣费事件")),
+		field("display_currency", zopt(znull(zstr()))),
+	),
 	"get_service_links": zstripObject(
 		field("service_id", zopt(zstr())),
 		field("subscription_id", zopt(zstr())),

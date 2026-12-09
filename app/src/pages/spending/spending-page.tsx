@@ -1,37 +1,32 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import {
-  CalendarClock,
-  CircleHelp,
-  CloudOff,
-  Coins,
-  LayoutGrid,
-  Plus,
-  RotateCw,
-} from "lucide-react";
+import { CircleHelp, CloudOff, LayoutGrid, Plus, RotateCw } from "lucide-react";
 import { mosaicData } from "@/components/mosaic/mosaic-data";
 import { MosaicLegend, MosaicRestRows, SpendMosaic } from "@/components/mosaic/spend-mosaic";
-import { ConversionNote, CurrencyLines, Money } from "@/components/money/money";
+import { ConversionNote } from "@/components/money/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tip } from "@/components/ui/tooltip";
-import { shortDate, todayIso } from "@/lib/format";
 import { useOverlay } from "@/lib/overlay";
 import { useDesktopLayout } from "@/lib/platform";
 import { errorMessage, keys } from "@/lib/queries";
 import { useSubscriptionList } from "@/lib/subscriptions";
-import { SpendSummary } from "./spend-summary";
-import { noteFor, useThisMonth, useThisYear } from "./spending-queries";
+import { chartBasis, originalCurrencies, rangeOf } from "./analytics-data";
+import { CategoryDonut } from "./category-donut";
+import { CurrencyBreakdown } from "./currency-breakdown";
+import { SpendHeroCard } from "./spend-hero-card";
+import { noteFor, useSpendingAnalytics, useThisMonth } from "./spending-queries";
+import { SpendingRanking } from "./spending-ranking";
 import { TrendPanel } from "./trend-chart";
 
-// 花费页（.ui/layouts.md、Subnook §6.4）：
-// - 头部：本月实付和未来 30 天预计分开显示（每个币种一行），今年实付；换算合计只作附注。
+// 花费页（.ui/layouts.md「花费」、Subnook §6）：
+// - 支出总览卡：今年周均 / 月均 / 合计和未来 7 天 / 30 天 / 一年（与首页同一张卡）。
+// - 24 个月柱状图：点一列选中这个月（?month=YYYY-MM），下方分类环形图、花费排行、按原始币种都只看这个月；
+//   未选时是「未来一年」。图表下方保留「未计入」「无法预计」两个台账缺口入口。
 // - 月均拼图：每个币种一块，表示当前订阅的月均结构，不随选中的月份变化；无法折算、由权益包承担各一行。
-// - 近 6 个月实付：点柱子看这个月各币种的实付（?month=）。
-// - 未来 30 天预计扣费的明细，金额或日期未知的单列。
-// 桌面整页在一栏里滚动（顶栏和导航不动）；手机整页滚动。
+// 手机单栏、整页滚动；桌面 12 列网格，整页在一栏里滚动（顶栏和导航不动）。
 
 const route = getRouteApi("/app/spending");
 
@@ -42,14 +37,23 @@ export function SpendingPage() {
   const selectMonth = (month: string | undefined) =>
     void navigate({ to: "/spending", search: { month }, replace: true });
   const month = useThisMonth();
+  const analytics = useSpendingAnalytics();
   const queryClient = useQueryClient();
+  const [picked, setPicked] = useState<string>();
 
-  // 本月都没加载到（服务器连不上等）：整页说明原因并给重试，不留一排空面板
-  if (month.isError && !month.data) {
+  const data = analytics.data;
+  const currencies = useMemo(() => (data ? originalCurrencies(data.months) : []), [data]);
+  const basis = useMemo(() => (data ? chartBasis(data, picked) : null), [data, picked]);
+  const range = useMemo(() => (data ? rangeOf(data, search.month) : null), [data, search.month]);
+
+  // 都没加载到（服务器连不上等）：整页说明原因并给重试，不留一排空面板
+  const failed = (month.isError && !month.data) || (analytics.isError && !data);
+  if (failed) {
+    const error = month.isError ? month.error : analytics.error;
     return (
       <EmptyState
         icon={CloudOff}
-        text={`花费加载失败：${errorMessage(month.error)}`}
+        text={`花费加载失败：${errorMessage(error)}`}
         className={desktop ? "h-full" : "pt-16"}
         action={{
           label: "重试",
@@ -63,31 +67,38 @@ export function SpendingPage() {
 
   const trend = (
     <TrendPanel
-      selected={search.month}
+      data={data}
+      basis={basis}
+      range={range}
+      currencies={currencies}
+      onPickCurrency={setPicked}
       onSelect={selectMonth}
-      className={desktop ? "col-span-8" : undefined}
+      desktop={desktop}
+      className={desktop ? "col-span-12" : undefined}
     />
   );
 
   if (!desktop) {
     return (
       <div className="grid gap-3">
-        <SpendSummary />
-        <MosaicPanel desktop={false} />
+        <SpendHeroCard variant="spending" />
         {trend}
-        <ForecastPanel />
-        <YearPanel />
+        <CategoryDonut range={range} basis={basis} desktop={false} />
+        <SpendingRanking range={range} />
+        <CurrencyBreakdown range={range} />
+        <MosaicPanel desktop={false} />
       </div>
     );
   }
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-12 content-start items-start gap-3.5 px-6 pt-5 pb-10">
-        <SpendSummary className="col-span-7" />
-        <YearPanel className="col-span-5" />
-        <MosaicPanel desktop className="col-span-12" />
+      <div className="mx-auto grid max-w-[1240px] grid-cols-12 content-start gap-3.5 px-6 pt-5 pb-10">
+        <SpendHeroCard variant="spending" className="col-span-12" />
         {trend}
-        <ForecastPanel className="col-span-4" />
+        <CategoryDonut range={range} basis={basis} desktop className="col-span-6" />
+        <SpendingRanking range={range} className="col-span-6" />
+        <CurrencyBreakdown range={range} className="col-span-5" />
+        <MosaicPanel desktop className="col-span-7" />
       </div>
     </div>
   );
@@ -158,105 +169,6 @@ function MosaicPanel({ desktop, className }: { desktop: boolean; className?: str
           <MosaicLegend blocks={data.blocks} />
           <MosaicRestRows unknown={data.unknown} viaParent={data.viaParent} onOpen={open} />
           <ConversionNote converted={monthly ? noteFor(monthly.totals, monthly.converted) : null} />
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-function YearPanel({ className }: { className?: string }) {
-  const year = useThisYear();
-  const data = year.data?.actual;
-  return (
-    <Panel
-      title="今年实付"
-      icon={Coins}
-      className={className}
-      tag={
-        <span className="num ml-1 rounded-[6px] bg-sunk px-1.5 text-[13px] text-ink-2">
-          {todayIso().slice(0, 4)}
-        </span>
-      }
-    >
-      {data ? (
-        <div className="grid gap-1">
-          <CurrencyLines totals={data.totals} size="lg" empty="今年还没有付款记录" />
-          <ConversionNote converted={noteFor(data.totals, data.converted)} />
-        </div>
-      ) : (
-        <Skeleton className="h-8 w-32" />
-      )}
-    </Panel>
-  );
-}
-
-function ForecastPanel({ className }: { className?: string }) {
-  const navigate = useNavigate();
-  const month = useThisMonth();
-  const forecast = month.data?.forecast;
-  const open = (id: string) => void navigate({ to: "/subscriptions/$id", params: { id } });
-  const items = [...(forecast?.items ?? [])].sort((a, b) =>
-    a.next_charge_at.localeCompare(b.next_charge_at),
-  );
-  return (
-    <Panel
-      title="30 天预计扣费"
-      icon={CalendarClock}
-      count={forecast ? items.length : undefined}
-      className={className}
-    >
-      {!forecast ? (
-        <div className="grid gap-2">
-          <Skeleton className="h-9" />
-          <Skeleton className="h-9" />
-          <Skeleton className="h-9" />
-        </div>
-      ) : (
-        <div className="grid gap-2">
-          {items.length === 0 ? (
-            <p className="py-2 text-[14px] text-ink-3">30 天内没有可预计的扣费</p>
-          ) : (
-            <ul className="grid">
-              {items.map((item) => (
-                <li key={`${item.subscription_id}-${item.next_charge_at}`}>
-                  <button
-                    type="button"
-                    onClick={() => open(item.subscription_id)}
-                    className="grid min-h-11 w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[8px] px-1.5 text-left hover:bg-sunk desk:min-h-9"
-                  >
-                    <span className="num text-[16px] text-ink-2">
-                      {shortDate(item.next_charge_at) ?? item.next_charge_at}
-                    </span>
-                    <span className="truncate text-[14px]">{item.title}</span>
-                    <Money amount={item.amount} currency={item.currency} className="text-[17px]" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {forecast.pending.length > 0 && (
-            <div className="grid gap-0.5 border-t border-line pt-2">
-              <p className="flex items-center gap-1.5 text-[12.5px] text-ink-3">
-                <CircleHelp aria-hidden className="size-3.5" />
-                金额或日期未知
-                <span className="num text-[14px] text-ink-2">{forecast.pending.length}</span>
-              </p>
-              {forecast.pending.map((p) => (
-                <Tip key={p.subscription_id} content={p.reason} side="top">
-                  <button
-                    type="button"
-                    onClick={() => open(p.subscription_id)}
-                    className="flex min-h-10 items-center gap-2 rounded-[8px] px-1.5 text-left text-[13.5px] text-ink-2 hover:bg-sunk hover:text-ink desk:min-h-8"
-                  >
-                    <span className="min-w-0 flex-1 truncate">{p.title}</span>
-                    {p.next_charge_at && (
-                      <span className="num text-[15px]">{shortDate(p.next_charge_at)}</span>
-                    )}
-                  </button>
-                </Tip>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </Panel>

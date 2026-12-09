@@ -4,6 +4,7 @@ import { label } from "./labels";
 import { notify } from "./toast";
 import type {
   Account,
+  PresetCatalog,
   Category,
   EntityType,
   Meta,
@@ -42,6 +43,11 @@ export const keys = {
   balances: (subscriptionId: string) => ["balances", subscriptionId] as const,
   upcoming: ["upcoming"] as const,
   spending: ["spending"] as const,
+  // 以 spending 开头：写操作后随 invalidateData 一起刷新
+  spendingAnalytics: ["spending", "analytics"] as const,
+  calendar: (month: string, events: boolean) => ["calendar", month, events] as const,
+  presets: ["presets"] as const,
+  ratesStatus: ["rates-status"] as const,
   jobs: (query: Record<string, unknown>) => ["reminder-jobs", query] as const,
   settings: ["settings"] as const,
   tokens: ["tokens"] as const,
@@ -49,8 +55,8 @@ export const keys = {
   audit: (query: Record<string, unknown>) => ["audit", query] as const,
 };
 
-// 不属于业务数据的查询：写操作后不需要刷新
-const LOCAL_KEYS = new Set<unknown>(["connection", "theme", "session", "meta"]);
+// 不属于业务数据的查询：写操作后不需要刷新（预设目录是随服务端发布的静态数据）
+const LOCAL_KEYS = new Set<unknown>(["connection", "theme", "session", "meta", "presets"]);
 
 // 通用列表最多 100 条一页；管理页需要完整列表时按游标取完
 export async function listAll<T = Row>(
@@ -104,6 +110,10 @@ export const useMetaSchema = (type: EntityType) =>
     queryFn: () => api.metaSchema(type),
     staleTime: Infinity,
   });
+
+/** 服务预设目录（约 290 条，随服务端发布），整个运行期间只取一次。 */
+export const usePresets = () =>
+  useQuery<PresetCatalog>({ queryKey: keys.presets, queryFn: api.presets, staleTime: Infinity });
 
 export const useSettings = () =>
   useQuery<Settings>({ queryKey: keys.settings, queryFn: api.settings });

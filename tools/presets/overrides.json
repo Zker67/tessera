@@ -1,0 +1,170 @@
+{
+  "anthropicapi": {
+    "aliases": ["Anthropic", "Claude API", "Anthropic Console"],
+    "credit_based": true,
+    "manage_url": "https://console.anthropic.com/settings/billing"
+  },
+  "characterai": {
+    "aliases": ["c.ai", "角色扮演"],
+    "credit_based": false
+  },
+  "chatgpt": {
+    "aliases": ["OpenAI", "GPT", "Codex"],
+    "credit_based": false
+  },
+  "chatgptpro": {
+    "aliases": ["OpenAI", "GPT", "ChatGPT", "Codex"],
+    "credit_based": false
+  },
+  "claude": {
+    "aliases": ["Anthropic", "Claude Code", "克劳德"],
+    "credit_based": false,
+    "manage_url": "https://claude.ai/settings/billing"
+  },
+  "claudemax": {
+    "aliases": ["Anthropic", "Claude", "Claude Code", "克劳德"],
+    "credit_based": false,
+    "manage_url": "https://claude.ai/settings/billing"
+  },
+  "cloudflare": {
+    "aliases": ["CF", "Workers", "Pages"],
+    "manage_url": "https://dash.cloudflare.com/?to=/:account/billing"
+  },
+  "copilot": {
+    "aliases": ["Copilot Pro", "代码补全"],
+    "credit_based": false,
+    "manage_url": "https://github.com/settings/billing",
+    "website_url": "https://github.com/features/copilot"
+  },
+  "copilotproplus": {
+    "aliases": ["GitHub Copilot", "Copilot", "代码补全"],
+    "credit_based": false,
+    "manage_url": "https://github.com/settings/billing",
+    "website_url": "https://github.com/features/copilot"
+  },
+  "cursor": {
+    "aliases": ["Anysphere", "AI 编辑器"],
+    "credit_based": true,
+    "manage_url": "https://cursor.com/dashboard"
+  },
+  "deepl": {
+    "aliases": ["翻译"],
+    "credit_based": false
+  },
+  "deepseekapi": {
+    "aliases": ["DeepSeek", "深度求索"],
+    "credit_based": true,
+    "manage_url": "https://platform.deepseek.com/top_up"
+  },
+  "elevenlabs": {
+    "aliases": ["11labs", "语音合成", "TTS"],
+    "credit_based": true
+  },
+  "flyio": {
+    "aliases": ["Fly"]
+  },
+  "g_server": {
+    "aliases": ["VPS", "服务器", "云主机"]
+  },
+  "gamma": {
+    "aliases": ["Gamma.app", "AI PPT", "幻灯片"],
+    "credit_based": true
+  },
+  "gemini": {
+    "aliases": ["Gemini Advanced", "Google One AI Premium", "谷歌", "双子座"],
+    "credit_based": false
+  },
+  "geminiapi": {
+    "aliases": ["Google AI Studio", "Gemini", "谷歌"],
+    "credit_based": true,
+    "manage_url": "https://console.cloud.google.com/billing"
+  },
+  "githubpro": {
+    "aliases": ["GitHub"],
+    "manage_url": "https://github.com/settings/billing"
+  },
+  "grammarly": {
+    "aliases": ["语法检查"],
+    "credit_based": false
+  },
+  "grok": {
+    "aliases": ["xAI", "Grok"],
+    "credit_based": false
+  },
+  "hetzner": {
+    "aliases": ["VPS", "服务器"]
+  },
+  "jimeng": {
+    "aliases": ["即梦", "Dreamina", "剪映", "AI 视频", "AI 绘画"],
+    "credit_based": true
+  },
+  "kling": {
+    "aliases": ["Kling", "可灵", "快手", "AI 视频"],
+    "credit_based": true
+  },
+  "linear": {
+    "aliases": ["项目管理", "Issue"]
+  },
+  "lovable": {
+    "aliases": ["Lovable.dev", "AI 建站"],
+    "credit_based": true
+  },
+  "midjourney": {
+    "aliases": ["MJ", "AI 绘画"],
+    "credit_based": true,
+    "manage_url": "https://www.midjourney.com/account"
+  },
+  "mscopilot": {
+    "aliases": ["Microsoft Copilot", "微软"],
+    "credit_based": false
+  },
+  "openaiapi": {
+    "aliases": ["OpenAI", "GPT API", "OpenAI Platform"],
+    "credit_based": true,
+    "manage_url": "https://platform.openai.com/settings/organization/billing/overview"
+  },
+  "openrouter": {
+    "aliases": ["模型聚合", "API 中转"],
+    "credit_based": true,
+    "manage_url": "https://openrouter.ai/settings/credits"
+  },
+  "perplexity": {
+    "aliases": ["PPLX", "AI 搜索"],
+    "credit_based": false
+  },
+  "poe": {
+    "aliases": ["Quora", "积分"],
+    "credit_based": true
+  },
+  "railway": {
+    "aliases": ["Railway.app", "部署"],
+    "credit_based": true
+  },
+  "replit": {
+    "aliases": ["Replit Agent"],
+    "credit_based": true
+  },
+  "runway": {
+    "aliases": ["Runway ML", "AI 视频"],
+    "credit_based": true
+  },
+  "suno": {
+    "aliases": ["AI 音乐"],
+    "credit_based": true
+  },
+  "supabase": {
+    "aliases": ["Postgres", "数据库"],
+    "manage_url": "https://supabase.com/dashboard/org/_/billing"
+  },
+  "v0": {
+    "aliases": ["Vercel v0", "v0.dev"],
+    "credit_based": true
+  },
+  "vercel": {
+    "aliases": ["部署"]
+  },
+  "windsurf": {
+    "aliases": ["Codeium", "AI 编辑器"],
+    "credit_based": true
+  }
+}

@@ -87,6 +87,25 @@ var toolDefs = []toolDef{
 			}
 			return core.GetSpendingSummary(c.ctx, q)
 		}},
+	{name: "get_spending_analytics", description: "按月统计花费：过去和未来各若干个月（默认共 24 个月）每月的已付 + 预计扣费，按分类、订阅、原始币种拆分，另给未来一年汇总和统一换算总览；缺汇率的不计入换算合计",
+		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
+			q := core.AnalyticsQuery{MonthsBack: optional(a.Value("months_back")), MonthsForward: optional(a.Value("months_forward"))}
+			if v, ok := a.Get("display_currency"); ok {
+				dc, _ := v.(string)
+				q.DisplayCurrency = &dc
+			}
+			return core.GetSpendingAnalytics(c.ctx, q)
+		}},
+	{name: "get_billing_calendar", description: "账单日历：某个月每天的已记付款、预计扣费、扣费日已过未记付款（overdue）和续费状态未知（unconfirmed），附月度合计 / 已付 / 待付；可叠加到期等事件",
+		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
+			q := core.CalendarQuery{Month: str(a.Value("month"))}
+			q.IncludeNonBilling, _ = a.Value("include_non_billing").(bool)
+			if v, ok := a.Get("display_currency"); ok {
+				dc, _ := v.(string)
+				q.DisplayCurrency = &dc
+			}
+			return core.GetBillingCalendar(c.ctx, q)
+		}},
 	{name: "get_service_links", description: "获取功能、管理、取消续费、定价等入口及适用范围（服务默认或订阅专属）",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
 			return core.GetServiceLinks(c.ctx, core.ServiceLinksQuery{
