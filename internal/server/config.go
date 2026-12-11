@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Zker67/tessera/internal/jscompat"
@@ -38,6 +40,82 @@ type Config struct {
 	RatesAutoSync bool
 	RatesURL      string
 	RatesInterval time.Duration
+	// 定时备份（2026-12-10）：BackupInterval 为 0 表示关闭（默认）；BackupKeep 是保留的自动备份份数，0 表示不清理
+	BackupInterval time.Duration
+	BackupKeep     int
+	// TrustedProxies 决定登录限速取哪个来源地址：沿 X-Forwarded-For 从右往左跳过这些代理
+	TrustedProxies *TrustedProxies
+}
+
+// TrustedProxies 是可信代理的地址范围。Loopback / Private 对应关键字 loopback、private。
+type TrustedProxies struct {
+	Loopback bool
+	Private  bool
+	Prefixes []netip.Prefix
+}
+
+// Trusts 判断一个地址（不带端口）是否是可信代理；解析不了的地址不可信。t 为 nil 时只信任回环地址。
+func (t *TrustedProxies) Trusts(addr string) bool {
+	ip, err := netip.ParseAddr(addr)
+	if err != nil {
+		return false
+	}
+	ip = ip.Unmap()
+	if t == nil {
+		return ip.IsLoopback()
+	}
+	if (t.Loopback && ip.IsLoopback()) || (t.Private && ip.IsPrivate()) {
+		return true
+	}
+	for _, p := range t.Prefixes {
+		if p.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseTrustedProxies 解析逗号分隔的列表：关键字 loopback、private，或者 IP、CIDR；空串按 loopback。
+func parseTrustedProxies(raw string) (*TrustedProxies, error) {
+	t := &TrustedProxies{}
+	if strings.TrimSpace(raw) == "" {
+		t.Loopback = true
+		return t, nil
+	}
+	for _, item := range strings.Split(raw, ",") {
+		item = strings.TrimSpace(item)
+		switch {
+		case item == "":
+			continue
+		case strings.EqualFold(item, "loopback"):
+			t.Loopback = true
+		case strings.EqualFold(item, "private"):
+			t.Private = true
+		case strings.Contains(item, "/"):
+			p, err := netip.ParsePrefix(item)
+			if err != nil {
+				return nil, fmt.Errorf("TESSERA_TRUSTED_PROXIES 里的 %q 不是有效的 CIDR", item)
+			}
+			t.Prefixes = append(t.Prefixes, p.Masked())
+		default:
+			ip, err := netip.ParseAddr(item)
+			if err != nil {
+				return nil, fmt.Errorf("TESSERA_TRUSTED_PROXIES 里的 %q 不是 loopback、private、IP 或 CIDR", item)
+			}
+			ip = ip.Unmap()
+			t.Prefixes = append(t.Prefixes, netip.PrefixFrom(ip, ip.BitLen()))
+		}
+	}
+	return t, nil
+}
+
+// intEnv 读取一个整数环境变量，必须在 [min, max] 之间。
+func intEnv(name, raw string, min, max int) (int, error) {
+	n := jscompat.StringToNumber(raw)
+	if math.IsNaN(n) || n != math.Trunc(n) || n < float64(min) || n > float64(max) {
+		return 0, fmt.Errorf("%s 应为 %d–%d 的整数，实际为 %q", name, min, max, raw)
+	}
+	return int(n), nil
 }
 
 // DefaultRatesURL 是默认的汇率源：open.er-api.com 免费接口，不需要 key，以 USD 为基准每日更新。
@@ -57,6 +135,9 @@ var ErrPassword = errors.New("请设置环境变量 TESSERA_PASSWORD（访问密
 //   - TESSERA_RATES_AUTO_SYNC：等于 "false" 时关闭自动拉取汇率，默认开启
 //   - TESSERA_RATES_URL：汇率接口地址，默认 DefaultRatesURL
 //   - TESSERA_RATES_INTERVAL_HOURS：自动拉取间隔（小时，1–720 的整数），默认 24
+//   - TESSERA_BACKUP_INTERVAL_HOURS：定时备份间隔（小时，0–720 的整数），默认 0 即关闭
+//   - TESSERA_BACKUP_KEEP：保留的自动备份份数（0–1000 的整数），默认 14，0 表示不清理
+//   - TESSERA_TRUSTED_PROXIES：可信代理，逗号分隔的 loopback、private、IP 或 CIDR，默认 loopback
 func LoadConfig(lookup func(string) (string, bool)) (*Config, error) {
 	if lookup == nil {
 		lookup = os.LookupEnv
@@ -100,6 +181,17 @@ func LoadConfig(lookup func(string) (string, bool)) (*Config, error) {
 		return nil, fmt.Errorf("TESSERA_RATES_INTERVAL_HOURS 应为 1–720 的整数，实际为 %q", rawHours)
 	}
 	cfg.RatesInterval = time.Duration(hours) * time.Hour
+	backupHours, err := intEnv("TESSERA_BACKUP_INTERVAL_HOURS", get("TESSERA_BACKUP_INTERVAL_HOURS", "0"), 0, 720)
+	if err != nil {
+		return nil, err
+	}
+	cfg.BackupInterval = time.Duration(backupHours) * time.Hour
+	if cfg.BackupKeep, err = intEnv("TESSERA_BACKUP_KEEP", get("TESSERA_BACKUP_KEEP", "14"), 0, 1000); err != nil {
+		return nil, err
+	}
+	if cfg.TrustedProxies, err = parseTrustedProxies(get("TESSERA_TRUSTED_PROXIES", "")); err != nil {
+		return nil, err
+	}
 	if url := get("NTFY_URL", ""); url != "" {
 		cfg.Ntfy = &NtfyConfig{URL: url, Token: get("NTFY_TOKEN", "")}
 	}

@@ -51,20 +51,23 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 
 服务端**只读环境变量，不读 `.env` 文件**。本机运行时在命令前写变量，或者 `set -a; . ./my.env; set +a` 导出后再启动；部署时由 compose 的 `env_file` 注入。
 
-| 变量                            | 默认值                      | 说明                                                              |
-| ------------------------------- | --------------------------- | ----------------------------------------------------------------- |
-| `TESSERA_PASSWORD`              | 无（必填）                  | 访问密码，至少 8 个字符。缺少时服务拒绝启动                       |
-| `TESSERA_DATA_DIR`              | `data`（相对于启动目录）    | 数据目录：数据库 `tessera.db` 和在线备份 `backups/`               |
-| `TESSERA_TIMEZONE`              | `Asia/Shanghai`             | 没有时区的日期按此时区换算；可在客户端设置里覆盖                  |
-| `PORT`                          | `3000`                      | 监听端口                                                          |
-| `HOST`                          | `127.0.0.1`                 | 监听地址；容器内为 `0.0.0.0`，手机直连电脑调试时也用它            |
-| `COOKIE_SECURE`                 | `false`                     | 部署在 HTTPS 反向代理后面时设为 `true`                            |
-| `NTFY_URL`                      | 无                          | ntfy topic 完整地址；不设置时 ntfy 渠道的提醒会失败并记录原因     |
-| `NTFY_TOKEN`                    | 无                          | 私有 ntfy 服务的访问令牌                                          |
-| `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`                     | 提醒调度间隔                                                      |
-| `TESSERA_RATES_AUTO_SYNC`       | `true`                      | 设为 `false` 关闭自动拉取汇率（仍可在资料页「立即更新」）         |
-| `TESSERA_RATES_URL`             | open.er-api.com 的 USD 接口 | 以 USD 为基准的汇率接口（open.er-api.com 格式）                   |
-| `TESSERA_RATES_INTERVAL_HOURS`  | `24`                        | 自动拉取间隔（1–720 小时）；失败后 1 小时内不重试，不覆盖已有汇率 |
+| 变量                            | 默认值                                        | 说明                                                                        |
+| ------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
+| `TESSERA_PASSWORD`              | 无（必填）                                    | 访问密码，至少 8 个字符。缺少时服务拒绝启动                                 |
+| `TESSERA_DATA_DIR`              | `data`（相对于启动目录）                      | 数据目录：数据库 `tessera.db` 和在线备份 `backups/`                         |
+| `TESSERA_TIMEZONE`              | `Asia/Shanghai`                               | 没有时区的日期按此时区换算；可在客户端设置里覆盖                            |
+| `PORT`                          | `3000`                                        | 监听端口                                                                    |
+| `HOST`                          | `127.0.0.1`                                   | 监听地址；容器内为 `0.0.0.0`，手机直连电脑调试时也用它                      |
+| `COOKIE_SECURE`                 | `false`                                       | 部署在 HTTPS 反向代理后面时设为 `true`                                      |
+| `NTFY_URL`                      | 无                                            | ntfy topic 完整地址；不设置时 ntfy 渠道的提醒会失败并记录原因               |
+| `NTFY_TOKEN`                    | 无                                            | 私有 ntfy 服务的访问令牌                                                    |
+| `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`                                       | 提醒调度间隔                                                                |
+| `TESSERA_RATES_AUTO_SYNC`       | `true`                                        | 设为 `false` 关闭自动拉取汇率（仍可在资料页「立即更新」）                   |
+| `TESSERA_RATES_URL`             | open.er-api.com 的 USD 接口                   | 以 USD 为基准的汇率接口（open.er-api.com 格式）                             |
+| `TESSERA_RATES_INTERVAL_HOURS`  | `24`                                          | 自动拉取间隔（1–720 小时）；失败后 1 小时内不重试，不覆盖已有汇率           |
+| `TESSERA_BACKUP_INTERVAL_HOURS` | `0`（关闭）                                   | 定时备份间隔（0–720 小时），大于 0 时开启，见[备份与恢复](#备份与恢复)      |
+| `TESSERA_BACKUP_KEEP`           | `14`                                          | 保留的自动备份份数（0–1000），0 表示不清理；手动备份不受影响                |
+| `TESSERA_TRUSTED_PROXIES`       | `loopback`（compose 里是 `loopback,private`） | 登录限速取来源地址时跳过的代理：`loopback`、`private`、IP 或 CIDR，逗号分隔 |
 
 部署用的模板是 `deploy/.env.example`。逐项的校验规则见 [internal/server/README.md](../internal/server/README.md#环境变量)。
 
@@ -77,7 +80,15 @@ G6 删除 Node 代码前，原来的数据目录原样移出了仓库，放在�
 | `C:\Users\Windows\.tessera\data-from-node\` | 原数据目录原样搬出：`tessera.db`、`tessera.db-wal`、`tessera.db-shm`，以及演示库 `demo/tessera.db` |
 | `C:\Users\Windows\.tessera\node-server.env` | Node 版本地开发用的环境变量文件（含当时的访问密码），只在本机                                      |
 
-**这里没有业务数据**（2026-12-09 核对：服务、订阅、付款都是 0 条），目前只有仓库里的演示数据。首次部署从空库开始，不需要带上它。
+**这里没有业务数据**（2026-12-09 核对：服务、订阅、付款都是 0 条），部署时不需要带上它。真实数据在下面的本机真实库里。
+
+### 本机真实库
+
+| 位置                              | 内容                                                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `C:\Users\Windows\.tessera\data\` | 真实的订阅数据（2026-12-09 从 Notion 导入），首次部署要把它迁到服务器，做法见 [deploy/README.md](../deploy/README.md#带上现有数据) |
+
+本机启动真实库时 `TESSERA_DATA_DIR` 指向这个目录。演示库 `data/demo` 只放虚构数据，不要往里写真实数据，也不要把真实库放进仓库。
 
 以后要迁移一个已有的数据库时注意：数据可能还在 `tessera.db-wal` 里，**`tessera.db` 和 `tessera.db-wal` 必须放在一起复制**，只复制 `tessera.db` 会丢数据。Go 服务端打开旧库时会自动补上缺少的迁移。在本机试用时先复制一份，用副本启动：`TESSERA_DATA_DIR=<副本目录> TESSERA_PASSWORD=... go run ./cmd/tessera-server`。
 
@@ -130,7 +141,7 @@ vp run mygo:build:android
 
 ### 自动更新
 
-没有配置。MyGo 的签名自动更新从 GitHub Releases 拉取，本仓库没有远程、也不发布 Release。以后要开的步骤见 [app/README.md](../app/README.md#自动更新未配置)。
+没有配置。MyGo 的签名自动更新从 GitHub Releases 拉取；本仓库的远程 `Zker67/tessera` 是私有仓库，也没有发布 Release。以后要开的步骤见 [app/README.md](../app/README.md#自动更新未配置)。
 
 ## 测试与构建
 
@@ -177,16 +188,20 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 
 - 单个容器（`scratch` 镜像里只有 `tessera-server` 和 CA 证书），数据库放在数据卷 `tessera-data`（容器内 `/data`）。本地构建：`docker build -f deploy/Dockerfile .`。
 - 端口只绑定 `127.0.0.1`，由反向代理对外提供 HTTPS，并设 `COOKIE_SECURE=true`。
+- 登录限速按来源地址计数，`compose.yaml` 默认信任 `loopback,private` 以跳过 Docker 网关；前面套 Cloudflare 橙云时的配置见 [deploy/README.md](../deploy/README.md#真实来源地址)。
 - 升级时重新构建并启动，迁移自动执行。
 
-带上现有数据：目前没有需要带的数据（见上文 [Node 版留下的数据目录](#node-版留下的数据目录)），首次部署从空库开始。以后要迁移已有数据库时，把 `tessera.db` 和 `tessera.db-wal` 一起复制到服务器，在首次启动前放进数据卷，步骤见 [deploy/README.md](../deploy/README.md#带上现有数据)。也可以先在本机用副本启动 Go 服务端，在客户端"设置 → 数据"里做一次在线备份，得到一个已合并 WAL 的单文件，再上传这个文件。
+带上现有数据：首次部署要带上[本机真实库](#本机真实库)，不要从空库开始。把 `tessera.db` 和 `tessera.db-wal` 一起复制到服务器，在首次启动前放进数据卷，步骤见 [deploy/README.md](../deploy/README.md#带上现有数据)。也可以先在本机用副本启动 Go 服务端，在客户端"设置 → 数据"里做一次在线备份，得到一个已合并 WAL 的单文件，再上传这个文件。
 
 ## 备份与恢复
 
-| 方式                                                 | 内容                                     | 用途                 |
-| ---------------------------------------------------- | ---------------------------------------- | -------------------- |
-| 在线备份（客户端"设置 → 数据"或 `POST /api/backup`） | 完整的数据库文件副本，包含令牌哈希和会话 | 整库恢复             |
-| JSON 导出（客户端"设置 → 数据"或 `GET /api/export`） | 全部业务数据，不含令牌、会话             | 自己留存、查看或迁移 |
+| 方式                                                  | 内容                                                | 用途                 |
+| ----------------------------------------------------- | --------------------------------------------------- | -------------------- |
+| 在线备份（客户端"设置 → 数据"或 `POST /api/backup`）  | 完整的数据库文件副本，包含令牌哈希和会话            | 整库恢复             |
+| JSON 导出（客户端"设置 → 数据"或 `GET /api/export`）  | 全部业务数据，不含令牌、会话                        | 自己留存、查看或迁移 |
+| 定时备份（`TESSERA_BACKUP_INTERVAL_HOURS`，默认关闭） | 与在线备份相同，文件名 `tessera-auto-<UTC 时间>.db` | 不用记着手动点       |
+
+定时备份开启后，服务端启动时检查一次，之后每 30 分钟检查一次：距离最新一份自动备份满一个间隔就备份（按文件名里的时间判断，重启不会重复备份）。超过 `TESSERA_BACKUP_KEEP` 份时删除最旧的自动备份，手动备份不动。备份只写在服务器的数据目录里，异地保存要自己定期取回，例如 `docker compose cp tessera:/data/backups ./backups`。
 
 从备份恢复：停止服务 → 用备份文件替换数据目录里的 `tessera.db`，并删除 `tessera.db-wal`、`tessera.db-shm` → 启动。容器里的做法见 [deploy/README.md](../deploy/README.md#常用操作)。
 

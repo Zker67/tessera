@@ -245,7 +245,7 @@ func unauthorized(message string) error {
 }
 
 func (s *Server) login(q *request, rp *reply) error {
-	if err := s.limiter.hit(clientIP(q.r)); err != nil {
+	if err := s.limiter.hit(clientIP(q.r, s.cfg.TrustedProxies)); err != nil {
 		return err
 	}
 	password := ""
@@ -265,7 +265,7 @@ func (s *Server) login(q *request, rp *reply) error {
 
 // appToken：原生 App 用访问密码换取设备令牌，与界面登录共用限速。
 func (s *Server) appToken(q *request, rp *reply) error {
-	if err := s.limiter.hit(clientIP(q.r)); err != nil {
+	if err := s.limiter.hit(clientIP(q.r, s.cfg.TrustedProxies)); err != nil {
 		return err
 	}
 	input := jscompat.NewObject()
@@ -435,9 +435,9 @@ func (l *loginLimiter) hit(key string) error {
 	return nil
 }
 
-// clientIP 对应 Node 版的 req.ip（trust proxy = "loopback"）：从直连地址开始，沿 X-Forwarded-For
-// 从右往左跳过可信的回环地址，返回第一个不可信的地址。
-func clientIP(r *http.Request) string {
+// clientIP 对应 Node 版的 req.ip（默认 trust proxy = "loopback"）：从直连地址开始，沿 X-Forwarded-For
+// 从右往左跳过可信代理（TESSERA_TRUSTED_PROXIES），返回第一个不可信的地址。
+func clientIP(r *http.Request, trusted *TrustedProxies) string {
 	socket := r.RemoteAddr
 	if host, _, err := net.SplitHostPort(socket); err == nil {
 		socket = host
@@ -450,14 +450,9 @@ func clientIP(r *http.Request) string {
 		}
 	}
 	for i := 0; i < len(addrs)-1; i++ {
-		if !isLoopback(addrs[i]) {
+		if !trusted.Trusts(addrs[i]) {
 			return addrs[i]
 		}
 	}
 	return addrs[len(addrs)-1]
-}
-
-func isLoopback(addr string) bool {
-	ip := net.ParseIP(addr)
-	return ip != nil && ip.IsLoopback()
 }

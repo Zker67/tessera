@@ -83,9 +83,9 @@ Android 8.0 及以上的启动器用自适应图标：前景层 `brand/icon-fore
 
 ### 自动更新（未配置）
 
-MyGo 的签名自动更新从 GitHub Releases 拉取更新包。Tessera 没有远程仓库、也不发布 Release，所以没有配置 `updates`。以后要开（照 CuePad、vibe-atlas）：
+MyGo 的签名自动更新从 GitHub Releases 拉取更新包。Tessera 的远程 `Zker67/tessera` 是私有仓库，也不发布 Release，所以没有配置 `updates`。以后要开（照 CuePad、vibe-atlas）：
 
-1. 建好 GitHub 仓库后，用 `mygo keygen` 生成一对更新签名密钥（MyGo 文档 `docs/updates.md`）；公钥写进 `mygo.config.ts` 的 `updates: { publicKey, github: "<所有者>/<仓库>", deltas: 0 }`，私钥只放在仓库外，打包时通过环境变量 `MYGO_UPDATER_PRIVATE_KEY` 交给 `mygo build`。
+1. 确定从哪里发布更新包（私有仓库的 Release 需要鉴权才能下载）后，用 `mygo keygen` 生成一对更新签名密钥（MyGo 文档 `docs/updates.md`）；公钥写进 `mygo.config.ts` 的 `updates: { publicKey, github: "<所有者>/<仓库>", deltas: 0 }`，私钥只放在仓库外，打包时通过环境变量 `MYGO_UPDATER_PRIVATE_KEY` 交给 `mygo build`。
 2. 每次发布：改 `version`，`vp run mygo:build`，把安装包、便携 zip 和更新文件上传到对应版本的 Release。
 3. 在设置页加"检查更新"入口，调用 MyGo 的更新接口。
 
