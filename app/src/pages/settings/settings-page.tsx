@@ -5,6 +5,7 @@ import {
   ArrowRightLeft,
   Bell,
   BellRing,
+  CircleArrowUp,
   Boxes,
   Clock,
   DatabaseBackup,
@@ -25,6 +26,7 @@ import { useDesktopLayout } from "@/lib/platform";
 import { useSettings } from "@/lib/queries";
 import type { SettingsSection } from "@/lib/search-params";
 import { useChannels } from "@/lib/channels";
+import { updateStatusText, useUpdates } from "@/lib/updates";
 import { Group } from "./group";
 import { backupStatusText, useBackups } from "./settings-data";
 import {
@@ -35,13 +37,14 @@ import {
   SignOutRow,
   ThemeControl,
   TokensSection,
+  UpdatesSection,
   useDevices,
   useGlobalRules,
   useTokens,
 } from "./sections";
 
 // 设置（桌面 /settings）和「我的」（手机 /me）共用。
-// 桌面：按常用程度排的页签（提醒 / MCP 令牌 / 连接与设备 / 偏好 / 数据），内容在栏内滚动。
+// 桌面：按常用程度排的页签（提醒 / MCP 令牌 / 连接与设备 / 偏好 / 数据 / 版本与更新），内容在栏内滚动。
 // 手机：「我的」是分组的设置行，第二行只写状态；点进去是对应分组（?section=，返回键回到「我的」）。
 // 资料（服务与账号、分类与标签、汇率）在手机上从这里进入资料页。
 
@@ -51,6 +54,7 @@ const SECTIONS: { value: SettingsSection; label: string; icon: typeof Bell }[] =
   { value: "connection", label: "连接与设备", icon: MonitorSmartphone },
   { value: "preferences", label: "偏好", icon: Palette },
   { value: "data", label: "数据", icon: DatabaseBackup },
+  { value: "updates", label: "版本与更新", icon: CircleArrowUp },
 ];
 
 function SectionBody({ section }: { section: SettingsSection }) {
@@ -63,6 +67,8 @@ function SectionBody({ section }: { section: SettingsSection }) {
       return <PreferencesSection />;
     case "data":
       return <DataSection />;
+    case "updates":
+      return <UpdatesSection />;
     default:
       return <RemindersSection />;
   }
@@ -147,6 +153,7 @@ function MePage({ open }: { open: (section: SettingsSection) => void }) {
   const rules = useGlobalRules();
   const channels = useChannels();
   const backups = useBackups();
+  const updates = useUpdates();
   const host = connection.data?.serverUrl.replace(/^https?:\/\//, "") ?? "";
   const library = (tab: "services" | "categories" | "rates") =>
     void navigate({ to: "/library", search: { tab } });
@@ -220,6 +227,14 @@ function MePage({ open }: { open: (section: SettingsSection) => void }) {
           title="导出与备份"
           status={backupStatusText(backups.data)}
           onClick={() => open("data")}
+        />
+      </Group>
+      <Group title="关于">
+        <ListRow
+          icon={CircleArrowUp}
+          title="版本与更新"
+          status={updateStatusText(updates)}
+          onClick={() => open("updates")}
         />
       </Group>
       <Group title="账号">

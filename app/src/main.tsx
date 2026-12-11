@@ -7,7 +7,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setUnauthorizedHandler } from "@/lib/api";
 import { markSignedOut } from "@/lib/connection";
+import { inMyGo } from "@/lib/platform";
 import { queryClient } from "@/lib/queries";
+import { initUpdates } from "@/lib/updates";
 import { router } from "./router";
 import "./index.css";
 
@@ -20,6 +22,9 @@ setUnauthorizedHandler(() => {
   if (router.state.location.pathname !== "/setup")
     void router.navigate({ to: "/setup", replace: true });
 });
+
+// 自动更新：读出版本和更新状态，发现新版本时提示（Go 侧按设置自动检查，见 app/updates.go）
+if (inMyGo) void initUpdates();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

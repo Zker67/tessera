@@ -139,6 +139,7 @@ export const SETTINGS_SECTIONS = [
   "tokens",
   "preferences",
   "data",
+  "updates",
 ] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 

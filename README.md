@@ -6,6 +6,18 @@
 
 名字取自古罗马的 _tessera_：一种小骨牌或陶片，用作领取权益的凭证。
 
+## 下载
+
+到 [Releases](https://github.com/Zker67/tessera/releases/latest) 下载：
+
+| 文件                          | 说明                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `Tessera-<版本>-Setup.exe`    | Windows 安装版（推荐），装在当前用户目录，不需要管理员权限；之后在「版本与更新」里自动更新 |
+| `Tessera-<版本>-Portable.zip` | Windows 便携版，解压后运行 `Tessera.exe`                                                   |
+| `Tessera-<版本>-Android.apk`  | Android 安装包；新版本下载后覆盖安装，登录和设置都会保留                                   |
+
+客户端要连一个自己部署的服务端（Docker 镜像，见 [deploy/README.md](deploy/README.md)）：第一次打开时填服务地址和服务端的访问密码。每个版本的改动见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 当前状态
 
 | 阶段               | 状态                                                                                                                                                                                                                                                    |
@@ -16,6 +28,7 @@
 | Go + MyGo 重写     | G1、G2、G4、G5、G6 完成；G3 已上线 `https://tessera.zker67.com`（2026-12-11），MCP、通知渠道和恢复演练待验收；Android 真机已装正式签名 APK 并走过主要页面（2026-12-09），界面外观待用户确认。见 [计划](plans/2026-12-02-go-mygo-rewrite/00-overview.md) |
 | 体验升级（E1–E5）  | 2026-12-09：自动汇率与统一换算、服务预设与品牌图标、首页总览卡与预设新建、24 个月统计、账单日历；服务端与自动测试完成，界面待用户验收。见 [计划](plans/2026-12-09-ux-upgrade/00-overview.md)                                                            |
 | 多渠道通知（SV18） | 2026-12-11：Telegram、企业微信群机器人、飞书应用机器人、通用 Webhook，在客户端「设置 → 提醒」里配置；删除 ntfy。自动测试完成，界面和真实渠道待用户验收。见 [计划](plans/2026-12-11-notification-channels/00-overview.md)                                |
+| 公开发布           | 2026-12-11 开源（MIT，见下方「许可证」），0.2.0 起在 GitHub Releases 发布，Windows 版自动更新。发布步骤见 [运行与部署说明](docs/operations.md#发布新版本)                                                                                               |
 | 部署               | 2026-12-11 部署到个人 VPS，地址 `https://tessera.zker67.com`（Cloudflare 橙云 + Caddy），正式数据库在服务器数据卷里。见 [deploy/README.md](deploy/README.md#线上实例)                                                                                   |
 
 ## 核心需求
@@ -73,6 +86,9 @@ tessera/
 ├── app/                          # MyGo 客户端（Windows + Android）
 ├── deploy/                       # Dockerfile、compose.yaml
 ├── tools/presets/                # 服务预设源表（Subnook 上游 + 增量）、生成器与图标转换脚本
+├── scripts/                      # 维护脚本：release.sh（带签名打包并建草稿 Release）
+├── CHANGELOG.md                  # 每个版本的改动，也是自动更新的更新说明
+├── LICENSE                       # MIT（Subnook 来源的预设与图标除外）
 ├── THIRD_PARTY_NOTICES.md        # 第三方许可声明（Subnook 预设与图标，PolyForm Noncommercial 1.0.0）
 ├── .ui/                          # 界面设计合同（方向 D「票根 + 镶嵌」）
 ├── docs/
@@ -88,3 +104,7 @@ tessera/
 ```
 
 文档总入口：[docs/README.md](docs/README.md)。
+
+## 许可证
+
+Tessera 自己的代码和文档采用 [MIT](LICENSE)。来自 [capllen/Subnook](https://github.com/capllen/Subnook) 的服务预设和品牌图标仍按 PolyForm Noncommercial 1.0.0，只能用于非商业用途；这部分和其他第三方素材的范围见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

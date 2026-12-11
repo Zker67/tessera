@@ -21,6 +21,9 @@ type prefs struct {
 	Device *remote.Device `json:"device,omitzero"`
 	// Theme 是外观，空为跟随系统。
 	Theme Theme `json:"theme,omitzero"`
+	// UpdateCheck 是自动检查新版本的方式，空为启动时检查；UpdateInterval 是定时检查的小时数（见 updates.go）。
+	UpdateCheck    UpdateCheck `json:"update_check,omitzero"`
+	UpdateInterval int         `json:"update_interval,omitzero"`
 }
 
 func (p prefs) theme() Theme {

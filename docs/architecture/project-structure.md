@@ -7,6 +7,9 @@
 ```text
 tessera/
 ├── README.md / AGENTS.md / CLAUDE.md   # 入口与协作
+├── CHANGELOG.md                        # 每个版本的改动，也是 Windows 自动更新的更新说明
+├── LICENSE / THIRD_PARTY_NOTICES.md    # MIT（Subnook 预设与图标除外）与第三方声明
+├── scripts/                            # 维护脚本：release.sh（带签名打包并建草稿 Release）
 ├── .agents/rules/                      # 项目级 AI 规则
 ├── .ui/                                # 界面设计合同：token、组件、布局、原型（prototypes/）、数字字体（fonts/）
 ├── go.mod / go.sum                     # 服务端 Go module：github.com/Zker67/tessera
@@ -20,6 +23,7 @@ tessera/
 │   └── jscompat/                       # 与首版保持一致所需的 JavaScript 语义（有序 JSON、字符串、数字）
 ├── app/                                # MyGo 客户端：独立的 Go module github.com/Zker67/tessera/app
 │   ├── main.go、services.go、system.go # 窗口、绑定给页面的服务（连接、请求转发、外观、系统）
+│   ├── updates.go                      # Windows 自动更新（GitHub Releases，签名校验）
 │   ├── internal/                       # HTTP 客户端、测试用服务端
 │   ├── src/                            # React 页面、组件、数据层
 │   ├── brand/                          # 图标 SVG 源文件和栅格化程序

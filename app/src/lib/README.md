@@ -18,6 +18,7 @@
 | `theme.ts`                           | 外观：读写保存的外观（Go 设到窗口上），`useIsDark()` 跟随 `prefers-color-scheme`                                                                                                    |
 | `subscriptions.ts`                   | 订阅列表数据：订阅页按页取（`useSubscriptionPages`，搜索、筛选、状态、排序都在服务端，状态数量用 `status_counts`），其他页面要全部订阅时用 `useSubscriptionList`；票面余额          |
 | `overlay.ts`                         | `useOverlay(name)`：弹层开关放在地址的 `?overlay=` 里，Android 返回键先关弹层                                                                                                       |
+| `updates.ts`                         | 自动更新：跟随 Go 的 `updateChanged` 事件，发现新版本时提示「去更新」，设置里的检查、安装和状态文字（Go 侧见 `app/updates.go`）                                                     |
 | `toast.ts`                           | 提示：`notify.success / error / info / undo / action`（撤销停留 8 秒；悬停、键盘焦点、窗口在后台时暂停计时）                                                                        |
 | `platform.ts`                        | 运行环境：是否在 MyGo 里、是否 Android、是否有窗口顶栏、`useDesktopLayout()`（宽度 ≥ 720）                                                                                          |
 | `format.ts`                          | 日期、天数、金额的格式化（金额只做字符串处理，不做浮点运算）                                                                                                                        |

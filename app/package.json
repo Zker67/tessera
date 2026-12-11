@@ -1,6 +1,6 @@
 {
   "name": "@tessera/app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Tessera 客户端：MyGo + React，覆盖 Windows 桌面和 Android",
   "type": "module",

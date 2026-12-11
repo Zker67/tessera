@@ -4,10 +4,12 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   BellRing,
   CircleAlert,
+  CircleArrowUp,
   Clock,
   Copy,
   DatabaseBackup,
   Download,
+  ExternalLink,
   KeyRound,
   LoaderCircle,
   LogOut,
@@ -16,6 +18,7 @@ import {
   Pencil,
   Plug,
   Plus,
+  RefreshCw,
   Save,
   Server,
   ShieldOff,
@@ -23,7 +26,7 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import type { Theme } from "@/mygo";
+import { Updates, type Theme, type UpdateCheck } from "@/mygo";
 import { DeleteRecordDialog, RecordDialog } from "@/components/form/record-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +46,7 @@ import { currencyOptions } from "@/lib/currencies";
 import { reminderRuleFields } from "@/lib/fields";
 import { splitIssues } from "@/lib/form";
 import { label } from "@/lib/labels";
+import { isAndroid } from "@/lib/platform";
 import {
   errorMessage,
   invalidateData,
@@ -55,6 +59,14 @@ import {
 import { copyText, exportData } from "@/lib/system";
 import { THEMES, useSetTheme, useTheme } from "@/lib/theme";
 import { notify } from "@/lib/toast";
+import {
+  checkForUpdates,
+  installUpdate,
+  UPDATE_CHECKS,
+  UPDATE_INTERVALS,
+  updateStatusText,
+  useUpdates,
+} from "@/lib/updates";
 import type { AppDevice, ReminderRule, Settings, TokenInfo } from "@/lib/types";
 import {
   backupRecordText,
@@ -772,6 +784,130 @@ export function DataSection() {
           ))
         )}
       </Group>
+    </div>
+  );
+}
+
+// ---------- 版本与更新 ----------
+
+/** 版本与更新：Windows 正式版能检查、自动更新；手机和开发版本只显示版本，到 GitHub 下载新版本。 */
+export function UpdatesSection() {
+  const snap = useUpdates();
+  const update = snap.update;
+  const phase = update?.phase;
+  const busy = phase === "checking" || phase === "downloading" || phase === "restarting";
+  const [checking, setChecking] = useState(false);
+  const schedule = useQuery({
+    queryKey: ["update-schedule"],
+    queryFn: () => Updates.schedule(),
+    enabled: Boolean(update?.enabled),
+  });
+
+  async function check() {
+    setChecking(true);
+    await checkForUpdates();
+    setChecking(false);
+  }
+
+  async function saveSchedule(check: UpdateCheck, hours: number) {
+    try {
+      const next = await Updates.setSchedule(check, hours);
+      queryClient.setQueryData(["update-schedule"], next);
+    } catch (error) {
+      notify.error(callErrorMessage(error));
+    }
+  }
+
+  function openReleases() {
+    Updates.openReleases().catch((error: unknown) => notify.error(callErrorMessage(error)));
+  }
+
+  return (
+    <div className="grid gap-5">
+      <Group title="版本">
+        <ListRow
+          icon={CircleArrowUp}
+          title={`Tessera ${update?.version ?? ""}`}
+          status={
+            snap.checkError ? (
+              <span className="text-red">{snap.checkError}</span>
+            ) : phase === "failed" ? (
+              <span className="text-red">{updateStatusText(snap)}</span>
+            ) : (
+              updateStatusText(snap)
+            )
+          }
+          trailing={
+            !update?.enabled ? undefined : phase === "available" || phase === "failed" ? (
+              <Button size="sm" variant="primary" icon={Download} onClick={installUpdate}>
+                {phase === "failed" ? "重试" : "去更新"}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                icon={RefreshCw}
+                pending={checking}
+                disabled={busy}
+                onClick={() => void check()}
+              >
+                检查更新
+              </Button>
+            )
+          }
+        />
+        {update && !update.enabled && (
+          <ListRow
+            icon={ExternalLink}
+            title="到 GitHub 下载新版本"
+            status={
+              isAndroid
+                ? "手机版不能自己更新：下载新的 APK 覆盖安装，登录和设置都会保留"
+                : "这个版本不能自动更新（开发版本，或程序所在的文件夹不能写入）"
+            }
+            onClick={openReleases}
+          />
+        )}
+      </Group>
+      {update?.enabled && schedule.data && (
+        <Group title="自动检查">
+          <ListRow
+            icon={Clock}
+            title="什么时候检查新版本"
+            status={
+              schedule.data.check === "interval"
+                ? `启动时，之后每 ${schedule.data.hours} 小时`
+                : schedule.data.check === "launch"
+                  ? "每次启动后检查一次"
+                  : "只在这里手动检查"
+            }
+            trailing={
+              <span className="flex items-center gap-2">
+                <Select
+                  size="compact"
+                  aria-label="自动检查方式"
+                  value={schedule.data.check}
+                  onValueChange={(v) => void saveSchedule(v, schedule.data.hours)}
+                  options={UPDATE_CHECKS}
+                  className="w-32"
+                />
+                {schedule.data.check === "interval" && (
+                  <Select
+                    size="compact"
+                    aria-label="检查间隔"
+                    value={String(schedule.data.hours)}
+                    onValueChange={(v) => void saveSchedule("interval", Number(v))}
+                    options={UPDATE_INTERVALS.map((h) => ({
+                      value: String(h),
+                      label: `${h} 小时`,
+                    }))}
+                    className="num w-24"
+                  />
+                )}
+              </span>
+            }
+          />
+        </Group>
+      )}
     </div>
   );
 }

@@ -142,7 +142,20 @@ vp run mygo:build:android
 
 ### 自动更新
 
-没有配置。MyGo 的签名自动更新从 GitHub Releases 拉取；本仓库的远程 `Zker67/tessera` 是私有仓库，也没有发布 Release。以后要开的步骤见 [app/README.md](../app/README.md#自动更新未配置)。
+Windows 版从 GitHub Releases（`Zker67/tessera`）自动更新，0.2.0 起生效（0.1.0 没有更新功能，要手动装一次 0.2.0）。程序侧见 [app/README.md](../app/README.md#自动更新)：按设置 →「版本与更新」里的方式检查（默认启动约 3 秒后检查一次），发现新版本时提示「去更新」，下载更新包、校验签名后替换程序并重启。Android 不能自己更新，新版本的 APK 覆盖安装。
+
+## 发布新版本
+
+更新包用 Ed25519 私钥签名，程序只接受内置公钥（`app/mygo.config.ts` 的 `updates.publicKey`）能验证的包。私钥在本机 `%AppData%\mygo\update-keys\tessera\mygo-update.key`，**不进仓库**，另外在密码管理器里留一份：丢了它，已安装的程序就再也收不到更新；别人拿到它就能给用户推代码。上一层文件夹里的 `mygo-update.key` 和其他子文件夹是别的项目的，不要用，也不要覆盖。Android 安装包用的是另一把密钥（见上文「Android 正式签名」）。
+
+1. 改 `app/mygo.config.ts` 的 `version`（`app/package.json` 的 `version` 跟着改），在仓库根 `CHANGELOG.md` 加同名小节（如 `## 0.3.0`）：它就是更新说明，没有这一节打包会失败。
+2. 提交并推送，打上 `v<版本>` 标签并推送。
+3. 运行 `bash scripts/release.sh`：检查工作区干净、标签在远端且是当前提交、有更新说明，然后带私钥打包 Windows、正式签名打包 Android，在 GitHub 上建这个版本的草稿 Release，上传安装版、便携版、APK 和自动更新用的两个文件。详见 [scripts/README.md](../scripts/README.md)。不用 `mygo build -upload`，它还会上传 `install.ps1` 和 `SHA256SUMS`。
+4. 检查草稿里的文件，再正式发布：`gh release edit v<版本> --repo Zker67/tessera --draft=false --latest`。发布后它成为 latest，已安装的程序读 `releases/latest/download/update-windows-amd64.json` 发现它。
+
+撤回某个版本：把它的 Release 删除或改回草稿，已安装的程序就不再看到它。
+
+测试打包结果的更新：把旧版本的程序文件夹复制到临时目录，设环境变量 `TESSERA_UPDATE_DIR=<新版本的 app/build/windows-amd64>` 运行旧程序，它从这个文件夹读清单和更新包（同样校验签名）。在 `app/` 下运行 `TESSERA_LIVE=1 go test -run GithubFeedLive .`，按程序的方式从 GitHub 取一次最新的清单。
 
 ## 测试与构建
 

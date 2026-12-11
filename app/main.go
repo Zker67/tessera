@@ -1,6 +1,6 @@
 // Tessera 客户端：MyGo 窗口 + React 页面，覆盖 Windows 桌面和 Android。
 //
-// Go 只做连接与登录、带令牌转发请求（services.go），页面负责全部界面和导航。
+// Go 只做连接与登录、带令牌转发请求（services.go）和自动更新（updates.go），页面负责全部界面和导航。
 package main
 
 import (
@@ -32,6 +32,8 @@ func main() {
 	mygo.Bind(&API{s: s})
 	mygo.Bind(&Appearance{s: s})
 	mygo.Bind(&System{s: s})
+	updates := newUpdates(prefs)
+	mygo.Bind(updates)
 
 	// 窗口一出现就是保存的外观（Run 时生效）。
 	applyTheme(prefs.get().theme())
@@ -53,6 +55,8 @@ func main() {
 			BackgroundColor: background,
 		})
 		guardPage(win)
+		// 按设置自动检查新版本（只在能自己更新的 Windows 正式版里进行，见 updates.go）。
+		go updates.watch()
 		if !phone {
 			win.OnReadyToShow(win.Show)
 		}

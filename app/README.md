@@ -81,15 +81,17 @@ vp run mygo:build:android                                   # 产出正式签名
 
 Android 8.0 及以上的启动器用自适应图标：前景层 `brand/icon-foreground.png` 叠在 `#29383C` 底色上；更早的系统用 `resources/icon.png`。
 
-### 自动更新（未配置）
+### 自动更新
 
-MyGo 的签名自动更新从 GitHub Releases 拉取更新包。Tessera 的远程 `Zker67/tessera` 是私有仓库，也不发布 Release，所以没有配置 `updates`。以后要开（照 CuePad、vibe-atlas）：
+Windows 版从本仓库的 GitHub Releases 自动更新（照 vibe-atlas）：`mygo.config.ts` 的 `updates` 写着公钥和仓库，打包时带上私钥（`MYGO_UPDATER_PRIVATE_KEY`）才会生成更新包和清单，发布步骤见 [docs/operations.md](../docs/operations.md#发布新版本)。
 
-1. 确定从哪里发布更新包（私有仓库的 Release 需要鉴权才能下载）后，用 `mygo keygen` 生成一对更新签名密钥（MyGo 文档 `docs/updates.md`）；公钥写进 `mygo.config.ts` 的 `updates: { publicKey, github: "<所有者>/<仓库>", deltas: 0 }`，私钥只放在仓库外，打包时通过环境变量 `MYGO_UPDATER_PRIVATE_KEY` 交给 `mygo build`。
-2. 每次发布：改 `version`，`vp run mygo:build`，把安装包、便携 zip 和更新文件上传到对应版本的 Release。
-3. 在设置页加"检查更新"入口，调用 MyGo 的更新接口。
+| 位置                 | 职责                                                                                                                                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `updates.go`         | 绑定 `Updates`：读状态、检查、安装、自动检查方式（存在 `settings.json`）。检查失败时重试；github.com 6 秒不响应或出错时改走 GitHub API 取同一个文件；`TESSERA_UPDATE_DIR` 从本地文件夹读更新，测试用 |
+| `src/lib/updates.ts` | 跟随 `updateChanged` 事件；发现新版本时提示「去更新」                                                                                                                                                |
+| 设置 →「版本与更新」 | 当前版本、检查更新 / 去更新、自动检查（启动时 / 定时 1、6、24 小时 / 不自动检查）                                                                                                                    |
 
-Android 不走自更新：新版本用同一把密钥签名后直接覆盖安装。
+开发模式、不带私钥打包的版本、程序所在的文件夹不能写入时不检查，设置里给「到 GitHub 下载新版本」。Android 不走自更新：新版本用同一把密钥签名后直接覆盖安装。
 
 ## 约定
 
