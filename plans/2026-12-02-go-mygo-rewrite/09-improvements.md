@@ -4,31 +4,32 @@
 
 重写期间 REST / MCP 合同和表结构冻结（见 [00-overview.md「不做」](./00-overview.md#范围)），客户端只能按现有合同实现，需要服务端改动的想法都登记在这里。迁移完成后逐条单独评估，不随 G6 一起做。
 
-- 来源：SV1–SV13 来自 [Subnook 借鉴清单「7. 09-improvements 候选」](../../references/external-repos/capllen__Subnook/05-adoption.md#7-09-improvements-候选)（表中「来源」列是借鉴清单里的条目编号）；SV14–SV17 来自 G5 实现时客户端代码和页面 README 里记下的限制。
+- 来源：SV18 来自用户 2026-12-11 的决定（见 [产品范围「多渠道通知」](../../docs/product-scope.md)）；SV1–SV13 来自 [Subnook 借鉴清单「7. 09-improvements 候选」](../../references/external-repos/capllen__Subnook/05-adoption.md#7-09-improvements-候选)（表中「来源」列是借鉴清单里的条目编号）；SV14–SV17 来自 G5 实现时客户端代码和页面 README 里记下的限制。
 - 改合同的条目，同时改 [docs/api.md](../../docs/api.md) 或 [docs/mcp.md](../../docs/mcp.md)；改表结构的条目，在 `internal/store/migrations` 新增 SQL 迁移并登记 `meta/_journal.json`，已发布的迁移不修改。
 - 规则仍以 `AGENTS.md` 的不变量为准：未知 ≠ 0、不编造付款（2026-12-09 起按周期自动记账例外）、关闭续费只改本系统、不同币种不相加。
 
 ## 总表
 
-| 编号 | 标题                         | 涉及层                  | 来源         | 状态        |
-| ---- | ---------------------------- | ----------------------- | ------------ | ----------- |
-| SV1  | 「扣费日已过，待确认」提示   | core、REST、MCP         | C2、UP1      | `[dropped]` |
-| SV2  | 原子且幂等的确认付款端点     | core、REST、MCP         | UP1、C6      | `[dropped]` |
-| SV3  | 修正 `same_day` 锚点漂移     | core                    | 02 §2        | `[done]`    |
-| SV4  | 预测展开窗口内的多次扣费     | core、REST、MCP         | SP4          | `[done]`    |
-| SV5  | 列表排序方向与按月均排序     | core、REST、MCP         | SL1          | `[planned]` |
-| SV6  | 列表视图给出换算后的价格     | core、REST、MCP         | SL7          | `[done]`    |
-| SV7  | 汇率自动拉取                 | server、表结构          | LB8          | `[done]`    |
-| SV8  | ntfy 消息带链接、按订阅替换  | server                  | NT1–NT3、UP4 | `[planned]` |
-| SV9  | 提醒发送时间可设置           | core、设置              | ST6          | `[planned]` |
-| SV10 | 花费按月份 × 分类 / 服务拆分 | core、REST、MCP         | SP1          | `[done]`    |
-| SV11 | 新建表单的下次扣费日预览     | core、REST              | SF3          | `[done]`    |
-| SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP | C12          | `[planned]` |
-| SV13 | 预测按已付款覆盖期去重       | core                    | 02 §5        | `[done]`    |
-| SV14 | 提醒确认可撤销               | core、REST、MCP         | G5 客户端    | `[planned]` |
-| SV15 | 备份历史存服务端             | server、表结构、REST    | G5 客户端    | `[partial]` |
-| SV16 | 使用次数由服务端返回         | core、REST、MCP         | G5 客户端    | `[planned]` |
-| SV17 | MCP 客户端配置片段           | REST（或只改客户端）    | G5 客户端    | `[planned]` |
+| 编号 | 标题                         | 涉及层                                  | 来源               | 状态        |
+| ---- | ---------------------------- | --------------------------------------- | ------------------ | ----------- |
+| SV1  | 「扣费日已过，待确认」提示   | core、REST、MCP                         | C2、UP1            | `[dropped]` |
+| SV2  | 原子且幂等的确认付款端点     | core、REST、MCP                         | UP1、C6            | `[dropped]` |
+| SV3  | 修正 `same_day` 锚点漂移     | core                                    | 02 §2              | `[done]`    |
+| SV4  | 预测展开窗口内的多次扣费     | core、REST、MCP                         | SP4                | `[done]`    |
+| SV5  | 列表排序方向与按月均排序     | core、REST、MCP                         | SL1                | `[planned]` |
+| SV6  | 列表视图给出换算后的价格     | core、REST、MCP                         | SL7                | `[done]`    |
+| SV7  | 汇率自动拉取                 | server、表结构                          | LB8                | `[done]`    |
+| SV8  | ntfy 消息带链接、按订阅替换  | server                                  | NT1–NT3、UP4       | `[dropped]` |
+| SV9  | 提醒发送时间可设置           | core、设置                              | ST6                | `[planned]` |
+| SV10 | 花费按月份 × 分类 / 服务拆分 | core、REST、MCP                         | SP1                | `[done]`    |
+| SV11 | 新建表单的下次扣费日预览     | core、REST                              | SF3                | `[done]`    |
+| SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP                 | C12                | `[planned]` |
+| SV13 | 预测按已付款覆盖期去重       | core                                    | 02 §5              | `[done]`    |
+| SV14 | 提醒确认可撤销               | core、REST、MCP                         | G5 客户端          | `[planned]` |
+| SV15 | 备份历史存服务端             | server、表结构、REST                    | G5 客户端          | `[partial]` |
+| SV16 | 使用次数由服务端返回         | core、REST、MCP                         | G5 客户端          | `[planned]` |
+| SV17 | MCP 客户端配置片段           | REST（或只改客户端）                    | G5 客户端          | `[planned]` |
+| SV18 | 多渠道通知                   | core、server、表结构、REST、MCP、客户端 | 用户（2026-12-11） | `[planned]` |
 
 ## SV1 「扣费日已过，待确认」提示 `[dropped]`
 
@@ -84,7 +85,9 @@
 - **建议**：服务端可选地定时拉取汇率，`exchange_rates` 记录来源 `source` 和来源给出的 `as_of`（不是拉取时间）；拉取失败不覆盖已有汇率。
 - **影响面**：server 调度器；配置新增环境变量（拉取地址、开关）；可能需要给 `exchange_rates` 加列（新增迁移）；客户端资料页「汇率」显示来源；docs/operations.md 的环境变量表。
 
-## SV8 ntfy 消息带链接、按订阅替换 `[planned]`
+## SV8 ntfy 消息带链接、按订阅替换 `[dropped]`
+
+- **结论（2026-12-11）**：并入 [SV18 多渠道通知](#sv18-多渠道通知-planned)。跳转链接和「同一订阅同一事件更新原消息」改为所有渠道共用的规则，按各渠道能力实现，不再只针对 ntfy。
 
 - **现状**：ntfy 消息只有文字，点开不能定位到订阅；同一订阅的多条提醒会堆积。
 - **建议**：消息带打开 App 的链接（依赖 App 深链，MyGo `App.OnOpenURL`）；用 ntfy 的消息替换（同一订阅同一事件用固定的 `X-Sequence-ID` 或等价机制）；标题写「谁、什么时候、做什么」。
@@ -151,3 +154,15 @@
 - **现状**：设置「MCP 令牌」分区只给可复制的 MCP 地址（`app/src/pages/settings/sections.tsx`），创建令牌后的明文只显示一次（`token-dialog.tsx`）；用户要自己按 [docs/mcp.md](../../docs/mcp.md) 拼 Claude Code / Codex 的配置。
 - **建议**：创建令牌的对话框直接给出可复制的配置片段（Claude Code 的 `claude mcp add --transport http ...` 命令、Codex 的配置写法），地址取服务端的对外地址。服务端对外地址可能和客户端填的不同（反向代理），可以在 `GET /api/meta` 或设置里提供 `public_url`；不需要时只改客户端。
 - **影响面**：客户端令牌对话框；可选的 REST 字段或设置项；docs/mcp.md 的接入示例保持一致。不改 MCP 工具。
+
+## SV18 多渠道通知 `[planned]`
+
+- **现状**：外部通知只有 ntfy，地址和令牌写在环境变量 `NTFY_URL`、`NTFY_TOKEN` 里（`internal/server/scheduler.go`）；提醒规则和提醒任务的 `channel` 只有 `in_app` / `ntfy` 两个值；客户端看不到也改不了通知配置，只能从 `GET /api/settings` 的 `ntfy_configured` 知道有没有配。
+- **建议**：按 [产品范围「多渠道通知」](../../docs/product-scope.md) 实现：
+  1. 新表 `notification_channels`（ID、名称、类型、启用、配置 JSON、订阅的事件、最近一次结果），新增迁移；密钥字段只写不读。
+  2. core：渠道的增删改、事件订阅、按渠道生成提醒任务（去重键用渠道 ID）；站内提醒照旧。旧的 `ntfy` 规则和任务在迁移里转成对应渠道或改为站内。
+  3. server：发送层改成「统一消息结构 → 各渠道适配器」，每种渠道一个适配器（格式、签名、能否更新原消息）；新增「发送测试消息」。
+  4. REST：`/api/notification-channels` 增删改查和 `POST .../:id/test`；`GET /api/reminder-jobs` 的 `channel` 筛选改为渠道 ID；`ntfy_configured` 改为渠道摘要。
+  5. MCP：`list_reminders` 的渠道筛选同步；渠道配置不开放给 MCP（含密钥）。
+  6. 客户端：「设置 → 通知渠道」页，按类型显示要填的字段、测试按钮、状态点；深链打开订阅详情（MyGo `App.OnOpenURL`）。
+- **影响面**：表结构；core 提醒；server 调度与发送；REST、MCP 合同；客户端设置页与深链；docs/api.md、docs/mcp.md、docs/operations.md（环境变量与排障）、docs/architecture/overview.md 的提醒一节。改动大，产品范围里的 4 项已于 2026-12-11 确定（首批飞书应用机器人、通用 Webhook、ntfy；密钥存数据库；废弃 ntfy 环境变量；每日摘要放到首批之后），按此拆阶段。
