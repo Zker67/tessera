@@ -78,6 +78,8 @@ type SubscriptionView struct {
 	Dates             ViewDates         `json:"dates"`
 	// AutoCharge 为 true 表示扣费日一过会自动记一笔付款并推进下次扣费日（见 autopay.go）
 	AutoCharge bool `json:"auto_charge"`
+	// NextCharge 是下次扣费日这一次的金额与依据（charge_quote.go）；没有下次扣费日时为 null
+	NextCharge *ChargeQuote `json:"next_charge"`
 	// ConvertedPrice 是按展示币种换算的价格（SV6）；没有展示币种或没有价格时为 null
 	ConvertedPrice *ConvertedPriceView `json:"converted_price"`
 	// PriceBreakdown 是现价与原价、优惠幅度、优惠截止（promo.go）；没有优惠信息时为 null
@@ -407,6 +409,9 @@ func (lk *lookup) toView(sub *Subscription) (SubscriptionView, error) {
 		},
 	}
 	if view.PriceBreakdown, err = priceBreakdown(sub, lk.tz, lk.now); err != nil {
+		return SubscriptionView{}, err
+	}
+	if view.NextCharge, err = quoteChargeAt(sub, sub.NextChargeAt, lk.tz); err != nil {
 		return SubscriptionView{}, err
 	}
 	if view.ConvertedPrice, err = lk.convertedPrice(sub, &monthly); err != nil {
@@ -811,9 +816,17 @@ var reminderJobQuerySchema = zobject(
 	field("limit", zopt(znum().int())),
 )
 
+// ReminderJobView 是提醒任务加上扣费金额：扣费类提醒（charge / manual_renewal）带提醒那一次扣费的金额、
+// 是否免费、会不会自动记账（charge_quote.go），界面据此写「免费期，不记账」或「已自动记账」；
+// 其他提醒、订阅已删除时为 null。
+type ReminderJobView struct {
+	ReminderJob
+	Charge *ChargeQuote `json:"charge"`
+}
+
 // ListReminderJobPage 是提醒任务分页：按计划时间排序（默认升序），游标与其他列表一致。
 // rawQuery 为 nil 时视为 {}。对应 listReminderJobPage。
-func ListReminderJobPage(c *Ctx, rawQuery any) (*Page[ReminderJob], error) {
+func ListReminderJobPage(c *Ctx, rawQuery any) (*Page[ReminderJobView], error) {
 	q, err := parseQuery(reminderJobQuerySchema, rawQuery)
 	if err != nil {
 		return nil, err
@@ -837,10 +850,40 @@ func ListReminderJobPage(c *Ctx, rawQuery any) (*Page[ReminderJob], error) {
 	if err != nil {
 		return nil, err
 	}
-	return paginate(jobs,
+	page, err := paginate(jobs,
 		func(j *ReminderJob) string { return j.FireAt },
 		func(j *ReminderJob) string { return j.ID },
 		qString(q, "cursor"), limit, qString(q, "order") == "desc")
+	if err != nil {
+		return nil, err
+	}
+	settings, err := getSettings(c)
+	if err != nil {
+		return nil, err
+	}
+	out := &Page[ReminderJobView]{Items: make([]ReminderJobView, len(page.Items)), Total: page.Total, HasMore: page.HasMore, NextCursor: page.NextCursor}
+	subs := map[string]*Subscription{}
+	for i, job := range page.Items {
+		out.Items[i] = ReminderJobView{ReminderJob: job}
+		if (job.EventType != "charge" && job.EventType != "manual_renewal") || job.SubscriptionID == nil {
+			continue
+		}
+		sub, ok := subs[*job.SubscriptionID]
+		if !ok {
+			if sub, err = queryFirst[Subscription](c, tblSubscriptions, whereID(tblSubscriptions), *job.SubscriptionID); err != nil {
+				return nil, err
+			}
+			subs[*job.SubscriptionID] = sub
+		}
+		if sub == nil {
+			continue
+		}
+		at := job.EventAt
+		if out.Items[i].Charge, err = quoteChargeAt(sub, &at, settings.TimeZone); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // ---------- 订阅详情 ----------
@@ -1338,6 +1381,8 @@ type UpcomingEvent struct {
 	Label    string    `json:"label"`
 	DaysLeft int64     `json:"days_left"`
 	Date     *DateDesc `json:"date"`
+	// Charge 是扣费事件（charge / manual_renewal）这一次的金额与依据（charge_quote.go）；其他事件为 null
+	Charge *ChargeQuote `json:"charge"`
 }
 
 // ReviewItem 是需要核对的订阅。
@@ -1409,6 +1454,7 @@ func GetUpcomingEvents(c *Ctx, q UpcomingQuery) (*UpcomingEvents, error) {
 			Label:       EventLabels[e.event.EventType],
 			DaysLeft:    int64(e.instant.Sub(now)/time.Hour) / 24,
 			Date:        DescribeDate(&at, tz),
+			Charge:      e.event.charge,
 		}
 	}
 	page, err := ListSubscriptions(c, jscompat.Obj("needs_attention", true, "limit", 100))

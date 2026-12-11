@@ -44,20 +44,60 @@ func TestPromoPeriodAPI(t *testing.T) {
 			mine = append(mine, it)
 		}
 	}
-	if len(mine) < 3 {
+	// 免费期内的 0 元不列进预计续费，从优惠截止当天起按续费价格
+	if len(mine) < 1 {
 		t.Fatalf("预计续费只有 %d 条", len(mine))
 	}
-	expectEqual(t, "第 1 期", []any{get(mine[0], "amount"), get(mine[0], "basis")}, []any{"0.00", "promo_price"})
-	expectEqual(t, "第 3 期", []any{get(mine[2], "next_charge_at"), get(mine[2], "amount"), get(mine[2], "basis")},
+	expectEqual(t, "第 1 条", []any{get(mine[0], "next_charge_at"), get(mine[0], "amount"), get(mine[0], "basis")},
 		[]any{promoEnd.String(), "37.00", "renewal_price"})
+
+	// 下次扣费：免费（charge_quote.go）；自己买的订阅优惠期内照常记一笔 0 元，所以 auto_record 为 true
+	expectEqual(t, "next_charge", []any{get(detail.body, "subscription.next_charge.date"), get(detail.body, "subscription.next_charge.free"),
+		get(detail.body, "subscription.next_charge.auto_record"), get(detail.body, "subscription.next_charge.basis")},
+		[]any{next.String(), true, true, "promo_price"})
 
 	upcoming := s.api("/api/upcoming?days=120", callInit{})
 	found := false
 	for _, e := range items(upcoming.body, "events") {
-		if get(e, "subscription_id") == subID && get(e, "event_type") == "promo_end" {
+		if get(e, "subscription_id") != subID {
+			continue
+		}
+		switch get(e, "event_type") {
+		case "promo_end":
 			found = true
 			expectEqual(t, "label", get(e, "label"), "优惠结束")
+			expectEqual(t, "非扣费事件的 charge", get(e, "charge"), nil)
+		case "charge":
+			t.Fatalf("免费期内不应有预计扣费事件：%v", e)
 		}
 	}
 	expectEqual(t, "优惠结束事件", found, true)
+
+	// 免费期过了：扣费事件带续费价格，提醒任务带同样的金额
+	ver := get(detail.body, "subscription.version")
+	patched := s.api("/api/records/subscriptions/"+subID, callInit{method: "PATCH", json: jscompat.Obj(
+		"version", ver, "data", jscompat.Obj("promo_end_at", next.String()))})
+	expectEqual(t, "patch", patched.status, 200)
+	upcoming = s.api("/api/upcoming?days=120", callInit{})
+	charged := false
+	for _, e := range items(upcoming.body, "events") {
+		if get(e, "subscription_id") == subID && get(e, "event_type") == "charge" {
+			charged = true
+			expectEqual(t, "扣费事件金额", []any{get(e, "charge.amount"), get(e, "charge.currency"), get(e, "charge.free"), get(e, "charge.auto_record")},
+				[]any{"37.00", "USD", false, true})
+		}
+	}
+	expectEqual(t, "预计扣费事件", charged, true)
+	jobs := s.api("/api/reminder-jobs?subscription_id="+subID, callInit{})
+	expectEqual(t, "reminders", jobs.status, 200)
+	chargeJobs := 0
+	for _, j := range items(jobs.body, "items") {
+		if get(j, "event_type") == "charge" {
+			chargeJobs++
+			expectEqual(t, "提醒金额", get(j, "charge.amount"), "37.00")
+		}
+	}
+	if chargeJobs == 0 {
+		t.Fatal("应有带金额的扣费提醒")
+	}
 }

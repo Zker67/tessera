@@ -32,7 +32,7 @@ func TestPromoPeriod(t *testing.T) {
 		return createSubscription(t, env.ctx, svc, append(base, kv...)...)
 	}
 
-	t.Run("预测：免费期内每月 0，优惠截止当天起按续费价格", func(t *testing.T) {
+	t.Run("预测：免费期内的 0 元不列出，优惠截止当天起按续费价格", func(t *testing.T) {
 		env := setup(t, "2027-01-10T02:00:00Z")
 		sub := perk(t, env)
 		s := must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t)
@@ -42,17 +42,15 @@ func TestPromoPeriod(t *testing.T) {
 				rows = append(rows, []string{it.NextChargeAt, it.Amount, it.Basis})
 			}
 		}
-		eq(t, len(rows), 12)
-		jsEqual(t, rows[0], []string{"2027-01-17", "0.00", "promo_price"})
-		jsEqual(t, rows[7], []string{"2027-08-17", "0.00", "promo_price"})
-		jsEqual(t, rows[8], []string{"2027-09-17", "37.00", "renewal_price"})
-		jsEqual(t, rows[11], []string{"2027-12-17", "37.00", "renewal_price"})
+		eq(t, len(rows), 4)
+		jsEqual(t, rows[0], []string{"2027-09-17", "37.00", "renewal_price"})
+		jsEqual(t, rows[3], []string{"2027-12-17", "37.00", "renewal_price"})
 		// 免费期之后的 4 次计入预计续费
 		eq(t, len(s.Forecast.Pending), 0)
 		jsEqual(t, s.Forecast.Totals, []CurrencyTotal{{Currency: "USD", Amount: "148.00"}})
 	})
 
-	t.Run("预测：优惠结束后的价格未知时，免费期照常展开，并列为待确认", func(t *testing.T) {
+	t.Run("预测：优惠结束后的价格未知时，免费期不列出，并列为待确认", func(t *testing.T) {
 		env := setup(t, "2027-01-10T02:00:00Z")
 		sub := perk(t, env, "renewal_price_amount", nil, "renewal_price_currency", nil)
 		s := must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t)
@@ -60,10 +58,9 @@ func TestPromoPeriod(t *testing.T) {
 		for _, it := range s.Forecast.Items {
 			if it.SubscriptionID == sub.ID {
 				n++
-				eq(t, it.Amount, "0.00")
 			}
 		}
-		eq(t, n, 8)
+		eq(t, n, 0)
 		eq(t, len(s.Forecast.Pending), 1)
 		eq(t, s.Forecast.Pending[0].Reason, "优惠结束后的续费价格未知")
 		eq(t, deref(s.Forecast.Pending[0].NextChargeAt), "2027-09-17")
@@ -194,5 +191,109 @@ func TestPromoPeriod(t *testing.T) {
 		mustOK(t, err)
 		mustOK(t, EnsureDefaultReminderRules(env.ctx))
 		eq(t, count(), 0)
+	})
+}
+
+// 一次扣费的金额（charge_quote.go）：订阅视图、近期事件、提醒任务都按优惠期取价；
+// 免费期内的 0 元扣费不算事件、不提醒，优惠结束后的扣费照常。真实 SQLite 文件、可控时钟，数据均为虚构。
+func TestChargeQuote(t *testing.T) {
+	perk := func(t *testing.T, env *testEnv, kv ...any) *WriteResult {
+		t.Helper()
+		svc := createService(t, env.ctx).ID
+		base := []any{"usage_status", "active", "renewal_mode", "auto", "source_type", "bundle_pass",
+			"billing_cycle", "monthly", "cycle_anchor", "same_day",
+			"current_price_amount", "0", "current_price_currency", "USD",
+			"renewal_price_amount", "37", "renewal_price_currency", "USD",
+			"start_at", "2026-09-17", "promo_end_at", "2027-09-17", "next_charge_at", "2027-01-17"}
+		return createSubscription(t, env.ctx, svc, append(base, kv...)...)
+	}
+	eventsOf := func(t *testing.T, c *Ctx, subID string) map[string]UpcomingEvent {
+		t.Helper()
+		out := map[string]UpcomingEvent{}
+		for _, e := range must(GetUpcomingEvents(c, UpcomingQuery{Days: 400}))(t).Events {
+			if e.SubscriptionID == subID {
+				out[e.EventType] = e
+			}
+		}
+		return out
+	}
+
+	t.Run("免费期内：下次扣费标为免费、不自动记账；没有扣费事件和提醒，只有优惠结束", func(t *testing.T) {
+		env := setup(t, "2027-01-10T02:00:00Z")
+		sub := perk(t, env)
+		detail := must(GetSubscriptionDetail(env.ctx, sub.ID))(t)
+		q := detail.Subscription.NextCharge
+		if q == nil {
+			t.Fatal("应带 next_charge")
+		}
+		eq(t, q.Date, "2027-01-17")
+		eq(t, q.Basis, "promo_price")
+		eq(t, q.Free, true)
+		eq(t, q.AutoRecord, false)
+		events := eventsOf(t, env.ctx, sub.ID)
+		if _, has := events["charge"]; has {
+			t.Fatal("免费期内不应有预计扣费事件")
+		}
+		eq(t, events["promo_end"].EventAt, "2027-09-17")
+		eq(t, events["promo_end"].Charge == nil, true)
+		must(SyncReminderJobs(env.ctx))(t)
+		for _, j := range must(ListReminderJobs(env.ctx, ReminderJobQuery{}))(t) {
+			if j.SubscriptionID != nil && *j.SubscriptionID == sub.ID && j.EventType == "charge" {
+				t.Fatalf("免费期内不应有扣费提醒：%+v", j)
+			}
+		}
+	})
+
+	t.Run("优惠结束当天起：扣费事件带续费价格，会自动记账；提醒任务带同样的金额", func(t *testing.T) {
+		env := setup(t, "2027-01-10T02:00:00Z")
+		sub := perk(t, env, "promo_end_at", "2027-01-17")
+		ev, ok := eventsOf(t, env.ctx, sub.ID)["charge"]
+		if !ok || ev.Charge == nil {
+			t.Fatal("应有带金额的预计扣费事件")
+		}
+		eq(t, deref(ev.Charge.Amount), "37.00")
+		eq(t, deref(ev.Charge.Currency), "USD")
+		eq(t, ev.Charge.Basis, "renewal_price")
+		eq(t, ev.Charge.Free, false)
+		eq(t, ev.Charge.AutoRecord, true)
+		must(SyncReminderJobs(env.ctx))(t)
+		page := must(ListReminderJobPage(env.ctx, nil))(t)
+		found := false
+		for _, j := range page.Items {
+			if j.SubscriptionID != nil && *j.SubscriptionID == sub.ID && j.EventType == "charge" {
+				found = true
+				if j.Charge == nil {
+					t.Fatal("扣费提醒应带金额")
+				}
+				eq(t, deref(j.Charge.Amount), "37.00")
+				eq(t, j.Charge.AutoRecord, true)
+			} else if j.EventType != "charge" && j.EventType != "manual_renewal" && j.Charge != nil {
+				t.Fatalf("非扣费提醒不应带金额：%+v", j)
+			}
+		}
+		eq(t, found, true)
+	})
+
+	t.Run("没有优惠期：续费价格优先；价格未知时金额为 null、不自动记账", func(t *testing.T) {
+		env := setup(t, "2027-01-10T02:00:00Z")
+		svc := createService(t, env.ctx).ID
+		known := createSubscription(t, env.ctx, svc, "usage_status", "active", "renewal_mode", "auto",
+			"billing_cycle", "monthly", "next_charge_at", "2027-01-20",
+			"current_price_amount", "9", "current_price_currency", "USD",
+			"renewal_price_amount", "12", "renewal_price_currency", "USD")
+		unknown := createSubscription(t, env.ctx, svc, "usage_status", "active", "renewal_mode", "auto",
+			"next_charge_at", "2027-01-21")
+		q := must(GetSubscriptionDetail(env.ctx, known.ID))(t).Subscription.NextCharge
+		eq(t, deref(q.Amount), "12.00")
+		eq(t, q.Basis, "renewal_price")
+		eq(t, q.AutoRecord, true)
+		ev := eventsOf(t, env.ctx, unknown.ID)["charge"]
+		if ev.Charge == nil {
+			t.Fatal("价格未知也应有扣费事件")
+		}
+		eq(t, ev.Charge.Amount == nil, true)
+		eq(t, ev.Charge.AutoRecord, false)
+		none := createSubscription(t, env.ctx, svc, "usage_status", "active")
+		eq(t, must(GetSubscriptionDetail(env.ctx, none.ID))(t).Subscription.NextCharge == nil, true)
 	})
 }

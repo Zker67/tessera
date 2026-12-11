@@ -51,7 +51,7 @@ bearer_token_env_var = "TESSERA_MCP_TOKEN"
 | `list_subscriptions`          | 读   | 筛选订阅，返回可用性、待核对项、下一个事件、月均折算；`sort` + `order` 排序（含按月均金额，规则见 [api.md「订阅列表排序」](./api.md#订阅列表排序)），`usage_status_in` 多选使用状态，游标分页，每页带 `status_counts` |
 | `get_subscription`            | 读   | 订阅详情：日期（含精度）、费用、权益与余额、入口、子服务、提醒、修改历史                                                                                                                                              |
 | `get_balances`                | 读   | 权益规则、最新余额（数值、性质、观测时间）、已知到期批次                                                                                                                                                              |
-| `get_upcoming_events`         | 读   | 未来 N 天的扣费、手动续费付款日、到期、截止、额度失效、优惠结束，以及待核对项                                                                                                                                         |
+| `get_upcoming_events`         | 读   | 未来 N 天的扣费、手动续费付款日、到期、截止、额度失效、优惠结束，以及待核对项；扣费事件带 `charge`（这一次的金额、是否免费、会不会自动记账），优惠期内免费的一次不列出                                                |
 | `get_spending_summary`        | 读   | 实际支出、月均折算、预计自动扣费 `forecast`、手动续费计划支出 `planned` 分开返回，按原币汇总，可选换算；带统一总览 `overview`                                                                                         |
 | `get_spending_analytics`      | 读   | 按月统计（默认过去 12 + 未来 12 个月）：已付 + 预计 + 计划，按分类 / 订阅 / 币种拆分                                                                                                                                  |
 | `get_billing_calendar`        | 读   | 某个月每天的已付、预计（scheduled）、计划（planned）、overdue、unconfirmed，可叠加到期等事件                                                                                                                          |

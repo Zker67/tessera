@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, newRequestId } from "./api";
-import { localDate } from "./format";
+import { compactMoney, localDate } from "./format";
 import { isPaymentEvent } from "./renewal";
 import { invalidateData, isConflict, keys, notifyConflict, notifyError } from "./queries";
 import { notify } from "./toast";
 import type {
+  ChargeQuote,
   RenewalMode,
   ReminderJob,
-  Subscription,
   SubscriptionDetail,
+  SubscriptionView,
   WriteResult,
 } from "./types";
 
@@ -19,7 +20,7 @@ import type {
 // 现在要发多个请求（记付款、改下次扣费日、处理提醒），每一步失败都说清是哪一步没完成；
 // 服务端提供原子的确认付款端点后（候选 SV2）改成一次请求。撤销靠 version（Subnook C6、SD5）。
 
-/** 一次扣费的已知信息；金额取续费价格，没有续费价格时取当前价格（与服务端预计扣费的口径一致）。 */
+/** 一次扣费的已知信息；金额用服务端给的下次扣费金额 next_charge（按优惠期取价，界面不自己挑价格）。 */
 export interface ChargePlan {
   amount: string | null;
   currency: string | null;
@@ -38,25 +39,49 @@ export function dayBefore(date: string): string {
 }
 
 export function chargePlan(
-  sub: Pick<
-    Subscription,
-    | "next_charge_at"
-    | "renewal_price_amount"
-    | "renewal_price_currency"
-    | "current_price_amount"
-    | "current_price_currency"
-  >,
+  sub: Pick<SubscriptionView, "next_charge_at" | "next_charge">,
   preview: SubscriptionDetail["cycle_preview"] | null | undefined,
 ): ChargePlan {
-  const useRenewal = sub.renewal_price_amount !== null;
   const nextDate = preview?.dates[0] ?? null;
   return {
-    amount: useRenewal ? sub.renewal_price_amount : sub.current_price_amount,
-    currency: useRenewal ? sub.renewal_price_currency : sub.current_price_currency,
+    amount: sub.next_charge?.amount ?? null,
+    currency: sub.next_charge?.currency ?? null,
     chargeDate: localDate(sub.next_charge_at),
     nextDate,
     coverageEnd: nextDate ? dayBefore(nextDate) : null,
   };
+}
+
+/** 票面上一次扣费的金额：优惠期内免费写「免费」，金额未知时为 null。 */
+export function chargeAmountText(quote: ChargeQuote | null | undefined): string | null {
+  if (!quote) return null;
+  if (quote.free) return "免费";
+  return quote.amount ? compactMoney(quote.amount, quote.currency) : null;
+}
+
+/** 免费那一次的说明：权益包写「<来源> 抵扣」（例如 Lenny's Product Pass），其他写「优惠期内免费」。 */
+export function freeChargeNote(
+  sub: Pick<SubscriptionView, "source_type" | "source_name"> | undefined,
+): string {
+  return sub?.source_type === "bundle_pass" && sub.source_name
+    ? `${sub.source_name} 抵扣，不用付`
+    : "优惠期内免费，不用付";
+}
+
+/**
+ * 扣费票面的说明（会自动记账的扣费、免费的扣费）：
+ * 免费写抵扣说明；服务端确认会自动记账时，扣费日前写「到期自动记账」，过了写「已自动记账，没扣可在详情删掉」；
+ * 其他（不自动记账，例如价格未知）没有说明，由用户点「已付款」确认。
+ */
+export function chargeNote(
+  quote: ChargeQuote | null | undefined,
+  sub: Pick<SubscriptionView, "source_type" | "source_name"> | undefined,
+  pending: boolean,
+): string | null {
+  if (!quote) return null;
+  if (quote.free) return freeChargeNote(sub);
+  if (!quote.auto_record) return null;
+  return pending ? "到期自动记账" : "已自动记账，没扣可在详情删掉";
 }
 
 /** 金额、币种、扣费日、下一个扣费日都已知：卡片上点「已付款」就直接记账。 */

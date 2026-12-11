@@ -28,6 +28,7 @@ const event = (over: Partial<UpcomingEvent>): UpcomingEvent => ({
   label: "预计扣费",
   days_left: 3,
   date: null,
+  charge: null,
   ...over,
 });
 
@@ -136,4 +137,23 @@ test("时间线按日期分组，日期戳小字", () => {
     ["2026-12-07", 2],
   ]);
   expect(stampCaption("2026-12-03")).toBe("12月 周四");
+});
+
+test("扣费行带上这一次的金额：提醒带的为准，没有提醒时用事件带的", () => {
+  const quote = (amount: string) => ({
+    date: "2026-12-05",
+    amount,
+    currency: "USD",
+    basis: "renewal_price" as const,
+    free: false,
+    auto_record: true,
+  });
+  const fromJob = reminderRows(
+    [job({ id: "a", charge: quote("12.00") })],
+    [],
+    [event({ charge: quote("99.00") })],
+  );
+  expect(fromJob[0]!.charge?.amount).toBe("12.00");
+  const fromEvent = reminderRows([], [], [event({ charge: quote("99.00") })]);
+  expect(fromEvent[0]!.charge?.amount).toBe("99.00");
 });

@@ -19,6 +19,8 @@ type DomainEvent struct {
 	SubscriptionID string `json:"subscription_id"`
 	EventAt        string `json:"event_at"`
 	Title          string `json:"title"`
+	// charge 是扣费事件（charge / manual_renewal）这一次的金额（charge_quote.go），由近期事件带出
+	charge *ChargeQuote
 }
 
 // EventLabels 是事件类型的中文名。
@@ -184,6 +186,11 @@ func CollectEvents(c *Ctx) ([]DomainEvent, error) {
 	if err != nil {
 		return nil, err
 	}
+	settings, err := getSettings(c)
+	if err != nil {
+		return nil, err
+	}
+	tz := settings.TimeZone
 	events := []DomainEvent{}
 	for i := range subs {
 		sub := &subs[i].sub
@@ -197,6 +204,16 @@ func CollectEvents(c *Ctx) ([]DomainEvent, error) {
 				SubscriptionID: sub.ID, EventAt: *at, Title: title,
 			})
 		}
+		// 扣费日：带上这一次的金额；优惠期内免费的一次不算事件（不进近期、不提醒），优惠结束另有事件
+		pushCharge := func(eventType string) error {
+			quote, err := quoteChargeAt(sub, sub.NextChargeAt, tz)
+			if err != nil || quote == nil || quote.Free {
+				return err
+			}
+			push(eventType, sub.NextChargeAt)
+			events[len(events)-1].charge = quote
+			return nil
+		}
 		if sub.UsageStatus == "expired" || sub.UsageStatus == "revoked" {
 			continue
 		}
@@ -204,10 +221,14 @@ func CollectEvents(c *Ctx) ([]DomainEvent, error) {
 		// 不再续费后没有扣费和取消截止，但到期提醒保留（RULE-018）
 		switch sub.RenewalMode {
 		case RenewalAuto:
-			push("charge", sub.NextChargeAt)
+			if err := pushCharge("charge"); err != nil {
+				return nil, err
+			}
 			push("cancel_deadline", sub.CancelDeadline)
 		case RenewalManual:
-			push("manual_renewal", sub.NextChargeAt)
+			if err := pushCharge("manual_renewal"); err != nil {
+				return nil, err
+			}
 		}
 		if renews(sub) {
 			// 优惠结束：这一天起按续费价格付款，提前提醒方便决定是否继续（不续费时到期提醒已经覆盖）

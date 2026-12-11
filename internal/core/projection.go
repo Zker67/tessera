@@ -81,7 +81,7 @@ func projectCharges(sub *Subscription, payments []Payment, tz string, from, to P
 	if err != nil {
 		return nil, nil, err
 	}
-	amount, currency, basis := forecastPrice(sub)
+	amount, _, _ := forecastPrice(sub)
 	if promo == nil && !truthy(amount) {
 		return nil, &projectionPending{reason: label + "，但续费价格未知", date: sub.NextChargeAt}, nil
 	}
@@ -106,20 +106,18 @@ func projectCharges(sub *Subscription, payments []Payment, tz string, from, to P
 		if hasMonths {
 			next = addAnchoredMonths(base, months*(k+1), anchor, anchorDay)
 		}
-		// 有优惠截止日时每一期按自己的价格：截止前是优惠价（可以是 0），截止后是续费价格
-		chAmount, chCurrency, chBasis := amount, currency, basis
-		if p, b, ok := promoPrice(sub, d, promo); ok {
-			if p == nil {
-				reason := "优惠结束后的续费价格未知"
-				if b == "promo_price" {
-					reason = "优惠期内的价格未知"
-				}
-				return out, &projectionPending{reason: reason, date: strPtr(d.String())}, nil
+		// 每一期按 quoteCharge 的口径（charge_quote.go）：有优惠截止日时截止前是优惠价，截止后是续费价格；
+		// 优惠期内免费（0）的一期不是一笔支出，不列出
+		quote := quoteCharge(sub, d, promo)
+		if promo != nil && quote.Amount == nil {
+			reason := "优惠结束后的续费价格未知"
+			if quote.Basis == "promo_price" {
+				reason = "优惠期内的价格未知"
 			}
-			chAmount, chCurrency, chBasis = &p.amount, &p.currency, b
+			return out, &projectionPending{reason: reason, date: strPtr(d.String())}, nil
 		}
-		if d.Compare(from) >= 0 && !spansCover(spans, d, next) {
-			out = append(out, projectedCharge{date: d, amount: *chAmount, currency: chCurrency, basis: chBasis, occurrence: k + 1, planned: planned})
+		if !quote.Free && d.Compare(from) >= 0 && !spansCover(spans, d, next) {
+			out = append(out, projectedCharge{date: d, amount: *quote.Amount, currency: quote.Currency, basis: quote.Basis, occurrence: k + 1, planned: planned})
 		}
 		if !hasMonths {
 			break

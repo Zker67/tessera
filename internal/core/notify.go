@@ -737,13 +737,13 @@ func BuildReminderMessage(c *Ctx, job ReminderJob) (ReminderMessage, error) {
 		if err != nil {
 			return ReminderMessage{}, err
 		}
-		price, _, ok := promoPrice(sub, day, promo)
-		if !ok {
-			price = forwardPrice(sub)
-		}
+		quote := quoteCharge(sub, day, promo)
 		value := "未知"
-		if price != nil {
-			value = price.amount + " " + price.currency
+		switch {
+		case quote.Free:
+			value = "免费（优惠期内）"
+		case quote.Amount != nil && quote.Currency != nil:
+			value = *quote.Amount + " " + *quote.Currency
 		}
 		msg.Fields = append(msg.Fields, MessageField{Label: "金额", Value: value})
 	}

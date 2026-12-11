@@ -17,6 +17,7 @@ import { ServiceMark } from "@/components/service-icon/service-icon";
 import { CategorySeal } from "@/components/ticket/category-seal";
 import { InfoTip } from "@/components/ui/info-tip";
 import { Faint, Panel, PropList, type PropItem } from "@/components/ui/panel";
+import { chargeAmountText } from "@/lib/charge";
 import { cycleLabel, cycleSuffix } from "@/lib/cycle";
 import { datePrecisionNote, formatFlexDate } from "@/lib/format";
 import { fieldLabel, label } from "@/lib/labels";
@@ -162,7 +163,15 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
       key: "next",
       label: `下次${payWord}`,
       icon: CalendarClock,
-      value: <DateValue value={sub.next_charge_at} empty={renewing ? "未知" : "无"} />,
+      // 日期后面跟这一次的金额（服务端按优惠期取价，免费期写「免费」）
+      value: (
+        <span>
+          <DateValue value={sub.next_charge_at} empty={renewing ? "未知" : "无"} />
+          {chargeAmountText(sub.next_charge) && (
+            <span className="ml-1.5 text-ink-3">{chargeAmountText(sub.next_charge)}</span>
+          )}
+        </span>
+      ),
     },
     ...(preview
       ? [

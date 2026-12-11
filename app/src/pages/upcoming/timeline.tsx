@@ -3,8 +3,8 @@ import { cn } from "cn";
 import { CalendarDays, CalendarX } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { chargePlan } from "@/lib/charge";
-import { compactMoney, daysUntil, localDate } from "@/lib/format";
+import { chargeAmountText } from "@/lib/charge";
+import { daysUntil, localDate } from "@/lib/format";
 import { isPaymentEvent } from "@/lib/renewal";
 import { useTicketFlight } from "@/lib/ticket-flight";
 import type { SubscriptionView, UpcomingEvent } from "@/lib/types";
@@ -61,7 +61,6 @@ export function Timeline({
               {group.events.map((ev) => {
                 const sub = subs.get(ev.subscription_id);
                 const isCharge = isPaymentEvent(ev.event_type);
-                const plan = isCharge && sub ? chargePlan(sub, null) : null;
                 return (
                   <EventTicket
                     key={`${ev.event_type}-${ev.target_id}-${ev.event_at}`}
@@ -71,13 +70,7 @@ export function Timeline({
                     eventType={ev.event_type}
                     label={ev.label}
                     date={localDate(ev.event_at)}
-                    amount={
-                      isCharge
-                        ? plan?.amount
-                          ? compactMoney(plan.amount, plan.currency)
-                          : null
-                        : undefined
-                    }
+                    amount={isCharge ? chargeAmountText(ev.charge) : undefined}
                     note={
                       ev.target_type === "credit_batches" && sub && ev.title.startsWith(sub.title)
                         ? ev.title.slice(sub.title.length).replace(/^[\s·]+/, "") || null

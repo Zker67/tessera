@@ -13,6 +13,8 @@ import { useChannelLabel } from "@/lib/channels";
 import {
   acknowledgeAll,
   canConfirmAtOnce,
+  chargeAmountText,
+  chargeNote,
   chargePlan,
   confirmPayment,
   unacknowledgeAll,
@@ -30,8 +32,9 @@ import { EventTicket } from "./event-ticket";
 import type { ReminderRow } from "./reminder-rows";
 
 // 未处理提醒（.ui/layouts.md 近期页、Subnook §6.2）：
-// - 扣费（会自动记账的订阅，auto_charge）：扣费日一过服务端自动记一笔并推进下次扣费日。扣费前给
-//   「这期没扣」和「已处理」；扣费后票面写「已自动记账，没扣可在详情删掉」。
+// - 金额和说明都用服务端给的这一次扣费（row.charge，按优惠期取价）：优惠期内免费的一次写「免费」和抵扣说明，
+//   只给「已处理」；服务端确认会自动记账的（auto_record），扣费前给「这期没扣」和「已处理」，
+//   扣费后票面写「已自动记账，没扣可在详情删掉」。
 // - 扣费（其他订阅）：「这期没扣」（次要）和「已付款」（主要，更宽）。金额、币种、扣费日、下一个扣费日
 //   都已知时，点「已付款」直接记账；有任何一项未知就打开确认面板补全。
 // - 到期、截止、额度失效：「已处理」。发送失败的提醒给「重试」，失败原因在 tooltip 里。
@@ -177,20 +180,16 @@ function ReminderItem({
   const isCharge = isPaymentEvent(row.eventType) && Boolean(sub);
   // 扣费日已经改过（例如在详情里确认过）：这条提醒只剩「已处理」
   const current = isCharge && sub ? localDate(sub.next_charge_at) === row.date : false;
-  const plan = sub ? chargePlan(sub, null) : null;
-  const amount = isPaymentEvent(row.eventType)
-    ? plan?.amount
-      ? compactMoney(plan.amount, plan.currency)
-      : null
-    : undefined;
-  const auto = isCharge && Boolean(sub?.auto_charge);
+  // 这一次扣费的金额：提醒或事件带的为准；没带时（例如旧数据）用订阅的下次扣费
+  const quote = row.charge ?? (current ? sub?.next_charge : null);
+  const free = Boolean(quote?.free);
+  const amount = isPaymentEvent(row.eventType) ? chargeAmountText(quote) : undefined;
+  const auto = isCharge && Boolean(quote ? quote.auto_record : sub?.auto_charge);
   const note =
     row.eventType === "credit_expiry"
       ? creditNote(row.title, sub)
-      : auto
-        ? current
-          ? "到期自动记账"
-          : "已自动记账，没扣可在详情删掉"
+      : isCharge
+        ? chargeNote(quote, sub, current)
         : null;
 
   return (
@@ -211,7 +210,7 @@ function ReminderItem({
               <FailedTag row={row} />
             </span>
           )}
-          {isCharge && current ? (
+          {isCharge && current && !free ? (
             <span className="flex gap-2 desk:justify-end">
               {auto ? (
                 <AutoChargeActions row={row} sub={sub!} settle={settle} />

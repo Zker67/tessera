@@ -1,6 +1,6 @@
 import { localDate } from "@/lib/format";
 import { isPaymentEvent } from "@/lib/renewal";
-import type { ReminderJob, UpcomingEvent } from "@/lib/types";
+import type { ChargeQuote, ReminderJob, UpcomingEvent } from "@/lib/types";
 
 // 近期页「未处理提醒」的行：同一个订阅、同一类事件、同一天的提醒合成一行（提前 7 天、3 天各发一条时只显示一行），
 // 处理时把这一行的提醒全部标记已处理。另外把 3 天内（含已过期）的扣费事件（含手动续费的付款日）也列进来，
@@ -21,6 +21,8 @@ export interface ReminderRow {
   failed: ReminderJob[];
   /** 只来自 3 天内的扣费事件，还没有对应的提醒 */
   fromEvent: boolean;
+  /** 扣费类的这一次金额（服务端按优惠期取价）；其他事件、不知道时为 null */
+  charge: ChargeQuote | null;
 }
 
 export function rowKey(subscriptionOrTarget: string, eventType: string, date: string | null) {
@@ -47,9 +49,11 @@ export function reminderRows(
         ackJobIds: [],
         failed: [],
         fromEvent: false,
+        charge: null,
       };
       rows.set(key, row);
     }
+    row.charge ??= job.charge ?? null;
     return row;
   };
   for (const job of inApp) {
@@ -78,6 +82,7 @@ export function reminderRows(
       ackJobIds: [],
       failed: [],
       fromEvent: true,
+      charge: ev.charge,
     });
   }
   return [...rows.values()].sort(

@@ -174,13 +174,13 @@ func TestNotificationChannelJobs(t *testing.T) {
 		}
 	})
 
-	t.Run("消息内容：剩余天数、扣费金额（优惠期内按优惠价）、账号", func(t *testing.T) {
+	t.Run("消息内容：剩余天数、扣费金额（优惠期内按优惠价）、账号；优惠期内免费的扣费不提醒", func(t *testing.T) {
 		env := setup(t, start)
 		svc := createService(t, env.ctx, "name", "ChatGPT").ID
 		acc := create(t, env.ctx, "accounts", "service_id", svc, "alias", "工作号")
 		sub := createSubscription(t, env.ctx, svc, "usage_status", "active", "plan_name", "Plus", "account_id", acc.ID,
 			"next_charge_at", "2027-12-03", "renewal_mode", "auto",
-			"current_price_amount", "0", "current_price_currency", "USD",
+			"current_price_amount", "5", "current_price_currency", "USD",
 			"renewal_price_amount", "20.00", "renewal_price_currency", "USD", "promo_end_at", "2028-01-01")
 		var job ReminderJob
 		for _, j := range channelJobs(t, env.ctx, "in_app") {
@@ -196,8 +196,15 @@ func TestNotificationChannelJobs(t *testing.T) {
 		eq(t, deref(msg.SubscriptionID), sub.ID)
 		jsEqual(t, msg.Fields, []MessageField{
 			{Label: "日期", Value: "2027-12-03（明天）"},
-			{Label: "金额", Value: "0.00 USD"},
+			{Label: "金额", Value: "5.00 USD"},
 			{Label: "账号", Value: "工作号"},
 		})
+
+		// 优惠价改成 0：这一次免费，扣费提醒取消；已经生成的提醒里金额写「免费」
+		update(t, env.ctx, "subscriptions", sub.ID, int(*sub.Version), "current_price_amount", "0")
+		must(SyncReminderJobs(env.ctx))(t)
+		eq(t, jobByID(t, env.ctx, job.ID).Status, "cancelled")
+		msg = must(BuildReminderMessage(env.ctx, job))(t)
+		jsEqual(t, msg.Fields[1], MessageField{Label: "金额", Value: "免费（优惠期内）"})
 	})
 }

@@ -262,6 +262,8 @@ export interface SubscriptionView extends Subscription {
   dates: Record<string, DateInfo | null>;
   /** 扣费日一过服务端会自动记一笔付款并推进下次扣费日 */
   auto_charge: boolean;
+  /** 下次扣费日这一次的金额（服务端按优惠期取价）；没有下次扣费日时为 null */
+  next_charge: ChargeQuote | null;
   /** 按展示币种换算的价格（列表「≈ CN¥xx」）；没有展示币种或没有价格时为 null */
   converted_price: {
     currency: string;
@@ -362,6 +364,21 @@ export interface ReminderRule extends Row {
   enabled: boolean;
 }
 
+/**
+ * 一次扣费的金额，由服务端按优惠期取价（internal/core/charge_quote.go）：优惠截止前按当前价格，截止当天起按续费价格，
+ * 没有优惠期时续费价格优先。界面只显示，不自己挑价格。
+ */
+export interface ChargeQuote {
+  date: string;
+  amount: string | null;
+  currency: string | null;
+  basis: "promo_price" | "renewal_price" | "current_price";
+  /** 优惠期内这一次不用付钱（金额为 0） */
+  free: boolean;
+  /** 扣费日一过系统会按这个金额自动记一笔付款 */
+  auto_record: boolean;
+}
+
 export interface ReminderJob {
   id: string;
   dedupe_key: string;
@@ -382,6 +399,8 @@ export interface ReminderJob {
   acknowledged_at: string | null;
   created_at: string;
   updated_at: string;
+  /** 扣费类提醒那一次扣费的金额；只有提醒列表（/api/reminder-jobs）带，其他提醒为 null */
+  charge?: ChargeQuote | null;
 }
 
 export interface ExchangeRate extends Row {
@@ -435,6 +454,8 @@ export interface UpcomingEvent {
   label: string;
   days_left: number;
   date: DateInfo | null;
+  /** 扣费事件（charge / manual_renewal）这一次的金额；其他事件为 null */
+  charge: ChargeQuote | null;
 }
 
 export interface Upcoming {

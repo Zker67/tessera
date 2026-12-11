@@ -73,6 +73,7 @@ function sub(over: Partial<SubscriptionView> = {}): SubscriptionView {
     monthly_equivalent: { amount: "20", currency: "USD", basis: "current_price", explanation: "" },
     dates: {},
     auto_charge: false,
+    next_charge: null,
     converted_price: null,
     price_breakdown: null,
     ...over,

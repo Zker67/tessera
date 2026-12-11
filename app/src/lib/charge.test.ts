@@ -1,14 +1,23 @@
 import { expect, test } from "vite-plus/test";
-import { canConfirmAtOnce, chargePlan, dayBefore, pendingChargeJobs } from "./charge";
+import {
+  canConfirmAtOnce,
+  chargeAmountText,
+  chargeNote,
+  chargePlan,
+  dayBefore,
+  pendingChargeJobs,
+} from "./charge";
 import type { ReminderJob } from "./types";
 
-const sub = {
-  next_charge_at: "2026-12-05",
-  renewal_price_amount: null,
-  renewal_price_currency: null,
-  current_price_amount: "20.00",
-  current_price_currency: "USD",
+const quote = {
+  date: "2026-12-05",
+  amount: "20.00",
+  currency: "USD",
+  basis: "current_price" as const,
+  free: false,
+  auto_record: false,
 };
+const sub = { next_charge_at: "2026-12-05", next_charge: quote };
 const preview = {
   base: "2026-12-05",
   anchor: "same_day",
@@ -16,7 +25,7 @@ const preview = {
   note: "",
 };
 
-test("一次扣费：没有续费价格时取当前价格，覆盖到下一个扣费日前一天", () => {
+test("一次扣费：金额用服务端给的下次扣费金额，覆盖到下一个扣费日前一天", () => {
   const plan = chargePlan(sub, preview);
   expect(plan).toEqual({
     amount: "20.00",
@@ -28,14 +37,37 @@ test("一次扣费：没有续费价格时取当前价格，覆盖到下一个�
   expect(canConfirmAtOnce(plan)).toBe(true);
 });
 
-test("续费价格优先；任何一项未知都不能一键确认", () => {
-  const withRenewal = { ...sub, renewal_price_amount: "25.00", renewal_price_currency: "USD" };
-  expect(chargePlan(withRenewal, preview).amount).toBe("25.00");
-  expect(canConfirmAtOnce(chargePlan({ ...sub, current_price_currency: null }, preview))).toBe(
-    false,
-  );
+test("任何一项未知都不能一键确认", () => {
+  expect(
+    canConfirmAtOnce(chargePlan({ ...sub, next_charge: { ...quote, currency: null } }, preview)),
+  ).toBe(false);
+  expect(canConfirmAtOnce(chargePlan({ ...sub, next_charge: null }, preview))).toBe(false);
   expect(canConfirmAtOnce(chargePlan(sub, null))).toBe(false);
   expect(canConfirmAtOnce(chargePlan({ ...sub, next_charge_at: null }, preview))).toBe(false);
+});
+
+test("票面金额：免费期写「免费」，金额未知为 null", () => {
+  expect(chargeAmountText({ ...quote, amount: "0.00", basis: "promo_price", free: true })).toBe(
+    "免费",
+  );
+  expect(chargeAmountText(quote)).toBe("$20");
+  expect(chargeAmountText({ ...quote, amount: null })).toBeNull();
+  expect(chargeAmountText(null)).toBeNull();
+});
+
+test("票面说明：免费写抵扣来源；只有服务端确认会自动记账时才写「自动记账」", () => {
+  const pass = { source_type: "bundle_pass", source_name: "Lenny's Product Pass" };
+  const free = { ...quote, amount: "0.00", basis: "promo_price" as const, free: true };
+  expect(chargeNote(free, pass, false)).toBe("Lenny's Product Pass 抵扣，不用付");
+  expect(chargeNote(free, { source_type: "self_purchase", source_name: null }, true)).toBe(
+    "优惠期内免费，不用付",
+  );
+  expect(chargeNote({ ...quote, auto_record: true }, undefined, true)).toBe("到期自动记账");
+  expect(chargeNote({ ...quote, auto_record: true }, undefined, false)).toBe(
+    "已自动记账，没扣可在详情删掉",
+  );
+  // 价格未知等不会自动记账的：没有说明，由用户确认
+  expect(chargeNote(quote, undefined, false)).toBeNull();
 });
 
 test("前一天跨月、跨年、闰年", () => {
