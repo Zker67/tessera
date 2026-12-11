@@ -39,6 +39,8 @@ export const keys = {
     ["records", type, filters ?? {}] as const,
   record: (type: EntityType, id: string) => ["record", type, id] as const,
   subscriptions: (query: Record<string, unknown>) => ["subscriptions", query] as const,
+  // 订阅页的分页列表（结构不同于完整列表，单独一个键；以 subscriptions 开头，写操作后一起刷新）
+  subscriptionPages: (query: Record<string, unknown>) => ["subscriptions", "pages", query] as const,
   subscription: (id: string) => ["subscription", id] as const,
   balances: (subscriptionId: string) => ["balances", subscriptionId] as const,
   upcoming: ["upcoming"] as const,

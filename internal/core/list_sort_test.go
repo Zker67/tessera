@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/Zker67/tessera/internal/jscompat"
@@ -175,5 +176,38 @@ func TestUsageCounts(t *testing.T) {
 		_, err := ListRecords(env.ctx, "payments", ListOptions{WithCounts: true})
 		de := expectError(t, err, CodeValidationFailed)
 		contains(t, de.Error(), "with_counts")
+	})
+}
+
+func TestSubscriptionStatusCounts(t *testing.T) {
+	t.Run("分页：status_counts 按搜索和其他筛选计数，不受使用状态和待核对筛选影响", func(t *testing.T) {
+		env := setup(t, defaultTestNow)
+		svc := createService(t, env.ctx, "name", "计数服务")
+		other := createService(t, env.ctx, "name", "其他服务")
+		claim := createSubscription(t, env.ctx, svc.ID, "usage_status", "pending_claim").ID
+		activation := createSubscription(t, env.ctx, svc.ID, "usage_status", "pending_activation").ID
+		createSubscription(t, env.ctx, svc.ID, "usage_status", "active")
+		// 自动续费但不知道下次扣费日：有待核对事项
+		createSubscription(t, env.ctx, svc.ID, "usage_status", "active", "renewal_mode", "auto")
+		createSubscription(t, env.ctx, other.ID, "usage_status", "active")
+
+		page := must(ListSubscriptions(env.ctx, jscompat.Obj("service_id", svc.ID, "usage_status", "active", "limit", 1)))(t)
+		eq(t, page.Total, 2)
+		eq(t, page.HasMore, true)
+		eq(t, page.StatusCounts.All, 4)
+		jsEqual(t, page.StatusCounts.UsageStatus, jscompat.Obj("pending_claim", 1, "pending_activation", 1, "trial", 0,
+			"active", 2, "paused", 0, "expired", 0, "revoked", 0, "unknown", 0))
+		eq(t, page.StatusCounts.NeedsAttention, 1)
+
+		pending := listIDs(t, env.ctx, jscompat.Obj("usage_status_in", []any{"pending_claim", "pending_activation"}))
+		eq(t, len(pending), 2)
+		if !slices.Contains(pending, claim) || !slices.Contains(pending, activation) {
+			t.Fatalf("应包含待领取和待激活：%v", pending)
+		}
+		eq(t, must(ListSubscriptions(env.ctx, jscompat.Obj("needs_attention", true)))(t).Total, 1)
+		_, err := ListSubscriptions(env.ctx, jscompat.Obj("usage_status_in", []any{}))
+		expectError(t, err, CodeValidationFailed)
+		_, err = ListSubscriptions(env.ctx, jscompat.Obj("usage_status_in", []any{"pending"}))
+		expectError(t, err, CodeValidationFailed)
 	})
 }

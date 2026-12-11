@@ -443,10 +443,17 @@ func (e zEnum) jsonSchema() *jscompat.Object {
 type zArray struct {
 	elem   zSchema
 	checks []zCheck
+	minLen *int
 	maxLen *int
 }
 
 func zarray(elem zSchema) *zArray { return &zArray{elem: elem} }
+
+func (a *zArray) min(n int) *zArray {
+	a.minLen = &n
+	a.checks = append(a.checks, minLengthCheck(n, ""))
+	return a
+}
 
 func (a *zArray) max(n int) *zArray {
 	a.maxLen = &n
@@ -478,6 +485,9 @@ func (a *zArray) optIn() bool  { return false }
 func (a *zArray) optOut() bool { return false }
 func (a *zArray) jsonSchema() *jscompat.Object {
 	o := jscompat.NewObject()
+	if a.minLen != nil {
+		o.Set("minItems", *a.minLen)
+	}
 	if a.maxLen != nil {
 		o.Set("maxItems", *a.maxLen)
 	}

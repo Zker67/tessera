@@ -1872,6 +1872,24 @@
             "unknown"
           ]
         },
+        "usage_status_in": {
+          "description": "匹配其中任意一个使用状态；和 usage_status 同时给时两个条件都要满足",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "pending_claim",
+              "pending_activation",
+              "trial",
+              "active",
+              "paused",
+              "expired",
+              "revoked",
+              "unknown"
+            ]
+          }
+        },
         "renewal_mode": {
           "type": "string",
           "enum": ["auto", "manual", "none", "not_applicable", "unknown"]

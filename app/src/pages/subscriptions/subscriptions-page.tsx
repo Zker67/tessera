@@ -40,7 +40,7 @@ import {
   dirLabel,
   SORT_OPTIONS,
   STATUS_FILTERS,
-  useSubscriptionList,
+  useSubscriptionPages,
   useTicketMeter,
   type StatusFilter,
 } from "@/lib/subscriptions";
@@ -48,7 +48,8 @@ import type { SubscriptionView } from "@/lib/types";
 import { activeFilterCount, FilterPanel, filtersOf } from "./list-filters";
 
 // 订阅页（.ui/layouts.md）：搜索框 + 状态筛选胶囊 + 排序（依据 + 方向）+ 更多筛选 + 票根列表。
-// 默认按下一个事件的剩余天数排，已到期、已归档排最后。搜索、筛选、排序都写在地址里（替换历史，不新增），
+// 默认按下一个事件的剩余天数排，已到期、已归档排最后。列表每次取 50 张，滚到末尾附近接着取；
+// 状态胶囊的数量用服务端的 status_counts。搜索、筛选、排序都写在地址里（替换历史，不新增），
 // 从详情返回时原样恢复。桌面：列表一栏 + 详情一栏，各自滚动，选中的票描边并滚到可见位置；
 // 手机：整页滚动，点票进入详情（/subscriptions/$id）。列表末尾保留一行「新建订阅」。
 
@@ -125,12 +126,11 @@ function useListState() {
   const update = (patch: Partial<SubscriptionsSearch>) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
 
-  const query = useSubscriptionList(q, filtersOf(search), { sort, dir });
-  const all = useMemo(() => query.data ?? [], [query.data]);
+  const query = useSubscriptionPages(q, filtersOf(search), status, { sort, dir });
+  // 已取到的各页按服务端给的顺序接起来；状态数量每页都有，取第一页的
+  const visible = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
+  const statusCounts = query.data?.pages[0]?.status_counts;
   const today = todayIso();
-  const match = (STATUS_FILTERS.find((f) => f.value === status) ?? STATUS_FILTERS[0]!).match;
-  // 顺序由服务端排好（SV5），这里只按状态筛选
-  const visible = useMemo(() => all.filter(match), [all, match]);
   const extra = activeFilterCount(search);
 
   return {
@@ -165,12 +165,13 @@ function useListState() {
     },
     filtered: Boolean(q) || status !== "all" || extra > 0,
     query,
-    all,
     visible,
+    /** 不按状态筛选时的数量；还没取到时为 undefined */
+    total: statusCounts?.all,
     today,
     counts: Object.fromEntries(
-      STATUS_FILTERS.map((f) => [f.value, all.filter(f.match).length]),
-    ) as Record<StatusFilter, number>,
+      STATUS_FILTERS.map((f) => [f.value, statusCounts ? f.count(statusCounts) : undefined]),
+    ) as Record<StatusFilter, number | undefined>,
     create: () => creating.show(text.trim() || undefined),
   };
 }
@@ -194,7 +195,7 @@ function ListToolbar({ list }: { list: ListState }) {
           value: f.value,
           label: f.label,
           icon: f.icon,
-          count: list.query.data ? list.counts[f.value] : undefined,
+          count: list.counts[f.value],
         }))}
       />
       <div className="flex items-center gap-1.5">
@@ -270,7 +271,7 @@ function TicketList({ list, selectedId }: { list: ListState; selectedId?: string
       />
     );
   }
-  if (list.all.length === 0 && !list.filtered) {
+  if (list.total === 0 && !list.filtered) {
     return (
       <EmptyState
         icon={Ticket}
@@ -326,18 +327,63 @@ function TicketList({ list, selectedId }: { list: ListState; selectedId?: string
             )}
           </motion.li>
         ))}
-        <motion.li key="__new" layout="position" transition={motionTokens.base}>
-          <button
-            type="button"
-            onClick={list.create}
-            className="flex h-14 w-full items-center justify-center gap-2 rounded-[14px] border border-dashed border-line text-[15px] text-ink-2 transition-colors duration-120 ease-ui hover:border-ink-3 hover:text-ink desk:h-12 desk:text-[14px]"
-          >
-            <Plus aria-hidden className="size-[18px]" />
-            新建订阅
-          </button>
-        </motion.li>
+        {query.hasNextPage ? (
+          <motion.li key="__more" layout="position" transition={motionTokens.base}>
+            <LoadMore query={query} />
+          </motion.li>
+        ) : (
+          <motion.li key="__new" layout="position" transition={motionTokens.base}>
+            <button
+              type="button"
+              onClick={list.create}
+              className="flex h-14 w-full items-center justify-center gap-2 rounded-[14px] border border-dashed border-line text-[15px] text-ink-2 transition-colors duration-120 ease-ui hover:border-ink-3 hover:text-ink desk:h-12 desk:text-[14px]"
+            >
+              <Plus aria-hidden className="size-[18px]" />
+              新建订阅
+            </button>
+          </motion.li>
+        )}
       </AnimatePresence>
     </ul>
+  );
+}
+
+/**
+ * 列表末尾：滚到附近时接着取下一页（IntersectionObserver，提前 600px），取的时候显示一张骨架票；
+ * 取失败时给「重试」，不自动反复请求。
+ */
+function LoadMore({ query }: { query: ListState["query"] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { fetchNextPage, isFetchingNextPage, isFetchNextPageError } = query;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || isFetchingNextPage || isFetchNextPageError) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) void fetchNextPage();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, isFetchingNextPage, isFetchNextPageError]);
+
+  if (isFetchNextPageError) {
+    return (
+      <Button
+        variant="secondary"
+        icon={RotateCw}
+        className="w-full"
+        onClick={() => void fetchNextPage()}
+      >
+        没有加载出来，重试
+      </Button>
+    );
+  }
+  return (
+    <div ref={ref} aria-label="正在加载更多">
+      <TicketSkeleton />
+    </div>
   );
 }
 

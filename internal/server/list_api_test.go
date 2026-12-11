@@ -46,6 +46,19 @@ func TestListSortAndCountsAPI(t *testing.T) {
 		expectEqual(t, "无效方向", bad.status, 400)
 	})
 
+	t.Run("分页：usage_status_in 用逗号分隔多个值；每页都带 status_counts", func(t *testing.T) {
+		claim := newSub("usage_status", "pending_claim")
+		r := s.api("/api/subscriptions?usage_status_in=pending_claim,pending_activation&limit=1", callInit{})
+		expectEqual(t, "status", r.status, 200)
+		expectEqual(t, "ids", ids(r.body), []any{claim})
+		expectEqual(t, "all", get(r.body, "status_counts.all"), 4)
+		expectEqual(t, "pending_claim", get(r.body, "status_counts.usage_status.pending_claim"), 1)
+		bad := s.api("/api/subscriptions?usage_status_in=pending", callInit{})
+		expectEqual(t, "无效状态", bad.status, 400)
+		del := s.api("/api/records/subscriptions/"+claim+"?version=1&mode=delete", callInit{method: "DELETE"})
+		expectEqual(t, "删除", del.status, 200)
+	})
+
 	t.Run("SV5：MCP list_subscriptions 支持同样的排序参数", func(t *testing.T) {
 		res := callTool(t, writer, "list_subscriptions", jscompat.Obj("sort", "monthly", "order", "asc"))
 		expectEqual(t, "isError", res.isError, false)

@@ -2,7 +2,7 @@
 
 上级：[plans/README.md](../README.md)。范围决定见 [产品范围「多渠道通知」](../../docs/product-scope.md)，候选登记见 [09-improvements SV18](../2026-12-02-go-mygo-rewrite/09-improvements.md)。
 
-状态：`[done]`（2026-12-11，N1–N4 完成，未提交；界面和真实渠道待用户验收）
+状态：`[done]`（2026-12-11，N1–N4 完成，已提交并推送（`2eefa3b`）；界面和真实渠道待用户验收）
 
 ## 目标
 

@@ -30,6 +30,27 @@ export interface Page<T> {
   has_more: boolean;
 }
 
+/** 订阅列表的状态数量：按当前搜索和其他筛选，不按使用状态和待核对筛选。usage_status 列出全部取值。 */
+export interface StatusCounts {
+  all: number;
+  usage_status: Record<
+    | "pending_claim"
+    | "pending_activation"
+    | "trial"
+    | "active"
+    | "paused"
+    | "expired"
+    | "revoked"
+    | "unknown",
+    number
+  >;
+  needs_attention: number;
+}
+
+export interface SubscriptionPage extends Page<SubscriptionView> {
+  status_counts: StatusCounts;
+}
+
 export interface Dependency {
   entity_type: string;
   count: number;

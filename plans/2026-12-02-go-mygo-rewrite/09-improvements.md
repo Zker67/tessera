@@ -65,7 +65,7 @@
 
 ## SV5 列表排序方向与按月均排序 `[done]`
 
-- **结论（2026-12-11）**：`GET /api/subscriptions` 和 MCP `list_subscriptions` 新增 `order`（`asc` / `desc`），`sort` 新增 `monthly`；实现在 `internal/core/list_sort.go`，规则见 [docs/api.md「订阅列表排序」](../../docs/api.md#订阅列表排序)。和建议的差别：方向用单独的 `order` 参数（与 `/api/reminder-jobs` 一致），不用 `-monthly` 前缀；`next_event` 改为与客户端原来的规则一致（没有事件、已到期、已归档依次排后，方向只在组内生效），名称改按拼音排。月均的币种组顺序：展示币种在前，其余按代码。客户端订阅页改为服务端排序，删除 `sortSubscriptions` / `sortTickets`，排序依据加上「月均金额」；状态胶囊的数量仍在本地算，所以列表仍取完整结果，真正分页要等状态数量也由服务端给。
+- **结论（2026-12-11）**：`GET /api/subscriptions` 和 MCP `list_subscriptions` 新增 `order`（`asc` / `desc`），`sort` 新增 `monthly`；实现在 `internal/core/list_sort.go`，规则见 [docs/api.md「订阅列表排序」](../../docs/api.md#订阅列表排序)。和建议的差别：方向用单独的 `order` 参数（与 `/api/reminder-jobs` 一致），不用 `-monthly` 前缀；`next_event` 改为与客户端原来的规则一致（没有事件、已到期、已归档依次排后，方向只在组内生效），名称改按拼音排。月均的币种组顺序：展示币种在前，其余按代码。客户端订阅页改为服务端排序，删除 `sortSubscriptions` / `sortTickets`，排序依据加上「月均金额」；状态胶囊的数量仍在本地算，所以列表仍取完整结果。**后续（2026-12-11）**：订阅列表每页带 `status_counts`，新增 `usage_status_in`（多选使用状态），订阅页改为每次取 50 张、滚到末尾附近接着取；花费、近期、父订阅选择仍取完整列表（它们要用全部数据计算）。
 
 - **现状**：订阅页的「排序依据和方向」在客户端本地排序（`app/src/lib/subscriptions.ts`、`pages/subscriptions/subscriptions-page.tsx`），分页大时要先取完整列表。
 - **建议**：`GET /api/subscriptions` 的 `sort` 支持方向（如 `sort=-monthly`）和按月均金额排序（同币种内比较，未知排最后，不跨币种换算）。

@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/base64"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -591,6 +592,8 @@ var subscriptionQuerySchema = zobject(
 	field("tag", zopt(zstr())),
 	field("source_type", zopt(zenum(SourceTypeValues))),
 	field("usage_status", zopt(zenum(UsageStatusValues))),
+	field("usage_status_in", zdescribe(zopt(zarray(zenum(UsageStatusValues)).min(1)),
+		"匹配其中任意一个使用状态；和 usage_status 同时给时两个条件都要满足")),
 	field("renewal_mode", zopt(zenum(RenewalModeValues))),
 	field("credit_based", zopt(zenum(TriStateValues))),
 	field("availability", zopt(zenum(AvailabilityValues))),
@@ -661,9 +664,23 @@ func useCaseText(c *Ctx) (func(serviceID string) []string, error) {
 	}, nil
 }
 
+// SubscriptionPage 是订阅列表的一页，另带状态数量（status_counts），客户端分页时状态胶囊也能显示数量。
+type SubscriptionPage struct {
+	Page[SubscriptionView]
+	StatusCounts StatusCounts `json:"status_counts"`
+}
+
+// StatusCounts 是按当前搜索和其他筛选、但不按使用状态和待核对筛选时的数量。
+type StatusCounts struct {
+	All int `json:"all"`
+	// UsageStatus 按枚举顺序列出每个使用状态的数量，没有的为 0
+	UsageStatus    *jscompat.Object `json:"usage_status"`
+	NeedsAttention int              `json:"needs_attention"`
+}
+
 // ListSubscriptions 筛选订阅并分页。rawQuery 是查询参数对象（nil 视为 {}），字段见 subscriptionQuerySchema。
 // 对应 listSubscriptions。
-func ListSubscriptions(c *Ctx, rawQuery any) (*Page[SubscriptionView], error) {
+func ListSubscriptions(c *Ctx, rawQuery any) (*SubscriptionPage, error) {
 	q, err := parseQuery(subscriptionQuerySchema, rawQuery)
 	if err != nil {
 		return nil, err
@@ -697,8 +714,8 @@ func ListSubscriptions(c *Ctx, rawQuery any) (*Page[SubscriptionView], error) {
 		}
 		views = append(views, v)
 	}
-	filtered := []SubscriptionView{}
-	needsAttention, hasNeedsAttention := q.Value("needs_attention").(bool)
+	// 先按搜索和其他筛选，算状态数量；再按使用状态和待核对筛选
+	base := []SubscriptionView{}
 	for i := range views {
 		v := &views[i]
 		if f := qString(q, "service_id"); f != "" && v.ServiceID != f {
@@ -716,9 +733,6 @@ func ListSubscriptions(c *Ctx, rawQuery any) (*Page[SubscriptionView], error) {
 		if f := qString(q, "source_type"); f != "" && v.SourceType != f {
 			continue
 		}
-		if f := qString(q, "usage_status"); f != "" && v.UsageStatus != f {
-			continue
-		}
 		if f := qString(q, "renewal_mode"); f != "" && v.RenewalMode != f {
 			continue
 		}
@@ -728,10 +742,34 @@ func ListSubscriptions(c *Ctx, rawQuery any) (*Page[SubscriptionView], error) {
 		if f := qString(q, "availability"); f != "" && v.Availability != f {
 			continue
 		}
-		if hasNeedsAttention && (len(v.Attention) > 0) != needsAttention {
+		if f := qString(q, "q"); f != "" && !matchesText(v, text(v.ServiceID), f) {
 			continue
 		}
-		if f := qString(q, "q"); f != "" && !matchesText(v, text(v.ServiceID), f) {
+		base = append(base, *v)
+	}
+	counts := StatusCounts{All: len(base), UsageStatus: jscompat.NewObject()}
+	byStatus := map[string]int{}
+	for i := range base {
+		byStatus[base[i].UsageStatus]++
+		if len(base[i].Attention) > 0 {
+			counts.NeedsAttention++
+		}
+	}
+	for _, s := range UsageStatusValues {
+		counts.UsageStatus.Set(s, byStatus[s])
+	}
+	statusIn, _ := q.Value("usage_status_in").([]any)
+	needsAttention, hasNeedsAttention := q.Value("needs_attention").(bool)
+	filtered := []SubscriptionView{}
+	for i := range base {
+		v := &base[i]
+		if f := qString(q, "usage_status"); f != "" && v.UsageStatus != f {
+			continue
+		}
+		if statusIn != nil && !slices.Contains(statusIn, any(v.UsageStatus)) {
+			continue
+		}
+		if hasNeedsAttention && (len(v.Attention) > 0) != needsAttention {
 			continue
 		}
 		filtered = append(filtered, *v)
@@ -744,7 +782,11 @@ func ListSubscriptions(c *Ctx, rawQuery any) (*Page[SubscriptionView], error) {
 	if order == "" {
 		order = defaultSortOrder[sortBy]
 	}
-	return paginateSubscriptions(filtered, subscriptionSort(lk, sortBy), order == "desc", qString(q, "cursor"), limit)
+	page, err := paginateSubscriptions(filtered, subscriptionSort(lk, sortBy), order == "desc", qString(q, "cursor"), limit)
+	if err != nil {
+		return nil, err
+	}
+	return &SubscriptionPage{Page: *page, StatusCounts: counts}, nil
 }
 
 func containsString(list []string, s string) bool {

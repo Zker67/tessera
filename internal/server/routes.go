@@ -151,7 +151,17 @@ var apiRoutes = []apiRoute{
 
 	// ---------- 订阅视图 ----------
 	route("GET", "/subscriptions", func(s *Server, c *apiCall) error {
-		page, err := core.ListSubscriptions(c.ctx, parseQuery(c.query, subscriptionQueryTypes))
+		q := parseQuery(c.query, subscriptionQueryTypes)
+		// usage_status_in 用逗号分隔多个值（与 /reminder-jobs 的 status 相同）
+		if status, ok := q.Value("usage_status_in").(string); ok {
+			parts := strings.Split(status, ",")
+			list := make([]any, len(parts))
+			for i, p := range parts {
+				list[i] = p
+			}
+			q.Set("usage_status_in", list)
+		}
+		page, err := core.ListSubscriptions(c.ctx, q)
 		if err != nil {
 			return err
 		}
