@@ -18,7 +18,12 @@ type projectedCharge struct {
 	basis      string // renewal_price | current_price | promo_price
 	occurrence int    // 1 = 订阅记录的下次扣费日本身；2 起为按周期往后推算的
 	planned    bool   // 手动续费的计划支出（要自己付款），不是自动扣费
+	// cost 是这一期的费用性质（charge_quote.go）：抵扣、免费的一期照常展开，由调用方决定不计入合计和笔数
+	cost CostDetail
 }
+
+// paid：这一期要付钱（计入合计和笔数）。
+func (ch projectedCharge) paid() bool { return !noCharge(ch.cost.Cost) }
 
 // projectionPending 说明一个订阅为什么无法给出预计扣费。
 type projectionPending struct {
@@ -59,9 +64,10 @@ func confirmedSpans(payments []Payment, tz string) ([]span, error) {
 	return out, nil
 }
 
-// projectCharges 展开订阅在 [from, to]（含两端）内的续费支出：从下次扣费日起按周期往后推，
+// projectCharges 展开订阅在 [from, to]（含两端）内的每一期续费：从下次扣费日起按周期往后推，
 // 周期未知时只算下次扣费日这一次；已有付款覆盖的那一期不再计入（按与自动记账相同的重叠规则）。
 // 自动续费得到预计扣费，手动续费得到计划支出（planned），两者口径相同、分开统计；
+// 抵扣、免费（0 元）的一期也展开并带上费用性质，合计和笔数只算要付钱的（paid()）；
 // 不再续费、无需续费的没有；日期或价格未知时返回 pending 说明原因（不按 0 处理）。
 func projectCharges(sub *Subscription, payments []Payment, tz string, from, to PlainDate) ([]projectedCharge, *projectionPending, error) {
 	if !projectable(sub) {
@@ -107,7 +113,7 @@ func projectCharges(sub *Subscription, payments []Payment, tz string, from, to P
 			next = addAnchoredMonths(base, months*(k+1), anchor, anchorDay)
 		}
 		// 每一期按 quoteCharge 的口径（charge_quote.go）：有优惠截止日时截止前是优惠价，截止后是续费价格；
-		// 优惠期内免费（0）的一期不是一笔支出，不列出
+		// 优惠期内 0 元的一期也列出，费用性质是抵扣或免费
 		quote := quoteCharge(sub, d, promo)
 		if promo != nil && quote.Amount == nil {
 			reason := "优惠结束后的续费价格未知"
@@ -116,8 +122,9 @@ func projectCharges(sub *Subscription, payments []Payment, tz string, from, to P
 			}
 			return out, &projectionPending{reason: reason, date: strPtr(d.String())}, nil
 		}
-		if !quote.Free && d.Compare(from) >= 0 && !spansCover(spans, d, next) {
-			out = append(out, projectedCharge{date: d, amount: *quote.Amount, currency: quote.Currency, basis: quote.Basis, occurrence: k + 1, planned: planned})
+		if d.Compare(from) >= 0 && !spansCover(spans, d, next) {
+			out = append(out, projectedCharge{date: d, amount: *quote.Amount, currency: quote.Currency, basis: quote.Basis,
+				occurrence: k + 1, planned: planned, cost: quote.CostDetail})
 		}
 		if !hasMonths {
 			break
@@ -368,6 +375,9 @@ func (d *spendingData) projectedIn(from, to PlainDate) (*projectedSums, error) {
 			return nil, err
 		}
 		for _, ch := range charges {
+			if !ch.paid() {
+				continue
+			}
 			units, err := ToUnits(ch.amount)
 			if err != nil {
 				return nil, err

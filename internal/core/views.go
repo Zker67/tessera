@@ -325,6 +325,10 @@ func buildLookup(c *Ctx) (*lookup, error) {
 		return nil, err
 	}
 	for _, e := range events {
+		if e.noCharge() {
+			// 抵扣、免费的扣费不算订阅的「下一个事件」（不用处理）
+			continue
+		}
 		instant, err := EventInstant(e.EventAt, lk.tz)
 		if err != nil {
 			return nil, err

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import type { ReminderJob, UpcomingEvent } from "@/lib/types";
-import { groupByDate, reminderRows, stampCaption } from "./reminder-rows";
+import { groupByDate, reminderRows, visibleEvents, stampCaption } from "./reminder-rows";
 
 const job = (over: Partial<ReminderJob>): ReminderJob =>
   ({
@@ -145,7 +145,10 @@ test("扣费行带上这一次的金额：提醒带的为准，没有提醒时�
     amount,
     currency: "USD",
     basis: "renewal_price" as const,
-    free: false,
+    cost: "paid" as const,
+    covered_by: null,
+    regular_amount: null,
+    regular_currency: null,
     auto_record: true,
   });
   const fromJob = reminderRows(
@@ -156,4 +159,24 @@ test("扣费行带上这一次的金额：提醒带的为准，没有提醒时�
   expect(fromJob[0]!.charge?.amount).toBe("12.00");
   const fromEvent = reminderRows([], [], [event({ charge: quote("99.00") })]);
   expect(fromEvent[0]!.charge?.amount).toBe("99.00");
+});
+
+test("不用付钱的扣费（抵扣、免费）没有要处理的事，不进待处理", () => {
+  const covered = {
+    date: "2026-12-05",
+    amount: "0.00",
+    currency: "USD",
+    basis: "promo_price" as const,
+    cost: "covered" as const,
+    covered_by: "示例权益包",
+    regular_amount: "37.00",
+    regular_currency: "USD",
+    auto_record: true,
+  };
+  expect(reminderRows([], [], [event({ charge: covered })])).toEqual([]);
+  expect(reminderRows([], [], [event({ charge: { ...covered, cost: "free" } })])).toEqual([]);
+  // 时间线：默认显示，关掉「显示抵扣和免费」时滤掉，其他事件不受影响
+  const list = [event({ charge: covered }), event({ event_type: "expiry", charge: null })];
+  expect(visibleEvents(list, true)).toHaveLength(2);
+  expect(visibleEvents(list, false).map((e) => e.event_type)).toEqual(["expiry"]);
 });

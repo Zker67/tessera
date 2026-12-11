@@ -4,6 +4,7 @@ import { CalendarDays, CalendarX } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chargeAmountText } from "@/lib/charge";
+import { costLook } from "@/lib/cost";
 import { daysUntil, localDate } from "@/lib/format";
 import { isPaymentEvent } from "@/lib/renewal";
 import { useTicketFlight } from "@/lib/ticket-flight";
@@ -13,6 +14,8 @@ import { groupByDate, stampCaption } from "./reminder-rows";
 
 // 未来 30 天（.ui/layouts.md）：按日期排列的票根，左侧是日期戳（日 + 「12月 周四」），滚动时日期戳吸顶。
 // 3 天内的日期数字变红。点票根打开订阅详情。
+// 不用付钱的扣费（权益抵扣、免费）照常排进来，票面写「抵扣」和来源、原价画删除线，日期数字不变红；
+// 设置里关掉「显示抵扣和免费」时由近期页先滤掉（visibleEvents）。
 
 export function Timeline({
   events,
@@ -41,7 +44,10 @@ export function Timeline({
   return (
     <ol className="grid gap-3">
       {groupByDate(events).map((group) => {
-        const soon = (daysUntil(group.date) ?? 99) <= 3;
+        // 只有不用付钱的扣费时，日期数字不催
+        const soon =
+          (daysUntil(group.date) ?? 99) <= 3 &&
+          group.events.some((ev) => !costLook(ev.charge).noCharge);
         return (
           <li key={group.date} className="grid grid-cols-[50px_minmax(0,1fr)] items-start gap-2.5">
             <div className="sticky top-0 z-[1] grid justify-items-center bg-bg pt-2 pb-1">
@@ -61,6 +67,7 @@ export function Timeline({
               {group.events.map((ev) => {
                 const sub = subs.get(ev.subscription_id);
                 const isCharge = isPaymentEvent(ev.event_type);
+                const cost = isCharge ? costLook(ev.charge) : undefined;
                 return (
                   <EventTicket
                     key={`${ev.event_type}-${ev.target_id}-${ev.event_at}`}
@@ -71,10 +78,15 @@ export function Timeline({
                     label={ev.label}
                     date={localDate(ev.event_at)}
                     amount={isCharge ? chargeAmountText(ev.charge) : undefined}
+                    cost={cost}
                     note={
-                      ev.target_type === "credit_batches" && sub && ev.title.startsWith(sub.title)
-                        ? ev.title.slice(sub.title.length).replace(/^[\s·]+/, "") || null
-                        : null
+                      cost?.noCharge
+                        ? cost.label
+                        : ev.target_type === "credit_batches" &&
+                            sub &&
+                            ev.title.startsWith(sub.title)
+                          ? ev.title.slice(sub.title.length).replace(/^[\s·]+/, "") || null
+                          : null
                     }
                     onOpen={(event) =>
                       void navigate({

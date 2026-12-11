@@ -11,6 +11,7 @@ import {
   Flag,
   HandCoins,
   RefreshCw,
+  Ticket,
   Undo2,
   Wallet,
   type LucideIcon,
@@ -23,6 +24,7 @@ import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tip } from "@/components/ui/tooltip";
 import { canConfirmAtOnce, chargePlan, confirmPayment, useSubscriptionDetail } from "@/lib/charge";
+import { costLook, noChargeCountText } from "@/lib/cost";
 import { approxText, compactMoney } from "@/lib/format";
 import type { BillingCalendar, CalendarEntry } from "@/lib/types";
 import {
@@ -30,6 +32,7 @@ import {
   entryActions,
   entryAmount,
   entryStatus,
+  isBill,
   summaryView,
   unpaidEntries,
 } from "./calendar-data";
@@ -38,6 +41,7 @@ import { dayTitle } from "./calendar-dates";
 // 选中日期的明细（.ui/components.md「日明细」）：标题「12 月 5 日 星期六」，没有账单时一行空态；
 // 每条：服务图标 + 名称 + 状态胶囊（说明在悬停里）+ 原币金额与「≈ CN¥xx」，点卡片进订阅详情。
 // 已过扣费日、待确认、今天的下次扣费 / 付款日可以就地「已付款」「这期没扣」（复用 components/charge 的两个面板）。
+// 不用付钱的（抵扣、免费，lib/cost.ts）：胶囊写来源，金额位写「抵扣」「免费」，下面一行删除线原价，没有操作。
 // 桌面右栏另有「本月待付」速览，点一行选中那一天。
 
 const STATUS_ICON: Record<EntryStatus["key"], LucideIcon> = {
@@ -50,6 +54,8 @@ const STATUS_ICON: Record<EntryStatus["key"], LucideIcon> = {
   unconfirmed: CircleHelp,
   overdue: CircleAlert,
   refund: Undo2,
+  covered: Ticket,
+  free: Ticket,
   event: Flag,
 };
 
@@ -68,7 +74,7 @@ export function DayDetail({
   entries: CalendarEntry[];
   loading: boolean;
 }) {
-  const bills = entries.filter((e) => e.kind !== "event").length;
+  const bills = entries.filter(isBill).length;
   return (
     <section aria-label={`${dayTitle(date)}的账单`} className="grid content-start gap-2.5">
       <h2 className="flex min-h-8 items-center gap-2 text-[16px] font-[650] desk:text-[15px]">
@@ -106,8 +112,10 @@ function EntryCard({ entry: e, today }: { entry: CalendarEntry; today: string })
   const navigate = useNavigate();
   const status = entryStatus(e);
   const actions = entryActions(e, today);
-  const approx = approxText(e.converted, e.currency);
-  const missingRate = e.amount !== null && e.converted?.missing === true;
+  const look = costLook(e);
+  // 不用付钱的不写换算价（0 元），改写删除线原价
+  const approx = look.noCharge ? null : approxText(e.converted, e.currency);
+  const missingRate = !look.noCharge && e.amount !== null && e.converted?.missing === true;
   return (
     <li className="overflow-hidden rounded-[14px] bg-card">
       <button
@@ -156,6 +164,14 @@ function EntryCard({ entry: e, today }: { entry: CalendarEntry; today: string })
             </span>
             {approx && (
               <span className="num text-[12.5px] whitespace-nowrap text-ink-3">{approx}</span>
+            )}
+            {look.regular && (
+              <span
+                aria-label={`原价 ${look.regular}`}
+                className="num text-[12.5px] whitespace-nowrap text-ink-3 line-through"
+              >
+                {look.regular}
+              </span>
             )}
             {missingRate && e.converted && (
               <Tip
@@ -295,6 +311,7 @@ export function MonthUnpaid({
     );
   }
   const items = unpaidEntries(data);
+  const noCharge = noChargeCountText(data.covered_count, data.free_count);
   const remaining = summaryView(data.summary.remaining);
   const planned = summaryView(data.summary.planned);
   const plannedText =
@@ -337,6 +354,10 @@ export function MonthUnpaid({
         )
       }
     >
+      {noCharge && (
+        // 不用付钱的不进待付，只在这里提一句
+        <p className="pb-1 text-[13px] text-ink-3">另有 {noCharge}，不用付</p>
+      )}
       {items.length === 0 ? (
         <p className="py-1 text-[14px] text-ink-3">本月没有待付</p>
       ) : (

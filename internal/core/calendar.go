@@ -14,6 +14,8 @@ import (
 // 一个月里每一天的账单：已确认的付款和退款按付款日期；今天起按周期展开的预计扣费（自动续费，scheduled）
 // 和计划支出（手动续费，planned），已付覆盖期去重；自动或手动续费但扣费日已过、还没有付款的记为 overdue；
 // 续费方式未知的下次扣费日记为 unconfirmed。
+// 每条扣费和付款都带费用性质（cost，charge_quote.go）：权益抵扣（covered）、免费（free）的一期照常列出，
+// 但不计入合计、已付、待付和账单笔数，另外计数（covered_count、free_count）。
 // 可选叠加到期、取消截止等非扣费事件。所有日期都由服务端给出，客户端不推算。
 
 // CalendarQuery 是日历查询条件。
@@ -43,6 +45,8 @@ type CalendarEntry struct {
 	Projected  bool    `json:"projected"`
 	EventType  *string `json:"event_type"`
 	EventLabel *string `json:"event_label"`
+	// 费用性质：cost、covered_by、regular_amount、regular_currency（非扣费事件没有这几个字段）
+	*CostDetail
 	ServiceVisual
 }
 
@@ -63,15 +67,18 @@ type CalendarSummary struct {
 
 // BillingCalendar 是一个月的账单日历。
 type BillingCalendar struct {
-	Description     string          `json:"description"`
-	Month           string          `json:"month"`
-	From            string          `json:"from"`
-	To              string          `json:"to"`
-	Today           string          `json:"today"`
-	DisplayCurrency *string         `json:"display_currency"`
-	BillCount       int             `json:"bill_count"`
-	Summary         CalendarSummary `json:"summary"`
-	Days            []CalendarDay   `json:"days"`
+	Description     string  `json:"description"`
+	Month           string  `json:"month"`
+	From            string  `json:"from"`
+	To              string  `json:"to"`
+	Today           string  `json:"today"`
+	DisplayCurrency *string `json:"display_currency"`
+	BillCount       int     `json:"bill_count"`
+	// 不用付钱的条目数：权益抵扣（covered）、免费（free），不算在 bill_count 里
+	CoveredCount int             `json:"covered_count"`
+	FreeCount    int             `json:"free_count"`
+	Summary      CalendarSummary `json:"summary"`
+	Days         []CalendarDay   `json:"days"`
 }
 
 var monthRE = regexp.MustCompile(`^(\d{4})-(\d{2})$`)
@@ -108,7 +115,7 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 	}
 	to := PlainDate{Year: from.Year, Month: from.Month, Day: DaysInMonth(from.Year, from.Month)}
 	out := &BillingCalendar{
-		Description: "已记付款按付款日期；今天起按周期展开的预计自动扣费（scheduled）和手动续费计划支出（planned），已付覆盖期去重；扣费日已过未记付款为 overdue，续费方式未知为 unconfirmed。合计 = 已付 + 待付（summary.planned 是待付里的计划支出），缺汇率的币种不计入换算合计",
+		Description: "已记付款按付款日期；今天起按周期展开的预计自动扣费（scheduled）和手动续费计划支出（planned），已付覆盖期去重；扣费日已过未记付款为 overdue，续费方式未知为 unconfirmed。每条带费用性质 cost：权益抵扣（covered）、免费（free）的照常列出，不计入合计和 bill_count，另计 covered_count、free_count。合计 = 已付 + 待付（summary.planned 是待付里的计划支出），缺汇率的币种不计入换算合计",
 		Month:       from.YearMonthString(), From: from.String(), To: to.String(), Today: d.today.String(),
 		Days: []CalendarDay{},
 	}
@@ -127,6 +134,18 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 		}
 		conv, _, err := d.book.convertOne(*amount, currency, target)
 		return conv, err
+	}
+	// countNoCharge 给不用付钱的条目计数；返回 true 表示这条不算账单
+	countNoCharge := func(cost string) bool {
+		switch cost {
+		case CostCovered:
+			out.CoveredCount++
+		case CostFree:
+			out.FreeCount++
+		default:
+			return false
+		}
+		return true
 	}
 	base := func(s *subWithService, date PlainDate, kind string) CalendarEntry {
 		return CalendarEntry{
@@ -160,13 +179,27 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 		if e.Converted, err = convert(e.Amount, currency); err != nil {
 			return nil, err
 		}
+		cost := CostDetail{Cost: CostPaid}
+		if kind == "payment" {
+			// 0 元的付款（自动记账记的抵扣、免费的一期）：优惠期内的原价取续费价格
+			basis := ""
+			promo, err := promoEnd(&s.sub, d.tz)
+			if err != nil {
+				return nil, err
+			}
+			if promo != nil && day.Compare(*promo) < 0 {
+				basis = "promo_price"
+			}
+			cost = costDetail(&s.sub, &amount, basis)
+		}
+		e.CostDetail = &cost
 		if isConfirmed(p) {
 			units, err := SignedUnits(p)
 			if err != nil {
 				return nil, err
 			}
 			paid.add(currency, units)
-			if kind == "payment" {
+			if kind == "payment" && !countNoCharge(cost.Cost) {
 				out.BillCount++
 			}
 		}
@@ -197,8 +230,14 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 					return nil, err
 				}
 				e.Amount, e.Currency, e.Projected = &amount, ch.currency, ch.occurrence > 1
+				cost := ch.cost
+				e.CostDetail = &cost
 				if e.Converted, err = convert(e.Amount, ch.currency); err != nil {
 					return nil, err
+				}
+				byDay[e.Date] = append(byDay[e.Date], e)
+				if countNoCharge(cost.Cost) {
+					continue
 				}
 				units, err := ToUnits(ch.amount)
 				if err != nil {
@@ -209,7 +248,6 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 					planned.add(ch.currency, units)
 				}
 				out.BillCount++
-				byDay[e.Date] = append(byDay[e.Date], e)
 			}
 		}
 		if !projectable(sub) || !truthy(sub.NextChargeAt) || (!renews(sub) && sub.RenewalMode != RenewalUnknown) {
@@ -246,29 +284,40 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 			continue
 		}
 		e := base(s, next, kind)
-		amount, currency, _ := forecastPrice(sub)
-		if truthy(amount) {
-			normalized, err := NormalizeDecimal(*amount)
+		// 金额按这一次扣费的口径（charge_quote.go）：优惠期内是优惠价，抵扣、免费的不计入合计
+		promo, err := promoEnd(sub, d.tz)
+		if err != nil {
+			return nil, err
+		}
+		quote := quoteCharge(sub, next, promo)
+		cost := quote.CostDetail
+		e.CostDetail = &cost
+		byDay[e.Date] = append(byDay[e.Date], e)
+		last := &byDay[e.Date][len(byDay[e.Date])-1]
+		if quote.Amount != nil {
+			normalized, err := NormalizeDecimal(*quote.Amount)
 			if err != nil {
 				return nil, err
 			}
-			e.Amount, e.Currency = &normalized, currency
-			if e.Converted, err = convert(e.Amount, currency); err != nil {
+			last.Amount, last.Currency = &normalized, quote.Currency
+			if last.Converted, err = convert(last.Amount, quote.Currency); err != nil {
 				return nil, err
 			}
-			if kind == "overdue" {
-				units, err := ToUnits(*amount)
-				if err != nil {
-					return nil, err
-				}
-				remaining.add(currency, units)
-				if sub.RenewalMode == RenewalManual {
-					planned.add(currency, units)
-				}
+		}
+		if countNoCharge(cost.Cost) {
+			continue
+		}
+		if kind == "overdue" && quote.Amount != nil {
+			units, err := ToUnits(*quote.Amount)
+			if err != nil {
+				return nil, err
+			}
+			remaining.add(quote.Currency, units)
+			if sub.RenewalMode == RenewalManual {
+				planned.add(quote.Currency, units)
 			}
 		}
 		out.BillCount++
-		byDay[e.Date] = append(byDay[e.Date], e)
 	}
 
 	// 3. 非扣费事件（到期、取消截止、领取 / 激活截止、积分失效）

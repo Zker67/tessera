@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// 优惠期（promo.go）：优惠截止前按优惠价，截止后按续费价格；权益包的免费期不记账；价格拆解与优惠结束提醒。
+// 优惠期（promo.go）：优惠截止前按优惠价，截止后按续费价格；权益包的免费期记 0 元抵扣、不计入合计；价格拆解与优惠结束提醒。
 // 真实 SQLite 文件、可控时钟，数据均为虚构。
 func TestPromoPeriod(t *testing.T) {
 	autoRows := func(t *testing.T, c *Ctx, subID string) [][]string {
@@ -32,7 +32,7 @@ func TestPromoPeriod(t *testing.T) {
 		return createSubscription(t, env.ctx, svc, append(base, kv...)...)
 	}
 
-	t.Run("预测：免费期内的 0 元不列出，优惠截止当天起按续费价格", func(t *testing.T) {
+	t.Run("预测：免费期内的 0 元不列出、只计数（抵扣），优惠截止当天起按续费价格", func(t *testing.T) {
 		env := setup(t, "2027-01-10T02:00:00Z")
 		sub := perk(t, env)
 		s := must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t)
@@ -45,9 +45,11 @@ func TestPromoPeriod(t *testing.T) {
 		eq(t, len(rows), 4)
 		jsEqual(t, rows[0], []string{"2027-09-17", "37.00", "renewal_price"})
 		jsEqual(t, rows[3], []string{"2027-12-17", "37.00", "renewal_price"})
-		// 免费期之后的 4 次计入预计续费
+		// 免费期之后的 4 次计入预计续费；免费期内 01-17 到 08-17 的 8 次是权益抵扣，只计数
 		eq(t, len(s.Forecast.Pending), 0)
 		jsEqual(t, s.Forecast.Totals, []CurrencyTotal{{Currency: "USD", Amount: "148.00"}})
+		eq(t, s.Forecast.CoveredCount, 8)
+		eq(t, s.Forecast.FreeCount, 0)
 	})
 
 	t.Run("预测：优惠结束后的价格未知时，免费期不列出，并列为待确认", func(t *testing.T) {
@@ -61,22 +63,40 @@ func TestPromoPeriod(t *testing.T) {
 			}
 		}
 		eq(t, n, 0)
+		eq(t, s.Forecast.CoveredCount, 8)
 		eq(t, len(s.Forecast.Pending), 1)
 		eq(t, s.Forecast.Pending[0].Reason, "优惠结束后的续费价格未知")
 		eq(t, deref(s.Forecast.Pending[0].NextChargeAt), "2027-09-17")
 	})
 
-	t.Run("记账：权益包免费期不记，优惠结束后按续费价格记，下次扣费日照常推进", func(t *testing.T) {
+	t.Run("记账：权益包免费期每期记 0 元抵扣、不计入实付，优惠结束后按续费价格记，下次扣费日照常推进", func(t *testing.T) {
 		env := setup(t, "2027-01-10T02:00:00Z")
 		sub := perk(t, env, "promo_end_at", "2027-03-17")
-		jsEqual(t, autoRows(t, env.ctx, sub.ID), [][]string{})
+		jsEqual(t, autoRows(t, env.ctx, sub.ID), [][]string{
+			{"2026-09-17", "0.00", "USD"},
+			{"2026-10-17", "0.00", "USD"},
+			{"2026-11-17", "0.00", "USD"},
+			{"2026-12-17", "0.00", "USD"},
+		})
 		env.setNow("2027-04-20T02:00:00Z")
 		mustOK(t, func() error { _, err := SyncAutoPayments(env.ctx); return err }())
-		jsEqual(t, autoRows(t, env.ctx, sub.ID), [][]string{
+		rows := autoRows(t, env.ctx, sub.ID)
+		jsEqual(t, rows[4:], [][]string{
+			{"2027-01-17", "0.00", "USD"},
+			{"2027-02-17", "0.00", "USD"},
 			{"2027-03-17", "37.00", "USD"},
 			{"2027-04-17", "37.00", "USD"},
 		})
 		eq(t, deref(detailOf(t, env.ctx, sub.ID).Subscription.NextChargeAt), "2027-05-17")
+		// 0 元的抵扣不算实付，也不让月份出现在按月统计里；月均仍按最近一笔付款
+		s := must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t)
+		var months []string
+		for _, m := range s.Actual.ByMonth {
+			months = append(months, m.Month)
+		}
+		// 2026-08 是父订阅的年费；2026-09 到 2027-02 只有 0 元抵扣，不出现
+		jsEqual(t, months, []string{"2026-08", "2027-03", "2027-04"})
+		jsEqual(t, s.Actual.Totals, []CurrencyTotal{{Currency: "USD", Amount: "474.00"}})
 	})
 
 	t.Run("记账：自购打折（不是 100%）优惠期按优惠价记，之后按续费价格", func(t *testing.T) {
@@ -113,9 +133,24 @@ func TestPromoPeriod(t *testing.T) {
 		})
 	})
 
-	t.Run("权益包没填优惠截止日：不记账，但续费开着时下次扣费日照常推进", func(t *testing.T) {
+	t.Run("权益包没填优惠截止日、价格是 0：每期记 0 元抵扣，下次扣费日照常推进", func(t *testing.T) {
 		env := setup(t, "2027-01-10T02:00:00Z")
 		sub := perk(t, env, "promo_end_at", nil, "renewal_price_amount", nil, "renewal_price_currency", nil)
+		env.setNow("2027-03-20T02:00:00Z")
+		mustOK(t, func() error { _, err := SyncAutoPayments(env.ctx); return err }())
+		rows := autoRows(t, env.ctx, sub.ID)
+		eq(t, len(rows), 7) // 2026-09-17 到 2027-03-17
+		for _, r := range rows {
+			eq(t, r[1], "0.00")
+		}
+		eq(t, deref(detailOf(t, env.ctx, sub.ID).Subscription.NextChargeAt), "2027-04-17")
+		// 月均：最近一期是抵扣，成本在父订阅上
+		eq(t, detailOf(t, env.ctx, sub.ID).Subscription.MonthlyEquivalent.Basis, "included_in_parent")
+	})
+
+	t.Run("权益包没填优惠截止日、价格不是 0：分不清费用在谁身上，不记账，但下次扣费日照常推进", func(t *testing.T) {
+		env := setup(t, "2027-01-10T02:00:00Z")
+		sub := perk(t, env, "promo_end_at", nil, "current_price_amount", "20")
 		env.setNow("2027-03-20T02:00:00Z")
 		mustOK(t, func() error { _, err := SyncAutoPayments(env.ctx); return err }())
 		jsEqual(t, autoRows(t, env.ctx, sub.ID), [][]string{})
@@ -194,14 +229,15 @@ func TestPromoPeriod(t *testing.T) {
 	})
 }
 
-// 一次扣费的金额（charge_quote.go）：订阅视图、近期事件、提醒任务都按优惠期取价；
-// 免费期内的 0 元扣费不算事件、不提醒，优惠结束后的扣费照常。真实 SQLite 文件、可控时钟，数据均为虚构。
+// 一次扣费的金额（charge_quote.go）：订阅视图、近期事件、提醒任务都按优惠期取价，并带费用性质；
+// 免费期内的 0 元扣费照常是近期事件（cost = covered），但不提醒、不算下一个事件，优惠结束后的扣费照常。
+// 真实 SQLite 文件、可控时钟，数据均为虚构。
 func TestChargeQuote(t *testing.T) {
 	perk := func(t *testing.T, env *testEnv, kv ...any) *WriteResult {
 		t.Helper()
 		svc := createService(t, env.ctx).ID
 		base := []any{"usage_status", "active", "renewal_mode", "auto", "source_type", "bundle_pass",
-			"billing_cycle", "monthly", "cycle_anchor", "same_day",
+			"source_name", "示例权益包", "billing_cycle", "monthly", "cycle_anchor", "same_day",
 			"current_price_amount", "0", "current_price_currency", "USD",
 			"renewal_price_amount", "37", "renewal_price_currency", "USD",
 			"start_at", "2026-09-17", "promo_end_at", "2027-09-17", "next_charge_at", "2027-01-17"}
@@ -218,7 +254,7 @@ func TestChargeQuote(t *testing.T) {
 		return out
 	}
 
-	t.Run("免费期内：下次扣费标为免费、不自动记账；没有扣费事件和提醒，只有优惠结束", func(t *testing.T) {
+	t.Run("免费期内：下次扣费标为抵扣（带来源和原价）、记 0 元；扣费事件照常但不提醒，下一个事件是优惠结束", func(t *testing.T) {
 		env := setup(t, "2027-01-10T02:00:00Z")
 		sub := perk(t, env)
 		detail := must(GetSubscriptionDetail(env.ctx, sub.ID))(t)
@@ -228,12 +264,17 @@ func TestChargeQuote(t *testing.T) {
 		}
 		eq(t, q.Date, "2027-01-17")
 		eq(t, q.Basis, "promo_price")
-		eq(t, q.Free, true)
-		eq(t, q.AutoRecord, false)
+		eq(t, q.Cost, CostCovered)
+		eq(t, deref(q.CoveredBy), "示例权益包")
+		jsEqual(t, []string{deref(q.RegularAmount), deref(q.RegularCurrency)}, []string{"37.00", "USD"})
+		eq(t, q.AutoRecord, true)
+		eq(t, val(t, detail.Subscription.NextEvent).EventType, "promo_end")
 		events := eventsOf(t, env.ctx, sub.ID)
-		if _, has := events["charge"]; has {
-			t.Fatal("免费期内不应有预计扣费事件")
+		ev, has := events["charge"]
+		if !has || ev.Charge == nil {
+			t.Fatal("免费期内的扣费也应是近期事件")
 		}
+		eq(t, ev.Charge.Cost, CostCovered)
 		eq(t, events["promo_end"].EventAt, "2027-09-17")
 		eq(t, events["promo_end"].Charge == nil, true)
 		must(SyncReminderJobs(env.ctx))(t)
@@ -254,7 +295,8 @@ func TestChargeQuote(t *testing.T) {
 		eq(t, deref(ev.Charge.Amount), "37.00")
 		eq(t, deref(ev.Charge.Currency), "USD")
 		eq(t, ev.Charge.Basis, "renewal_price")
-		eq(t, ev.Charge.Free, false)
+		eq(t, ev.Charge.Cost, CostPaid)
+		eq(t, ev.Charge.RegularAmount == nil, true)
 		eq(t, ev.Charge.AutoRecord, true)
 		must(SyncReminderJobs(env.ctx))(t)
 		page := must(ListReminderJobPage(env.ctx, nil))(t)

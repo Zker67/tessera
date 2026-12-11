@@ -5,6 +5,7 @@ import { Banknote, CalendarDays, Coins } from "lucide-react";
 import { ServiceMark } from "@/components/service-icon/service-icon";
 import { eventShort } from "@/components/ticket/ticket";
 import { categoryKey } from "@/lib/category";
+import type { CostLook } from "@/lib/cost";
 import { daysUntil, shortDate, todayIso } from "@/lib/format";
 import { motionTokens } from "@/lib/motion";
 import type { SubscriptionView } from "@/lib/types";
@@ -13,6 +14,8 @@ import type { SubscriptionView } from "@/lib/types";
 // 所以不直接用 TicketCard。外形、语气、悬停都沿用 index.css 的 .ticket。
 // 票根上写剩余天数（今天写「今」，已过的写「N 天前」），3 天内变红；
 // 提醒处理完时票根上打一个圆孔（检票打孔），随后这一行由列表收起。
+// 不用付钱的扣费（权益抵扣、免费，lib/cost.ts）：票根不变红（data-tone="no-charge"），金额位写「抵扣」「免费」，
+// 后面是删除线的原价。
 
 export interface EventTicketProps {
   sub: SubscriptionView | undefined;
@@ -24,6 +27,8 @@ export interface EventTicketProps {
   date: string | null;
   /** 扣费的原币金额；未知时写「金额未知」 */
   amount?: string | null;
+  /** 扣费的费用性质（lib/cost.ts 的 costLook）；不用付钱时换成平静的样式并画出原价 */
+  cost?: CostLook;
   /** 额度失效等事件的补充（例如批次名） */
   note?: string | null;
   /** 票面下方的操作按钮 */
@@ -42,6 +47,7 @@ export function EventTicket({
   label,
   date,
   amount,
+  cost,
   note,
   actions,
   punched = false,
@@ -59,9 +65,11 @@ export function EventTicket({
     ? "muted"
     : pending
       ? "trial"
-      : days !== null && days <= 3
-        ? "urgent"
-        : undefined;
+      : cost?.noCharge
+        ? "no-charge"
+        : days !== null && days <= 3
+          ? "urgent"
+          : undefined;
 
   const body = (
     <>
@@ -98,6 +106,11 @@ export function EventTicket({
             <span className="t-chip">
               <Banknote aria-hidden />
               {amount === null ? "金额未知" : <span className="num">{amount}</span>}
+              {cost?.noCharge && cost.regular && (
+                <span className="t-regular num" aria-label={`原价 ${cost.regular}`}>
+                  {cost.regular}
+                </span>
+              )}
             </span>
           )}
           {note && (

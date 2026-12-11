@@ -24,6 +24,7 @@ import {
   ShieldOff,
   Smartphone,
   Sun,
+  Ticket,
   Trash2,
 } from "lucide-react";
 import { Updates, type Theme, type UpdateCheck } from "@/mygo";
@@ -42,6 +43,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { api, ApiError, useReachable } from "@/lib/api";
 import { callErrorMessage, useConnection, useSignOut } from "@/lib/connection";
+import { setShowNoCharge, useShowNoCharge } from "@/lib/cost";
 import { currencyOptions } from "@/lib/currencies";
 import { reminderRuleFields } from "@/lib/fields";
 import { splitIssues } from "@/lib/form";
@@ -546,6 +548,21 @@ export function ThemeControl() {
   );
 }
 
+/** 日历、近期页要不要显示权益抵扣、免费的扣费（本机设置，只影响显示，合计本来就不含它们）。 */
+export function NoChargeRow() {
+  const show = useShowNoCharge();
+  return (
+    <ListRow
+      icon={Ticket}
+      title="显示抵扣和免费"
+      status="日历和近期里权益抵扣、免费的期数"
+      trailing={
+        <Switch aria-label="显示抵扣和免费" checked={show} onCheckedChange={setShowNoCharge} />
+      }
+    />
+  );
+}
+
 function timeZones(current: string | undefined): { value: string; label: string }[] {
   let zones: string[] = [];
   try {
@@ -575,6 +592,7 @@ export function PreferencesSection() {
         <div className="px-3 py-2">
           <ThemeControl />
         </div>
+        <NoChargeRow />
       </Group>
       {settings.data ? (
         <PreferencesForm key={settings.data.time_zone} settings={settings.data} />

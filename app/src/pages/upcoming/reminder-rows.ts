@@ -1,3 +1,4 @@
+import { costLook } from "@/lib/cost";
 import { localDate } from "@/lib/format";
 import { isPaymentEvent } from "@/lib/renewal";
 import type { ChargeQuote, ReminderJob, UpcomingEvent } from "@/lib/types";
@@ -5,6 +6,7 @@ import type { ChargeQuote, ReminderJob, UpcomingEvent } from "@/lib/types";
 // 近期页「未处理提醒」的行：同一个订阅、同一类事件、同一天的提醒合成一行（提前 7 天、3 天各发一条时只显示一行），
 // 处理时把这一行的提醒全部标记已处理。另外把 3 天内（含已过期）的扣费事件（含手动续费的付款日）也列进来，
 // 让还没发提醒的扣费也能直接确认（Subnook UP1）；同一次扣费已有提醒时不重复。
+// 不用付钱的扣费（权益抵扣、免费）没有要处理的事，不进这里，只在时间线上显示。
 // 发送失败的提醒（任何渠道）挂在对应的行上，给「重试」。
 
 export interface ReminderRow {
@@ -70,6 +72,7 @@ export function reminderRows(
   }
   for (const ev of events) {
     if (!isPaymentEvent(ev.event_type) || ev.days_left > 3) continue;
+    if (costLook(ev.charge).noCharge) continue;
     const date = localDate(ev.event_at);
     const key = rowKey(ev.subscription_id, ev.event_type, date);
     if (rows.has(key)) continue;
@@ -91,6 +94,11 @@ export function reminderRows(
       Number(isPaymentEvent(b.eventType)) - Number(isPaymentEvent(a.eventType)) ||
       a.title.localeCompare(b.title, "zh-CN"),
   );
+}
+
+/** 时间线上要显示的事件：设置里关掉「显示抵扣和免费」时滤掉不用付钱的扣费。 */
+export function visibleEvents(events: UpcomingEvent[], showNoCharge: boolean): UpcomingEvent[] {
+  return showNoCharge ? events : events.filter((ev) => !costLook(ev.charge).noCharge);
 }
 
 /** 未来事件按日期分组（时间线左侧的日期戳）。 */

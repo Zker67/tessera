@@ -23,6 +23,10 @@ type DomainEvent struct {
 	charge *ChargeQuote
 }
 
+// noCharge：不用付钱的扣费事件（权益抵扣、免费）。近期页和日历照常显示（带费用性质），
+// 但不生成提醒，也不算订阅的「下一个事件」——这一天没有要处理的事（2026-12-11）。
+func (e DomainEvent) noCharge() bool { return e.charge != nil && noCharge(e.charge.Cost) }
+
 // EventLabels 是事件类型的中文名。
 var EventLabels = map[string]string{
 	"charge":              "预计扣费",
@@ -204,10 +208,10 @@ func CollectEvents(c *Ctx) ([]DomainEvent, error) {
 				SubscriptionID: sub.ID, EventAt: *at, Title: title,
 			})
 		}
-		// 扣费日：带上这一次的金额；优惠期内免费的一次不算事件（不进近期、不提醒），优惠结束另有事件
+		// 扣费日：带上这一次的金额和费用性质；抵扣、免费的一次照常是事件（近期页显示），提醒时跳过（noCharge）
 		pushCharge := func(eventType string) error {
 			quote, err := quoteChargeAt(sub, sub.NextChargeAt, tz)
-			if err != nil || quote == nil || quote.Free {
+			if err != nil || quote == nil {
 				return err
 			}
 			push(eventType, sub.NextChargeAt)
@@ -370,6 +374,10 @@ func syncReminderJobs(c *Ctx) (SyncResult, error) {
 		return SyncResult{}, err
 	}
 	for _, event := range events {
+		if event.noCharge() {
+			// 抵扣、免费的扣费不用付钱，不提醒；优惠结束另有「优惠结束」提醒
+			continue
+		}
 		at, err := EventInstant(event.EventAt, tz)
 		if err != nil {
 			return SyncResult{}, err

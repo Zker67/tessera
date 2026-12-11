@@ -531,6 +531,16 @@ body {
   background: var(--yellow-ink);
   opacity: 0.16;
 }
+/* 不用付钱的扣费（权益抵扣、免费，lib/cost.ts）：票根不催（不变红），天数降一级；原价画删除线 */
+.ticket[data-tone="no-charge"] .t-stub,
+.ticket[data-tone="no-charge"] .t-ev {
+  color: var(--ink-3);
+}
+.t-chip .t-regular {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
 .ticket[data-tone="muted"] .t-name,
 .ticket[data-tone="muted"] .t-mark,
 .ticket[data-tone="muted"] .t-stub {

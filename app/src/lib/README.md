@@ -8,7 +8,8 @@
 | `queries.ts`                         | TanStack Query 客户端、查询键、通用列表、`useMetaSchema`、写操作 `useWrite`（成功后刷新业务数据，失败弹提示；409 提示「数据已被修改」）                                             |
 | `form.ts`                            | 表单纯逻辑：按 meta 的 JSON Schema 校验、只取改动的字段、409 后把别处的改动合进来（`rebase`）                                                                                       |
 | `records.ts`                         | 归档 / 恢复（带撤销提示）                                                                                                                                                           |
-| `charge.ts`                          | 扣费确认：扣费计划（金额用服务端的 `next_charge`、扣费日、下一个扣费日、覆盖期）、票面金额与说明（免费 / 抵扣来源 / 自动记账）、已付款、这期没扣、关闭续费（都可撤销）              |
+| `charge.ts`                          | 扣费确认：扣费计划（金额用服务端的 `next_charge`、扣费日、下一个扣费日、覆盖期）、票面金额与说明（抵扣 / 免费取 `cost.ts`，自动记账）、已付款、这期没扣、关闭续费（都可撤销）       |
+| `cost.ts`                            | 费用性质（服务端的 `cost`）的统一表达：`costLook` 给金额位的「抵扣」「免费」、删除线原价、抵扣胶囊和说明；「· 3 项抵扣」计数文字；本机的「显示抵扣和免费」偏好（`useShowNoCharge`） |
 | `cycle.ts`                           | 计费周期「每 N 月 / 年」与 `billing_cycle` / `billing_cycle_months` 的换算                                                                                                          |
 | `currencies.ts`                      | 常用币种和中文名                                                                                                                                                                    |
 | `search.ts`                          | 本地模糊匹配（忽略大小写、全半角、空格）                                                                                                                                            |

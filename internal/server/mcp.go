@@ -96,7 +96,7 @@ var toolDefs = []toolDef{
 			}
 			return core.GetSpendingAnalytics(c.ctx, q)
 		}},
-	{name: "get_billing_calendar", description: "账单日历：某个月每天的已记付款、预计自动扣费（scheduled）、手动续费计划支出（planned）、扣费日已过未记付款（overdue）和续费方式未知（unconfirmed），附月度合计 / 已付 / 待付 / 计划支出；可叠加到期等事件",
+	{name: "get_billing_calendar", description: "账单日历：某个月每天的已记付款、预计自动扣费（scheduled）、手动续费计划支出（planned）、扣费日已过未记付款（overdue）和续费方式未知（unconfirmed），每条带费用性质 cost（paid 要付钱、covered 权益抵扣、free 免费、unknown 价格未知；抵扣和免费的照常列出，不计入合计和笔数），附月度合计 / 已付 / 待付 / 计划支出；可叠加到期等事件",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
 			q := core.CalendarQuery{Month: str(a.Value("month"))}
 			q.IncludeNonBilling, _ = a.Value("include_non_billing").(bool)

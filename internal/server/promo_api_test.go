@@ -51,13 +51,15 @@ func TestPromoPeriodAPI(t *testing.T) {
 	expectEqual(t, "第 1 条", []any{get(mine[0], "next_charge_at"), get(mine[0], "amount"), get(mine[0], "basis")},
 		[]any{promoEnd.String(), "37.00", "renewal_price"})
 
-	// 下次扣费：免费（charge_quote.go）；自己买的订阅优惠期内照常记一笔 0 元，所以 auto_record 为 true
-	expectEqual(t, "next_charge", []any{get(detail.body, "subscription.next_charge.date"), get(detail.body, "subscription.next_charge.free"),
-		get(detail.body, "subscription.next_charge.auto_record"), get(detail.body, "subscription.next_charge.basis")},
-		[]any{next.String(), true, true, "promo_price"})
+	// 下次扣费：免费（charge_quote.go 的 cost）；自己买的订阅优惠期内照常记一笔 0 元，所以 auto_record 为 true
+	expectEqual(t, "next_charge", []any{get(detail.body, "subscription.next_charge.date"), get(detail.body, "subscription.next_charge.cost"),
+		get(detail.body, "subscription.next_charge.auto_record"), get(detail.body, "subscription.next_charge.basis"),
+		get(detail.body, "subscription.next_charge.regular_amount")},
+		[]any{next.String(), "free", true, "promo_price", "37.00"})
 
+	// 免费期内的扣费照常是近期事件（带 cost），但不生成扣费提醒
 	upcoming := s.api("/api/upcoming?days=120", callInit{})
-	found := false
+	found, freeCharge := false, false
 	for _, e := range items(upcoming.body, "events") {
 		if get(e, "subscription_id") != subID {
 			continue
@@ -68,10 +70,18 @@ func TestPromoPeriodAPI(t *testing.T) {
 			expectEqual(t, "label", get(e, "label"), "优惠结束")
 			expectEqual(t, "非扣费事件的 charge", get(e, "charge"), nil)
 		case "charge":
-			t.Fatalf("免费期内不应有预计扣费事件：%v", e)
+			freeCharge = true
+			expectEqual(t, "免费期扣费", []any{get(e, "charge.cost"), get(e, "charge.amount")}, []any{"free", "0.00"})
 		}
 	}
 	expectEqual(t, "优惠结束事件", found, true)
+	expectEqual(t, "免费期的扣费事件", freeCharge, true)
+	freeJobs := s.api("/api/reminder-jobs?subscription_id="+subID, callInit{})
+	for _, j := range items(freeJobs.body, "items") {
+		if get(j, "event_type") == "charge" && get(j, "status") == "pending" {
+			t.Fatalf("免费期内不应有扣费提醒：%v", j)
+		}
+	}
 
 	// 免费期过了：扣费事件带续费价格，提醒任务带同样的金额
 	ver := get(detail.body, "subscription.version")
@@ -83,8 +93,8 @@ func TestPromoPeriodAPI(t *testing.T) {
 	for _, e := range items(upcoming.body, "events") {
 		if get(e, "subscription_id") == subID && get(e, "event_type") == "charge" {
 			charged = true
-			expectEqual(t, "扣费事件金额", []any{get(e, "charge.amount"), get(e, "charge.currency"), get(e, "charge.free"), get(e, "charge.auto_record")},
-				[]any{"37.00", "USD", false, true})
+			expectEqual(t, "扣费事件金额", []any{get(e, "charge.amount"), get(e, "charge.currency"), get(e, "charge.cost"), get(e, "charge.auto_record")},
+				[]any{"37.00", "USD", "paid", true})
 		}
 	}
 	expectEqual(t, "预计扣费事件", charged, true)

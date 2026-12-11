@@ -18,8 +18,9 @@ import (
 //   - 开始日期、周期、对齐方式变了：没被修改过的自动记录按新的周期重新对齐。
 //     价格变了不改已有的自动记录（真实涨价不能改写历史），需要时用 RepriceAutoPayments 按当前价格重算。
 //   - 不同币种照样分开统计；不推算余额；停用、归档只停止生成，已有记录保留。
-//   - 填了优惠截止日（promo_end_at）的订阅每一期按自己的价格记：截止前优惠价，截止起续费价格；
-//     赠送、试用、权益包在优惠期内额外支付为 0 的不记（见 promo.go）。
+//   - 填了优惠截止日（promo_end_at）的订阅每一期按自己的价格记：截止前优惠价，截止起续费价格（见 promo.go）。
+//   - 抵扣和免费的一期也记，金额为 0（2026-12-11）：每一期都有记录，日历和付款记录里能看到权益抵扣的历史；
+//     0 元不计入任何合计（currencySums 跳过 0），费用性质由金额和来源推出（charge_quote.go 的 costOf）。
 
 // ConfirmationAuto 是系统按周期自动记的付款。
 const ConfirmationAuto = "auto"
@@ -71,13 +72,14 @@ func forwardPrice(sub *Subscription) *autoPrice {
 }
 
 // autoCycle 返回自动记账用的周期月数和对齐方式；不满足自动记账条件时 ok 为 false。
-// 赠送、试用、权益包（成本计在父订阅上）不自动记账，除非填了优惠截止日（截止后按续费价格记，见 promo.go）；
+// 赠送、试用、权益包（成本计在父订阅上）没填优惠截止日时，只有价格明确是 0 才记（每期记 0 元的抵扣）；
+// 价格不是 0 或不知道时不记，因为分不清这个价格是不是要自己付（填了优惠截止日的见 promo.go）。
 // 待领取、待激活、试用中的订阅也不记。
 func autoCycle(sub *Subscription) (months int, anchor string, ok bool) {
 	if truthy(sub.ArchivedAt) {
 		return 0, "", false
 	}
-	if costOnParent(sub) && !truthy(sub.PromoEndAt) {
+	if costOnParent(sub) && !truthy(sub.PromoEndAt) && !zeroPriced(sub) {
 		return 0, "", false
 	}
 	switch sub.UsageStatus {
@@ -93,6 +95,12 @@ func autoCycle(sub *Subscription) (months int, anchor string, ok bool) {
 		anchor = *sub.CycleAnchor
 	}
 	return months, anchor, true
+}
+
+// zeroPriced：往回补和往后记用到的价格都已知且为 0（赠送、试用、权益包每一期都是抵扣）。
+func zeroPriced(sub *Subscription) bool {
+	h, f := historyPrice(sub), forwardPrice(sub)
+	return h != nil && f != nil && isZeroAmount(h.amount) && isZeroAmount(f.amount)
 }
 
 // AutoChargeEnabled 表示这个订阅到下次扣费日会自动记账（给客户端决定提醒上显示什么）。
@@ -337,7 +345,7 @@ func syncAutoPaymentsFor(c *Ctx, subID string) (AutoSyncResult, error) {
 			next := addAnchoredMonths(base, months*(k+1), anchor, anchorDay)
 			key := n.String()
 			if _, exists := s.auto[key]; !exists && !s.skipped[key] && !s.covered(n, next) {
-				// 每一期按自己的价格：优惠截止前用优惠价，截止后用续费价格；优惠期内费用不在本订阅上的不记
+				// 每一期按自己的价格：优惠截止前用优惠价（抵扣、免费的记 0 元），截止后用续费价格
 				if price := autoRecordPrice(sub, n, promo, forwardPrice); price != nil {
 					if err := s.insert(n, next, price); err != nil {
 						return AutoSyncResult{}, err
@@ -418,7 +426,7 @@ func syncAutoPaymentsFor(c *Ctx, subID string) (AutoSyncResult, error) {
 	return s.finish(advancedTo)
 }
 
-// advanceOnly：赠送、试用、权益包没填优惠截止日时不自动记账（费用在父订阅上，或本身就是 0），
+// advanceOnly：赠送、试用、权益包没填优惠截止日、价格又不是明确的 0 时不自动记账（分不清费用在不在自己身上），
 // 但自动续费开着、周期已知时，扣费日一过照样把下次扣费日推进到今天之后，免得一直停在过去的日期。
 func (s *autoState) advanceOnly(sub *Subscription, serviceArchived *string) (*string, error) {
 	if !costOnParent(sub) {

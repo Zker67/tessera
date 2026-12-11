@@ -14,7 +14,10 @@ const quote = {
   amount: "20.00",
   currency: "USD",
   basis: "current_price" as const,
-  free: false,
+  cost: "paid" as const,
+  covered_by: null,
+  regular_amount: null,
+  regular_currency: null,
   auto_record: false,
 };
 const sub = { next_charge_at: "2026-12-05", next_charge: quote };
@@ -46,28 +49,29 @@ test("任何一项未知都不能一键确认", () => {
   expect(canConfirmAtOnce(chargePlan({ ...sub, next_charge_at: null }, preview))).toBe(false);
 });
 
-test("票面金额：免费期写「免费」，金额未知为 null", () => {
-  expect(chargeAmountText({ ...quote, amount: "0.00", basis: "promo_price", free: true })).toBe(
+test("票面金额：抵扣写「抵扣」，免费写「免费」，金额未知为 null", () => {
+  expect(chargeAmountText({ ...quote, amount: "0.00", basis: "promo_price", cost: "free" })).toBe(
     "免费",
   );
+  expect(
+    chargeAmountText({ ...quote, amount: "0.00", basis: "promo_price", cost: "covered" }),
+  ).toBe("抵扣");
   expect(chargeAmountText(quote)).toBe("$20");
   expect(chargeAmountText({ ...quote, amount: null })).toBeNull();
   expect(chargeAmountText(null)).toBeNull();
 });
 
-test("票面说明：免费写抵扣来源；只有服务端确认会自动记账时才写「自动记账」", () => {
-  const pass = { source_type: "bundle_pass", source_name: "Lenny's Product Pass" };
-  const free = { ...quote, amount: "0.00", basis: "promo_price" as const, free: true };
-  expect(chargeNote(free, pass, false)).toBe("Lenny's Product Pass 抵扣，不用付");
-  expect(chargeNote(free, { source_type: "self_purchase", source_name: null }, true)).toBe(
-    "优惠期内免费，不用付",
+test("票面说明：抵扣写服务端给的来源；只有服务端确认会自动记账时才写「自动记账」", () => {
+  const zero = { ...quote, amount: "0.00", basis: "promo_price" as const, auto_record: true };
+  expect(chargeNote({ ...zero, cost: "covered", covered_by: "Lenny's Product Pass" }, false)).toBe(
+    "Lenny's Product Pass 抵扣，不用付",
   );
-  expect(chargeNote({ ...quote, auto_record: true }, undefined, true)).toBe("到期自动记账");
-  expect(chargeNote({ ...quote, auto_record: true }, undefined, false)).toBe(
-    "已自动记账，没扣可在详情删掉",
-  );
+  expect(chargeNote({ ...zero, cost: "covered" }, false)).toBe("权益抵扣，不用付");
+  expect(chargeNote({ ...zero, cost: "free" }, true)).toBe("这一期免费，不用付");
+  expect(chargeNote({ ...quote, auto_record: true }, true)).toBe("到期自动记账");
+  expect(chargeNote({ ...quote, auto_record: true }, false)).toBe("已自动记账，没扣可在详情删掉");
   // 价格未知等不会自动记账的：没有说明，由用户确认
-  expect(chargeNote(quote, undefined, false)).toBeNull();
+  expect(chargeNote(quote, false)).toBeNull();
 });
 
 test("前一天跨月、跨年、闰年", () => {

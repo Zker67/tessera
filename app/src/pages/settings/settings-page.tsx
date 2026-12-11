@@ -32,6 +32,7 @@ import { backupStatusText, useBackups } from "./settings-data";
 import {
   ConnectionSection,
   DataSection,
+  NoChargeRow,
   PreferencesSection,
   RemindersSection,
   SignOutRow,
@@ -222,6 +223,7 @@ function MePage({ open }: { open: (section: SettingsSection) => void }) {
         <div className="px-3 py-2">
           <ThemeControl />
         </div>
+        <NoChargeRow />
         <ListRow
           icon={DatabaseBackup}
           title="导出与备份"

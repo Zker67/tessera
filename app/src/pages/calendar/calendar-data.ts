@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { costLook } from "@/lib/cost";
 import { plainAmount, regionMoney } from "@/lib/format";
 import { keys } from "@/lib/queries";
 import type { BillingCalendar, CalendarEntry, MoneySummary } from "@/lib/types";
@@ -8,6 +9,7 @@ import { shiftMonth } from "./calendar-dates";
 
 // 账单日历的数据：查询（GET /api/calendar）和把服务端条目整理成格子标记、状态胶囊、摘要的纯函数（见 calendar-data.test.ts）。
 // 金额只格式化服务端给的十进制字符串，不做加减；不同币种不相加；价格未知写「价格未知」，不写 0。
+// 费用性质（抵扣、免费）的文字和样式统一取 lib/cost.ts：不用付钱的照常画，但不算账单、不进待付、没有操作按钮。
 
 function fetchCalendar(month: string, events: boolean) {
   return api.calendar({ month, events: events ? "all" : undefined });
@@ -40,6 +42,8 @@ export interface CellIcon {
   entry: CalendarEntry;
   /** 预计 / 未确认 / 已过扣费日 / 事件：图标半透明 + 虚线边；已记付款、退款是实色 */
   planned: boolean;
+  /** 不用付钱（抵扣、免费）：图标右下角加一个小角标 */
+  noCharge: boolean;
 }
 
 export interface CellMarks {
@@ -49,11 +53,25 @@ export interface CellMarks {
   extra: number;
   /** 有扣费日已过、还没记付款的（小红点） */
   overdue: boolean;
-  /** 账单笔数（不含到期等事件） */
+  /** 账单笔数（不含到期等事件，也不含抵扣、免费） */
   bills: number;
 }
 
+/** 设置里关掉「显示抵扣和免费」时，从这个月的数据里滤掉不用付钱的条目（只影响显示，合计本来就不含它们）。 */
+export function visibleCalendar(cal: BillingCalendar, showNoCharge: boolean): BillingCalendar {
+  if (showNoCharge) return cal;
+  const days = cal.days
+    .map((d) => ({ ...d, entries: d.entries.filter((e) => !costLook(e).noCharge) }))
+    .filter((d) => d.entries.length > 0);
+  return { ...cal, days };
+}
+
 const PAID_KINDS = new Set(["payment", "refund"]);
+
+/** 算作账单的条目：扣费和付款里要付钱的（不含事件，也不含抵扣、免费）。 */
+export function isBill(e: CalendarEntry): boolean {
+  return e.kind !== "event" && !costLook(e).noCharge;
+}
 
 /** 一天的格子标记：同一订阅只画一个图标（服务端已把 overdue 排在最前），1–3 个全画，更多时画前 2 个 + 「+N」。 */
 export function cellMarks(entries: readonly CalendarEntry[]): CellMarks {
@@ -66,10 +84,14 @@ export function cellMarks(entries: readonly CalendarEntry[]): CellMarks {
   }
   const shown = unique.length > 3 ? unique.slice(0, 2) : unique;
   return {
-    icons: shown.map((entry) => ({ entry, planned: !PAID_KINDS.has(entry.kind) })),
+    icons: shown.map((entry) => ({
+      entry,
+      planned: !PAID_KINDS.has(entry.kind),
+      noCharge: costLook(entry).noCharge,
+    })),
     extra: unique.length - shown.length,
     overdue: entries.some((e) => e.kind === "overdue"),
-    bills: entries.filter((e) => e.kind !== "event").length,
+    bills: entries.filter(isBill).length,
   };
 }
 
@@ -88,6 +110,8 @@ export interface EntryStatus {
     | "unconfirmed"
     | "overdue"
     | "refund"
+    | "covered"
+    | "free"
     | "event";
   label: string;
   tone: StatusTone;
@@ -98,8 +122,23 @@ export interface EntryStatus {
 /**
  * 一条账单的状态：自动扣款 / 手动付款 / 计划支出（手动续费）/ 已自动记账 / 已付款 / 待核对 / 待确认 /
  * 已过扣费日（手动续费写已过付款日）/ 退款 / 事件名。
+ * 不用付钱的付款和预计扣费写费用性质：「Lenny's Product Pass 抵扣」「免费」（lib/cost.ts）；
+ * 已过扣费日、待确认仍按原样提示（还有事要处理）。
  */
 export function entryStatus(e: CalendarEntry): EntryStatus {
+  const look = costLook(e);
+  if (look.noCharge && (e.kind === "payment" || e.kind === "scheduled" || e.kind === "planned")) {
+    const recorded = e.kind === "payment";
+    const regular = look.regular ? `，原价 ${look.regular}` : "";
+    return {
+      key: e.cost === "covered" ? "covered" : "free",
+      label: look.label!,
+      tone: "ok",
+      hint: recorded
+        ? `按周期记的 0 元${regular}；不计入已付和合计`
+        : `${look.note}${regular}；不计入待付和合计`,
+    };
+  }
   switch (e.kind) {
     case "payment":
       if (e.confirmation === "auto") {
@@ -165,7 +204,10 @@ export function entryStatus(e: CalendarEntry): EntryStatus {
   }
 }
 
-/** 明细里能就地操作的条目：已过扣费日、待确认、今天的下次扣费 / 付款日。会自动记账的只给「这期没扣」。 */
+/**
+ * 明细里能就地操作的条目：已过扣费日、待确认、今天的下次扣费 / 付款日。会自动记账的只给「这期没扣」。
+ * 不用付钱的预计扣费（抵扣、免费）没有操作。
+ */
 export function entryActions(
   e: CalendarEntry,
   today: string,
@@ -173,15 +215,25 @@ export function entryActions(
   const actionable =
     e.kind === "overdue" ||
     e.kind === "unconfirmed" ||
-    ((e.kind === "scheduled" || e.kind === "planned") && !e.projected && e.date === today);
+    ((e.kind === "scheduled" || e.kind === "planned") &&
+      !e.projected &&
+      e.date === today &&
+      !costLook(e).noCharge);
   if (!actionable) return null;
   return { paid: !e.auto_charge, skip: true };
 }
 
 // ---------- 金额 ----------
 
-/** 原币金额：CN¥145.03、US$20；币种未知写明；价格未知写「价格未知」。 */
-export function entryAmount(e: Pick<CalendarEntry, "amount" | "currency">): string {
+/** 原币金额：CN¥145.03、US$20；币种未知写明；价格未知写「价格未知」；抵扣、免费写「抵扣」「免费」。 */
+export function entryAmount(
+  e: Pick<
+    CalendarEntry,
+    "amount" | "currency" | "cost" | "covered_by" | "regular_amount" | "regular_currency"
+  >,
+): string {
+  const look = costLook(e);
+  if (look.amountText) return look.amountText;
   if (e.amount === null) return "价格未知";
   return e.currency ? regionMoney(e.amount, e.currency) : `${plainAmount(e.amount)}（币种未知）`;
 }
@@ -216,15 +268,16 @@ export function summaryBreakdown(m: MoneySummary): string[] {
   return m.totals.map((t) => currencyLine(t.amount, t.currency));
 }
 
-/** 本月还没付的：已过扣费日、待确认、预计扣费、计划支出，按日期排。 */
+/** 本月还没付的：已过扣费日、待确认、预计扣费、计划支出，按日期排；不用付钱的（抵扣、免费）不算。 */
 export function unpaidEntries(cal: BillingCalendar): CalendarEntry[] {
   return cal.days.flatMap((d) =>
     d.entries.filter(
       (e) =>
-        e.kind === "overdue" ||
-        e.kind === "unconfirmed" ||
-        e.kind === "scheduled" ||
-        e.kind === "planned",
+        (e.kind === "overdue" ||
+          e.kind === "unconfirmed" ||
+          e.kind === "scheduled" ||
+          e.kind === "planned") &&
+        !costLook(e).noCharge,
     ),
   );
 }

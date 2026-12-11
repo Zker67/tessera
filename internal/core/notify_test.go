@@ -205,6 +205,10 @@ func TestNotificationChannelJobs(t *testing.T) {
 		must(SyncReminderJobs(env.ctx))(t)
 		eq(t, jobByID(t, env.ctx, job.ID).Status, "cancelled")
 		msg = must(BuildReminderMessage(env.ctx, job))(t)
-		jsEqual(t, msg.Fields[1], MessageField{Label: "金额", Value: "免费（优惠期内）"})
+		jsEqual(t, msg.Fields[1], MessageField{Label: "金额", Value: "免费"})
+		// 权益包抵扣：金额写抵扣来源
+		update(t, env.ctx, "subscriptions", sub.ID, int(*sub.Version)+1, "source_type", "bundle_pass", "source_name", "示例权益包")
+		msg = must(BuildReminderMessage(env.ctx, job))(t)
+		jsEqual(t, msg.Fields[1], MessageField{Label: "金额", Value: "0（示例权益包 抵扣）"})
 	})
 }

@@ -365,17 +365,31 @@ export interface ReminderRule extends Row {
 }
 
 /**
+ * 费用性质（internal/core/charge_quote.go）：paid 要付钱；covered 0 元，权益抵扣（赠送、试用、权益包，成本在父订阅上）；
+ * free 0 元，自己的订阅这一期免费；unknown 价格未知。抵扣和免费的照常显示，只是不计入合计和笔数、不提醒。
+ */
+export type Cost = "paid" | "covered" | "free" | "unknown";
+
+/** 一期扣费或一笔付款的费用性质，扣费金额和日历条目共用。 */
+export interface CostDetail {
+  cost: Cost;
+  /** 抵扣来源（cost = covered 且填了来源名称时），例如「Lenny's Product Pass」 */
+  covered_by: string | null;
+  /** 原价：抵扣、免费的一期本来要付的价格（优惠期内为续费价格，否则为参考标价），不知道时为 null */
+  regular_amount: string | null;
+  regular_currency: string | null;
+}
+
+/**
  * 一次扣费的金额，由服务端按优惠期取价（internal/core/charge_quote.go）：优惠截止前按当前价格，截止当天起按续费价格，
  * 没有优惠期时续费价格优先。界面只显示，不自己挑价格。
  */
-export interface ChargeQuote {
+export interface ChargeQuote extends CostDetail {
   date: string;
   amount: string | null;
   currency: string | null;
   basis: "promo_price" | "renewal_price" | "current_price";
-  /** 优惠期内这一次不用付钱（金额为 0） */
-  free: boolean;
-  /** 扣费日一过系统会按这个金额自动记一笔付款 */
+  /** 扣费日一过系统会按这个金额自动记一笔付款（抵扣、免费的一期记 0 元） */
   auto_record: boolean;
 }
 
@@ -525,6 +539,10 @@ export interface ForecastSpending {
     projected: boolean;
   } & ServiceVisual)[];
   pending: { subscription_id: string; title: string; next_charge_at?: string; reason: string }[];
+  /** 窗口内权益抵扣的期数（不列进 items、不计入合计） */
+  covered_count: number;
+  /** 窗口内免费的期数（不列进 items、不计入合计） */
+  free_count: number;
 }
 
 export interface SpendingSummary {
@@ -817,6 +835,11 @@ export interface CalendarEntry extends ServiceVisual {
   projected: boolean;
   event_type: string | null;
   event_label: string | null;
+  /** 费用性质；非扣费事件（kind = event）没有这几个字段 */
+  cost?: Cost;
+  covered_by?: string | null;
+  regular_amount?: string | null;
+  regular_currency?: string | null;
 }
 
 export interface BillingCalendar {
@@ -826,7 +849,12 @@ export interface BillingCalendar {
   to: string;
   today: string;
   display_currency: string | null;
+  /** 要付钱的账单笔数（不含抵扣、免费） */
   bill_count: number;
+  /** 权益抵扣的条目数 */
+  covered_count: number;
+  /** 免费的条目数 */
+  free_count: number;
   /** total = paid + remaining；planned 是 remaining 里手动续费的计划支出 */
   summary: {
     total: MoneySummary;

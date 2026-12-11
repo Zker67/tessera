@@ -740,8 +740,12 @@ func BuildReminderMessage(c *Ctx, job ReminderJob) (ReminderMessage, error) {
 		quote := quoteCharge(sub, day, promo)
 		value := "未知"
 		switch {
-		case quote.Free:
-			value = "免费（优惠期内）"
+		case quote.Cost == CostCovered && quote.CoveredBy != nil:
+			value = "0（" + *quote.CoveredBy + " 抵扣）"
+		case quote.Cost == CostCovered:
+			value = "0（权益抵扣）"
+		case quote.Cost == CostFree:
+			value = "免费"
 		case quote.Amount != nil && quote.Currency != nil:
 			value = *quote.Amount + " " + *quote.Currency
 		}

@@ -1,13 +1,14 @@
 import { useRef, useState } from "react";
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarCheck2, ChevronLeft, ChevronRight, CircleAlert } from "lucide-react";
+import { CalendarCheck2, ChevronLeft, ChevronRight, CircleAlert, Ticket } from "lucide-react";
 import { ServiceIcon } from "@/components/service-icon/service-icon";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tip } from "@/components/ui/tooltip";
+import { noChargeCountText } from "@/lib/cost";
 import { motionTokens } from "@/lib/motion";
 import type { BillingCalendar, CalendarEntry, MoneySummary } from "@/lib/types";
 import { type CellMarks, cellMarks, summaryBreakdown, summaryView } from "./calendar-data";
@@ -26,6 +27,8 @@ import {
 // 顶部一行：本月账单笔数、「含到期等」开关、「今天」；月份卡：「2026 年 12 月」+ ‹ › + 合计 / 已付；
 // 7 列（周一到周日）× 6 行。今天的日期数字有细环，选中的格子用 sel 底色 + 描边；
 // 格内图标：1 个居中，2–3 个微叠，超过 3 个画前 2 个 + 「+N」；预计扣费半透明加虚线边，已付实色；有已过扣费日的右上角小红点。
+// 三个维度分开表达（lib/cost.ts）：容器（实色 / 虚线）是确定性，右下角的票券小角标是不用付钱（抵扣、免费），红点是要处理。
+// 顶部笔数只算要付钱的，后面跟「· 3 项抵扣」。
 // 手机上左右滑动切月（touch-action: pan-y，竖着滑照常滚动页面）。日期全部来自服务端，这里只排版。
 
 export interface CalendarNav {
@@ -67,6 +70,13 @@ export function CalendarGrid({
             <Skeleton className="h-4 w-5 self-center" />
           )}
           笔账单
+          {data && noChargeCountText(data.covered_count, data.free_count) && (
+            <Tip content="权益抵扣、免费的期数：照常画在日历上，不计入笔数和合计" side="bottom">
+              <span tabIndex={0} className="ml-1 text-ink-3">
+                · {noChargeCountText(data.covered_count, data.free_count)}
+              </span>
+            </Tip>
+          )}
         </span>
         <span className="flex-1" />
         <Tip content="叠加到期、取消截止、激活截止等非扣费事件" side="bottom">
@@ -311,6 +321,7 @@ function DayCell({
     dayTitle(cell.date),
     isToday ? "今天" : null,
     marks && marks.bills > 0 ? `${marks.bills} 笔账单` : null,
+    marks && marks.icons.some((i) => i.noCharge) ? "有抵扣或免费" : null,
     marks && marks.overdue ? "有已过扣费日" : null,
   ]
     .filter(Boolean)
@@ -358,23 +369,35 @@ function CellIcons({ marks }: { marks: CellMarks }) {
   const single = marks.icons.length === 1 && marks.extra === 0;
   return (
     <span className="flex min-h-0 flex-1 items-center justify-center">
-      {marks.icons.map(({ entry, planned }, i) => (
-        <ServiceIcon
+      {marks.icons.map(({ entry, planned, noCharge }, i) => (
+        <span
           key={entry.subscription_id}
-          name={entry.title}
-          iconKey={entry.icon_key}
-          brandColor={entry.brand_color}
-          size="xs"
-          className={cn(
-            single
-              ? "size-5 rounded-[6px] text-[10px] @lg:size-6 @lg:rounded-[7px] @lg:text-[11px]"
-              : "size-4 rounded-[4px] text-[9px] @lg:size-5 @lg:rounded-[5px] @lg:text-[10px]",
-            i > 0 && "-ml-1 @lg:ml-0.5",
-            planned
-              ? "opacity-55 outline-1 outline-offset-1 outline-ink-3 outline-dashed"
-              : "outline-[1.5px] outline-[color:var(--cell)]",
+          className={cn("relative inline-flex shrink-0", i > 0 && "-ml-1 @lg:ml-0.5")}
+        >
+          <ServiceIcon
+            name={entry.title}
+            iconKey={entry.icon_key}
+            brandColor={entry.brand_color}
+            size="xs"
+            className={cn(
+              single
+                ? "size-5 rounded-[6px] text-[10px] @lg:size-6 @lg:rounded-[7px] @lg:text-[11px]"
+                : "size-4 rounded-[4px] text-[9px] @lg:size-5 @lg:rounded-[5px] @lg:text-[10px]",
+              planned
+                ? "opacity-55 outline-1 outline-offset-1 outline-ink-3 outline-dashed"
+                : "outline-[1.5px] outline-[color:var(--cell)]",
+            )}
+          />
+          {noCharge && (
+            // 不用付钱（抵扣、免费）：右下角一个票券小角标，不透明，和虚线的「推算」互不干扰
+            <span
+              aria-hidden
+              className="absolute -right-1 -bottom-1 grid size-2.5 place-items-center rounded-full bg-[var(--cell)] text-ink-2 @lg:size-3"
+            >
+              <Ticket className="size-2 @lg:size-2.5" strokeWidth={2.5} />
+            </span>
           )}
-        />
+        </span>
       ))}
       {marks.extra > 0 && (
         <span className="num ml-0.5 text-[11px] leading-none font-semibold text-ink-2 @lg:text-[12px]">

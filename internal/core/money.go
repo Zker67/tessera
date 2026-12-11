@@ -65,6 +65,14 @@ func MonthlyEquivalentOf(c *Ctx, sub *Subscription, payments []Payment) (Monthly
 	return monthlyEquivalent(settings.TimeZone, sub, payments)
 }
 
+func includedInParent() MonthlyEquivalent {
+	return MonthlyEquivalent{
+		Amount:      strPtr("0.00"),
+		Basis:       "included_in_parent",
+		Explanation: "由权益包获得，额外支付为 0；成本计在父订阅上，不重复统计",
+	}
+}
+
 func monthlyEquivalent(tz string, sub *Subscription, payments []Payment) (MonthlyEquivalent, error) {
 	var covered []*Payment
 	for i := range payments {
@@ -104,6 +112,10 @@ func monthlyEquivalent(tz string, sub *Subscription, payments []Payment) (Monthl
 			return MonthlyEquivalent{}, err
 		}
 		net.Sub(net, refunds)
+		if net.Sign() == 0 && costOnParent(sub) {
+			// 最近一期是 0 元的抵扣（自动记账记的 0 元，2026-12-11）：和没有付款记录的权益包一样，成本在父订阅上
+			return includedInParent(), nil
+		}
 		per, err := DivideUnits(net, float64(months))
 		if err != nil {
 			return MonthlyEquivalent{}, err
@@ -140,11 +152,7 @@ func monthlyEquivalent(tz string, sub *Subscription, payments []Payment) (Monthl
 		return MonthlyEquivalent{Currency: sub.CurrentPriceCurrency, Basis: "one_time", Explanation: "一次性付费，不做月均折算"}, nil
 	}
 	if sub.SourceType == "bundle_pass" && truthy(sub.ParentSubscriptionID) && len(payments) == 0 {
-		return MonthlyEquivalent{
-			Amount:      strPtr("0.00"),
-			Basis:       "included_in_parent",
-			Explanation: "由权益包获得，额外支付为 0；成本计在父订阅上，不重复统计",
-		}, nil
+		return includedInParent(), nil
 	}
 	if truthy(sub.LegacyMonthlyFee) {
 		currency := ""
@@ -174,7 +182,11 @@ type currencySums struct {
 	sums map[string]*big.Int
 }
 
+// add 累加一笔；0 元（抵扣、免费的一期）不加，也不因此多出一个币种（2026-12-11）。
 func (m *currencySums) add(currency *string, units *big.Int) {
+	if units.Sign() == 0 {
+		return
+	}
 	key := UnknownCurrency
 	if currency != nil {
 		key = *currency
@@ -378,6 +390,9 @@ type ForecastSpending struct {
 	Converted   *Conversion       `json:"converted"`
 	Items       []ForecastItem    `json:"items"`
 	Pending     []ForecastPending `json:"pending"`
+	// 不用付钱的期数（2026-12-11）：权益抵扣（covered）和免费（free）的一期不进 items 和合计，只计数
+	CoveredCount int `json:"covered_count"`
+	FreeCount    int `json:"free_count"`
 }
 
 // SpendingRange 是统计范围。
@@ -480,6 +495,10 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 		if err != nil {
 			return nil, err
 		}
+		if units.Sign() == 0 {
+			// 0 元（抵扣、免费的一期）不算支出，也不让这个月出现在按月统计里
+			continue
+		}
 		actual.add(p.Currency, units)
 		day, err := FlexToPlainDate(*p.PaidAt, tz)
 		if err != nil {
@@ -556,6 +575,8 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 		sums    currencySums
 		items   []ForecastItem
 		pending []ForecastPending
+		covered int
+		free    int
 	}
 	forecast := &bucket{items: []ForecastItem{}, pending: []ForecastPending{}}
 	planned := &bucket{items: []ForecastItem{}, pending: []ForecastPending{}}
@@ -581,6 +602,14 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 				return nil, err
 			}
 			if at.Before(now) || at.After(horizon) {
+				continue
+			}
+			switch ch.cost.Cost {
+			case CostCovered:
+				dest.covered++
+				continue
+			case CostFree:
+				dest.free++
 				continue
 			}
 			units, err := ToUnits(ch.amount)
@@ -640,20 +669,24 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 			Unknown:     unknown,
 		},
 		Forecast: ForecastSpending{
-			Description: "预计自动扣费（renewal_mode=auto）：窗口内按周期展开每一次扣费（projected 为 true 的是按周期往后推算的），已有付款覆盖的那一期不重复计入；扣费日一过会自动记一笔付款（confirmation=auto）并推进下次扣费日，没扣时删掉那笔即可。续费方式未知、日期已知的列在 pending",
-			HorizonDays: horizonDays,
-			Totals:      forecastTotals,
-			Converted:   forecastConverted,
-			Items:       forecast.items,
-			Pending:     forecast.pending,
+			Description:  "预计自动扣费（renewal_mode=auto）：窗口内按周期展开每一次扣费（projected 为 true 的是按周期往后推算的），已有付款覆盖的那一期不重复计入；扣费日一过会自动记一笔付款（confirmation=auto）并推进下次扣费日，没扣时删掉那笔即可。续费方式未知、日期已知的列在 pending；权益抵扣、免费（0 元）的一期不列出，只计数（covered_count、free_count）",
+			HorizonDays:  horizonDays,
+			Totals:       forecastTotals,
+			Converted:    forecastConverted,
+			Items:        forecast.items,
+			Pending:      forecast.pending,
+			CoveredCount: forecast.covered,
+			FreeCount:    forecast.free,
 		},
 		Planned: ForecastSpending{
-			Description: "手动续费的计划支出（renewal_mode=manual）：每期自己付款、打算继续用的订阅，窗口内按周期展开每一期，口径与预计扣费相同但分开统计；不会自动记账，付款后确认付款即推进下次付款日",
-			HorizonDays: horizonDays,
-			Totals:      plannedTotals,
-			Converted:   plannedConverted,
-			Items:       planned.items,
-			Pending:     planned.pending,
+			Description:  "手动续费的计划支出（renewal_mode=manual）：每期自己付款、打算继续用的订阅，窗口内按周期展开每一期，口径与预计扣费相同但分开统计；不会自动记账，付款后确认付款即推进下次付款日；权益抵扣、免费（0 元）的一期不列出，只计数",
+			HorizonDays:  horizonDays,
+			Totals:       plannedTotals,
+			Converted:    plannedConverted,
+			Items:        planned.items,
+			Pending:      planned.pending,
+			CoveredCount: planned.covered,
+			FreeCount:    planned.free,
 		},
 		Overview: overview,
 	}, nil

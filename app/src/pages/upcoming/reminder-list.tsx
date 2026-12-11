@@ -20,6 +20,7 @@ import {
   unacknowledgeAll,
   useSubscriptionDetail,
 } from "@/lib/charge";
+import { costLook } from "@/lib/cost";
 import { compactMoney, localDate } from "@/lib/format";
 import { label } from "@/lib/labels";
 import { motionTokens } from "@/lib/motion";
@@ -32,8 +33,8 @@ import { EventTicket } from "./event-ticket";
 import type { ReminderRow } from "./reminder-rows";
 
 // 未处理提醒（.ui/layouts.md 近期页、Subnook §6.2）：
-// - 金额和说明都用服务端给的这一次扣费（row.charge，按优惠期取价）：优惠期内免费的一次写「免费」和抵扣说明，
-//   只给「已处理」；服务端确认会自动记账的（auto_record），扣费前给「这期没扣」和「已处理」，
+// - 金额和说明都用服务端给的这一次扣费（row.charge，按优惠期取价）：不用付钱的一次（抵扣、免费，lib/cost.ts）
+//   写「抵扣」「免费」和来源，只给「已处理」；服务端确认会自动记账的（auto_record），扣费前给「这期没扣」和「已处理」，
 //   扣费后票面写「已自动记账，没扣可在详情删掉」。
 // - 扣费（其他订阅）：「这期没扣」（次要）和「已付款」（主要，更宽）。金额、币种、扣费日、下一个扣费日
 //   都已知时，点「已付款」直接记账；有任何一项未知就打开确认面板补全。
@@ -182,14 +183,14 @@ function ReminderItem({
   const current = isCharge && sub ? localDate(sub.next_charge_at) === row.date : false;
   // 这一次扣费的金额：提醒或事件带的为准；没带时（例如旧数据）用订阅的下次扣费
   const quote = row.charge ?? (current ? sub?.next_charge : null);
-  const free = Boolean(quote?.free);
+  const cost = costLook(quote);
   const amount = isPaymentEvent(row.eventType) ? chargeAmountText(quote) : undefined;
   const auto = isCharge && Boolean(quote ? quote.auto_record : sub?.auto_charge);
   const note =
     row.eventType === "credit_expiry"
       ? creditNote(row.title, sub)
       : isCharge
-        ? chargeNote(quote, sub, current)
+        ? chargeNote(quote, current)
         : null;
 
   return (
@@ -200,6 +201,7 @@ function ReminderItem({
       label={label("reminder_event", row.eventType)}
       date={row.date}
       amount={amount}
+      cost={isPaymentEvent(row.eventType) ? cost : undefined}
       note={note}
       punched={punched}
       onOpen={open}
@@ -210,7 +212,7 @@ function ReminderItem({
               <FailedTag row={row} />
             </span>
           )}
-          {isCharge && current && !free ? (
+          {isCharge && current && !cost.noCharge ? (
             <span className="flex gap-2 desk:justify-end">
               {auto ? (
                 <AutoChargeActions row={row} sub={sub!} settle={settle} />

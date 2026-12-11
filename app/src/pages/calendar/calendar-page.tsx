@@ -2,12 +2,13 @@ import { useMemo } from "react";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { CloudOff, RotateCw } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useShowNoCharge } from "@/lib/cost";
 import { todayIso } from "@/lib/format";
 import { useDesktopLayout } from "@/lib/platform";
 import { errorMessage } from "@/lib/queries";
 import type { CalendarSearch } from "@/lib/search-params";
 import type { CalendarEntry } from "@/lib/types";
-import { useBillingCalendar } from "./calendar-data";
+import { useBillingCalendar, visibleCalendar } from "./calendar-data";
 import { monthOf, resolveDay } from "./calendar-dates";
 import { CalendarGrid, type CalendarNav } from "./calendar-grid";
 import { DayDetail, MonthUnpaid } from "./day-detail";
@@ -28,7 +29,10 @@ export function CalendarPage() {
   const month = search.month ?? monthOf(localToday);
   const events = search.events === "all";
   const query = useBillingCalendar(month, events);
-  const data = query.data?.month === month ? query.data : undefined;
+  // 设置里关掉「显示抵扣和免费」时滤掉不用付钱的条目（合计、笔数本来就不含它们）
+  const showNoCharge = useShowNoCharge();
+  const raw = query.data?.month === month ? query.data : undefined;
+  const data = useMemo(() => raw && visibleCalendar(raw, showNoCharge), [raw, showNoCharge]);
   const today = data?.today ?? localToday;
 
   const byDate = useMemo(

@@ -4,6 +4,7 @@ import { ChevronRight, CircleAlert, CloudOff, RefreshCw, RotateCw } from "lucide
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { Tip } from "@/components/ui/tooltip";
+import { useShowNoCharge } from "@/lib/cost";
 import { localDate, shortDate } from "@/lib/format";
 import { useDesktopLayout } from "@/lib/platform";
 import { errorMessage } from "@/lib/queries";
@@ -11,7 +12,7 @@ import { useSubscriptionList } from "@/lib/subscriptions";
 import type { SubscriptionView, Upcoming } from "@/lib/types";
 import { SpendHeroCard } from "@/pages/spending/spend-hero-card";
 import { ReminderList, RemindersHeading } from "./reminder-list";
-import { reminderRows } from "./reminder-rows";
+import { reminderRows, visibleEvents } from "./reminder-rows";
 import { Timeline, TimelineHeading } from "./timeline";
 import { useFailedReminders, useInAppReminders, useUpcoming } from "./upcoming-queries";
 
@@ -28,6 +29,11 @@ export function UpcomingPage() {
   const byId = useMemo(
     () => new Map((subs.data ?? []).map((s) => [s.id, s] as const)),
     [subs.data],
+  );
+  const showNoCharge = useShowNoCharge();
+  const events = useMemo(
+    () => (upcoming.data ? visibleEvents(upcoming.data.events, showNoCharge) : undefined),
+    [upcoming.data, showNoCharge],
   );
   const rows = useMemo(
     () =>
@@ -68,7 +74,7 @@ export function UpcomingPage() {
   const timeline = (
     <section aria-label="30 天内的事件" className="grid gap-3">
       <TimelineHeading />
-      <Timeline events={upcoming.data?.events} subs={byId} />
+      <Timeline events={events} subs={byId} />
     </section>
   );
 

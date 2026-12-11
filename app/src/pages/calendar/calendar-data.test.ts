@@ -8,6 +8,7 @@ import {
   entryStatus,
   summaryView,
   unpaidEntries,
+  visibleCalendar,
 } from "./calendar-data";
 
 function entry(
@@ -200,5 +201,73 @@ describe("金额", () => {
       }),
     ).toEqual({ kind: "lines", lines: ["US$20", "CN¥98"], missing: [] });
     expect(summaryView({ totals: [], converted: null })).toEqual({ kind: "none" });
+  });
+});
+
+describe("费用性质：抵扣和免费", () => {
+  const covered = {
+    amount: "0.00",
+    cost: "covered" as const,
+    covered_by: "Lenny's Product Pass",
+    regular_amount: "37.00",
+    regular_currency: "USD",
+  };
+
+  test("照常画出来，带角标；不算账单笔数", () => {
+    const marks = cellMarks([
+      entry({ kind: "scheduled", subscription_id: "a", ...covered }),
+      entry({ kind: "scheduled", subscription_id: "b", cost: "paid" }),
+    ]);
+    expect(marks.icons.map((i) => [i.entry.subscription_id, i.noCharge])).toEqual([
+      ["a", true],
+      ["b", false],
+    ]);
+    expect(marks.bills).toBe(1);
+  });
+
+  test("胶囊写抵扣来源，金额位写「抵扣」，没有操作按钮", () => {
+    const future = entry({ kind: "scheduled", subscription_id: "a", ...covered });
+    expect(entryStatus(future)).toMatchObject({
+      key: "covered",
+      label: "Lenny's Product Pass 抵扣",
+      tone: "ok",
+    });
+    expect(entryStatus(future).hint).toContain("原价 $37");
+    expect(entryAmount(future)).toBe("抵扣");
+    expect(entryActions(future, "2026-12-09")).toBeNull();
+    // 过去记的 0 元抵扣
+    const past = entry({ kind: "payment", subscription_id: "a", confirmation: "auto", ...covered });
+    expect(entryStatus(past).label).toBe("Lenny's Product Pass 抵扣");
+    expect(entryStatus(past).hint).toContain("不计入已付");
+    // 免费：没有来源
+    const free = entry({ kind: "scheduled", subscription_id: "c", amount: "0.00", cost: "free" });
+    expect(entryStatus(free)).toMatchObject({ key: "free", label: "免费" });
+    expect(entryAmount(free)).toBe("免费");
+  });
+
+  test("不进本月待付；关掉显示时从格子和明细里滤掉", () => {
+    const cal = {
+      days: [
+        {
+          date: "2026-12-17",
+          entries: [
+            entry({ kind: "scheduled", subscription_id: "a", date: "2026-12-17", ...covered }),
+            entry({ kind: "scheduled", subscription_id: "b", date: "2026-12-17", cost: "paid" }),
+          ],
+        },
+        {
+          date: "2026-12-20",
+          entries: [
+            entry({ kind: "scheduled", subscription_id: "a", date: "2026-12-20", ...covered }),
+          ],
+        },
+      ],
+    } as BillingCalendar;
+    expect(unpaidEntries(cal).map((e) => e.subscription_id)).toEqual(["b"]);
+    expect(visibleCalendar(cal, true)).toBe(cal);
+    const hidden = visibleCalendar(cal, false);
+    expect(hidden.days.map((d) => [d.date, d.entries.map((e) => e.subscription_id)])).toEqual([
+      ["2026-12-17", ["b"]],
+    ]);
   });
 });

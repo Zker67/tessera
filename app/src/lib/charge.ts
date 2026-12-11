@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, newRequestId } from "./api";
+import { costLook } from "./cost";
 import { compactMoney, localDate } from "./format";
 import { isPaymentEvent } from "./renewal";
 import { invalidateData, isConflict, keys, notifyConflict, notifyError } from "./queries";
@@ -52,34 +53,24 @@ export function chargePlan(
   };
 }
 
-/** 票面上一次扣费的金额：优惠期内免费写「免费」，金额未知时为 null。 */
+/** 票面上一次扣费的金额：抵扣写「抵扣」、免费写「免费」（lib/cost.ts），金额未知时为 null。 */
 export function chargeAmountText(quote: ChargeQuote | null | undefined): string | null {
   if (!quote) return null;
-  if (quote.free) return "免费";
+  const look = costLook(quote);
+  if (look.amountText) return look.amountText;
   return quote.amount ? compactMoney(quote.amount, quote.currency) : null;
 }
 
-/** 免费那一次的说明：权益包写「<来源> 抵扣」（例如 Lenny's Product Pass），其他写「优惠期内免费」。 */
-export function freeChargeNote(
-  sub: Pick<SubscriptionView, "source_type" | "source_name"> | undefined,
-): string {
-  return sub?.source_type === "bundle_pass" && sub.source_name
-    ? `${sub.source_name} 抵扣，不用付`
-    : "优惠期内免费，不用付";
-}
-
 /**
- * 扣费票面的说明（会自动记账的扣费、免费的扣费）：
- * 免费写抵扣说明；服务端确认会自动记账时，扣费日前写「到期自动记账」，过了写「已自动记账，没扣可在详情删掉」；
+ * 扣费票面的说明（会自动记账的扣费、不用付钱的扣费）：
+ * 抵扣、免费写服务端给的来源（例如「Lenny's Product Pass 抵扣，不用付」）；服务端确认会自动记账时，
+ * 扣费日前写「到期自动记账」，过了写「已自动记账，没扣可在详情删掉」；
  * 其他（不自动记账，例如价格未知）没有说明，由用户点「已付款」确认。
  */
-export function chargeNote(
-  quote: ChargeQuote | null | undefined,
-  sub: Pick<SubscriptionView, "source_type" | "source_name"> | undefined,
-  pending: boolean,
-): string | null {
+export function chargeNote(quote: ChargeQuote | null | undefined, pending: boolean): string | null {
   if (!quote) return null;
-  if (quote.free) return freeChargeNote(sub);
+  const look = costLook(quote);
+  if (look.note) return look.note;
   if (!quote.auto_record) return null;
   return pending ? "到期自动记账" : "已自动记账，没扣可在详情删掉";
 }

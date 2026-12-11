@@ -9,8 +9,8 @@ import (
 //
 //   - promo_end_at 是优惠截止日：这一天之前的扣费按当前价格（优惠价，可以是 0，也可以只是打折），
 //     这一天起按续费价格（原价）。没填时价格口径不变。
-//   - 赠送、试用、权益包来源的订阅：优惠期内额外支付为 0 的那几期不记账（成本在父订阅上，或本来免费）；
-//     额外支付大于 0 照常记；优惠结束后按续费价格正常记账、计入实付。
+//   - 赠送、试用、权益包来源的订阅：优惠期内额外支付为 0 的那几期记 0 元，费用性质为抵扣（covered，成本在父订阅上），
+//     不计入合计；额外支付大于 0 照常记；优惠结束后按续费价格正常记账、计入实付。
 //   - 视图带 price_breakdown：现价、原价、优惠幅度、优惠截止，界面据此写「$0/月（原价 $37，免费至 …）」。
 
 // costOnParent：赠送、试用、权益包来源的订阅，优惠期内的费用不在自己身上。
@@ -53,17 +53,11 @@ func promoPrice(sub *Subscription, day PlainDate, promo *PlainDate) (price *auto
 	return priceOf(sub.RenewalPriceAmount, sub.RenewalPriceCurrency), "renewal_price", true
 }
 
-// autoRecordPrice 是自动记账这一期要记的金额；nil 表示这一期不记（价格未知，或优惠期内费用不在本订阅上）。
+// autoRecordPrice 是自动记账这一期要记的金额；nil 表示这一期不记（价格未知）。抵扣、免费的一期是 0 元。
 func autoRecordPrice(sub *Subscription, day PlainDate, promo *PlainDate, fallback func(*Subscription) *autoPrice) *autoPrice {
 	p, _, ok := promoPrice(sub, day, promo)
 	if !ok {
 		return fallback(sub)
-	}
-	if p == nil {
-		return nil
-	}
-	if day.Compare(*promo) < 0 && costOnParent(sub) && isZeroAmount(p.amount) {
-		return nil
 	}
 	return p
 }
