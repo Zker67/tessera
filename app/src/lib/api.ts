@@ -12,6 +12,7 @@ import type {
   CyclePreviewResult,
   PresetCatalog,
   RatesSyncStatus,
+  RenewalMode,
   SpendingAnalytics,
   EntityType,
   Link,
@@ -216,7 +217,7 @@ export const api = {
     ),
   setRenewal: (
     id: string,
-    body: { auto_renew: string; version: number; checked_at?: string; note?: string },
+    body: { renewal_mode: RenewalMode; version: number; checked_at?: string; note?: string },
   ) =>
     request<WriteResult & { vendor_action_performed: false }>(`/api/subscriptions/${id}/renewal`, {
       method: "POST",

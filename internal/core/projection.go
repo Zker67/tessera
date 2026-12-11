@@ -8,15 +8,16 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// ---------- 预计扣费展开（SV4、SV13） ----------
+// ---------- 预计扣费与计划支出展开（SV4、SV12、SV13） ----------
 
-// projectedCharge 是按周期推算的一次预计扣费。
+// projectedCharge 是按周期推算的一次续费支出：自动续费是预计扣费，手动续费是计划支出（planned）。
 type projectedCharge struct {
 	date       PlainDate
 	amount     string
 	currency   *string
 	basis      string // renewal_price | current_price | promo_price
 	occurrence int    // 1 = 订阅记录的下次扣费日本身；2 起为按周期往后推算的
+	planned    bool   // 手动续费的计划支出（要自己付款），不是自动扣费
 }
 
 // projectionPending 说明一个订阅为什么无法给出预计扣费。
@@ -31,6 +32,7 @@ func projectable(sub *Subscription) bool {
 }
 
 // forecastPrice 是预计续费的金额：续费价格优先，没有时用当前价格（与自动记账往后记的口径一致）。
+// 自动续费和手动续费用同一个口径。
 func forecastPrice(sub *Subscription) (amount *string, currency *string, basis string) {
 	if truthy(sub.RenewalPriceAmount) {
 		return sub.RenewalPriceAmount, sub.RenewalPriceCurrency, "renewal_price"
@@ -57,28 +59,31 @@ func confirmedSpans(payments []Payment, tz string) ([]span, error) {
 	return out, nil
 }
 
-// projectCharges 展开订阅在 [from, to]（含两端）内的预计扣费：从下次扣费日起按周期往后推，
+// projectCharges 展开订阅在 [from, to]（含两端）内的续费支出：从下次扣费日起按周期往后推，
 // 周期未知时只算下次扣费日这一次；已有付款覆盖的那一期不再计入（按与自动记账相同的重叠规则）。
-// 只有开启自动续费、价格已知的订阅有预计扣费；其他情况返回 pending 说明原因（不按 0 处理）。
+// 自动续费得到预计扣费，手动续费得到计划支出（planned），两者口径相同、分开统计；
+// 不再续费、无需续费的没有；日期或价格未知时返回 pending 说明原因（不按 0 处理）。
 func projectCharges(sub *Subscription, payments []Payment, tz string, from, to PlainDate) ([]projectedCharge, *projectionPending, error) {
 	if !projectable(sub) {
 		return nil, nil, nil
 	}
+	label := renewalLabel(sub.RenewalMode)
 	switch {
-	case sub.AutoRenew == "unknown" && truthy(sub.NextChargeAt):
-		return nil, &projectionPending{reason: "续费状态未知，日期已知", date: sub.NextChargeAt}, nil
-	case sub.AutoRenew != "on":
+	case sub.RenewalMode == RenewalUnknown && truthy(sub.NextChargeAt):
+		return nil, &projectionPending{reason: "续费方式未知，日期已知", date: sub.NextChargeAt}, nil
+	case !renews(sub):
 		return nil, nil, nil
 	case !truthy(sub.NextChargeAt):
-		return nil, &projectionPending{reason: "自动续费开启，但下一次扣费日期未知"}, nil
+		return nil, &projectionPending{reason: label + "，但下一次扣费日期未知"}, nil
 	}
+	planned := sub.RenewalMode == RenewalManual
 	promo, err := promoEnd(sub, tz)
 	if err != nil {
 		return nil, nil, err
 	}
 	amount, currency, basis := forecastPrice(sub)
 	if promo == nil && !truthy(amount) {
-		return nil, &projectionPending{reason: "自动续费开启，但续费价格未知", date: sub.NextChargeAt}, nil
+		return nil, &projectionPending{reason: label + "，但续费价格未知", date: sub.NextChargeAt}, nil
 	}
 	base, err := FlexToPlainDate(*sub.NextChargeAt, tz)
 	if err != nil {
@@ -114,7 +119,7 @@ func projectCharges(sub *Subscription, payments []Payment, tz string, from, to P
 			chAmount, chCurrency, chBasis = &p.amount, &p.currency, b
 		}
 		if d.Compare(from) >= 0 && !spansCover(spans, d, next) {
-			out = append(out, projectedCharge{date: d, amount: *chAmount, currency: chCurrency, basis: chBasis, occurrence: k + 1})
+			out = append(out, projectedCharge{date: d, amount: *chAmount, currency: chCurrency, basis: chBasis, occurrence: k + 1, planned: planned})
 		}
 		if !hasMonths {
 			break
@@ -141,7 +146,8 @@ type MoneySummary struct {
 	Converted *Conversion     `json:"converted"`
 }
 
-// UpcomingWindow 是未来 N 天的预计扣费（只算预计，不含已付）。
+// UpcomingWindow 是未来 N 天要付的钱（不含已付）：合计 = 预计自动扣费 + 手动续费计划支出，
+// 两部分另外分开给出。
 type UpcomingWindow struct {
 	Key   string `json:"key"` // days_7 | days_30 | year
 	Days  int    `json:"days"`
@@ -149,6 +155,10 @@ type UpcomingWindow struct {
 	To    string `json:"to"`
 	Count int    `json:"count"`
 	MoneySummary
+	Scheduled      MoneySummary `json:"scheduled"`
+	ScheduledCount int          `json:"scheduled_count"`
+	Planned        MoneySummary `json:"planned"`
+	PlannedCount   int          `json:"planned_count"`
 }
 
 // OverviewItem 是今年花费构成里的一个订阅。
@@ -163,8 +173,9 @@ type OverviewItem struct {
 	ServiceVisual
 }
 
-// SpendingOverview 是统一换算总览：今年合计（今年已付，含提前记录的 + 今天到年底的预计）及其月均、周均，
-// 未来 7 天 / 30 天 / 一年的预计，以及今年花费构成。所有数字由服务端算好，客户端不跨币种相加。
+// SpendingOverview 是统一换算总览：今年合计（今年已付，含提前记录的 + 今天到年底的预计扣费和计划支出）
+// 及其月均、周均，未来 7 天 / 30 天 / 一年要付的钱，以及今年花费构成。所有数字由服务端算好，客户端不跨币种相加。
+// year_projected 只含自动续费的预计扣费，手动续费的计划支出在 year_planned（RULE-007）。
 type SpendingOverview struct {
 	DisplayCurrency *string          `json:"display_currency"`
 	Today           string           `json:"today"`
@@ -172,6 +183,7 @@ type SpendingOverview struct {
 	Description     string           `json:"description"`
 	YearPaid        MoneySummary     `json:"year_paid"`
 	YearProjected   MoneySummary     `json:"year_projected"`
+	YearPlanned     MoneySummary     `json:"year_planned"`
 	YearTotal       MoneySummary     `json:"year_total"`
 	MonthlyAverage  MoneySummary     `json:"monthly_average"`
 	WeeklyAverage   MoneySummary     `json:"weekly_average"`
@@ -340,31 +352,44 @@ func (d *spendingData) paidIn(from, to PlainDate) (map[string]*currencySums, err
 	return out, nil
 }
 
-// projectedIn 展开 [from, to] 内全部订阅的预计扣费，按订阅分开，并返回笔数。
-func (d *spendingData) projectedIn(from, to PlainDate) (map[string]*currencySums, int, error) {
-	out := map[string]*currencySums{}
-	count := 0
+// projectedSums 是一段时间里按订阅分开的预计扣费（自动续费）和计划支出（手动续费）。
+type projectedSums struct {
+	scheduled      map[string]*currencySums
+	planned        map[string]*currencySums
+	scheduledCount int
+	plannedCount   int
+}
+
+// projectedIn 展开 [from, to] 内全部订阅的预计扣费和计划支出，按订阅分开，并分别计数。
+func (d *spendingData) projectedIn(from, to PlainDate) (*projectedSums, error) {
+	out := &projectedSums{scheduled: map[string]*currencySums{}, planned: map[string]*currencySums{}}
 	for i := range d.subs {
 		sub := &d.subs[i].sub
 		charges, _, err := projectCharges(sub, d.bySub[sub.ID], d.tz, from, to)
 		if err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		for _, ch := range charges {
 			units, err := ToUnits(ch.amount)
 			if err != nil {
-				return nil, 0, err
+				return nil, err
 			}
-			m, ok := out[sub.ID]
+			bucket := out.scheduled
+			if ch.planned {
+				bucket = out.planned
+				out.plannedCount++
+			} else {
+				out.scheduledCount++
+			}
+			m, ok := bucket[sub.ID]
 			if !ok {
 				m = &currencySums{}
-				out[sub.ID] = m
+				bucket[sub.ID] = m
 			}
 			m.add(ch.currency, units)
-			count++
 		}
 	}
-	return out, count, nil
+	return out, nil
 }
 
 func mergeSums(parts ...map[string]*currencySums) *currencySums {
@@ -394,13 +419,13 @@ func (d *spendingData) buildOverview(target string) (*SpendingOverview, error) {
 	if err != nil {
 		return nil, err
 	}
-	projected, _, err := d.projectedIn(today, dec31)
+	proj, err := d.projectedIn(today, dec31)
 	if err != nil {
 		return nil, err
 	}
 	out := &SpendingOverview{
 		Today: today.String(), Year: today.Year,
-		Description: "今年合计 = 今年已确认付款（含自动记账和提前记录的付款，减退款）+ 今天到 12 月 31 日按周期展开的预计自动续费（已付覆盖期去重）；月均 = 今年合计 ÷ 12，周均 = 今年合计 × 7 ÷ 今年天数。缺汇率的币种不计入换算合计",
+		Description: "今年合计 = 今年已确认付款（含自动记账和提前记录的付款，减退款）+ 今天到 12 月 31 日按周期展开的预计自动扣费（year_projected）+ 手动续费的计划支出（year_planned），已付覆盖期去重；月均 = 今年合计 ÷ 12，周均 = 今年合计 × 7 ÷ 今年天数。缺汇率的币种不计入换算合计",
 		Items:       []OverviewItem{},
 	}
 	if target != "" {
@@ -409,10 +434,13 @@ func (d *spendingData) buildOverview(target string) (*SpendingOverview, error) {
 	if out.YearPaid, err = d.summarize(mergeSums(paid), target); err != nil {
 		return nil, err
 	}
-	if out.YearProjected, err = d.summarize(mergeSums(projected), target); err != nil {
+	if out.YearProjected, err = d.summarize(mergeSums(proj.scheduled), target); err != nil {
 		return nil, err
 	}
-	if out.YearTotal, err = d.summarize(mergeSums(paid, projected), target); err != nil {
+	if out.YearPlanned, err = d.summarize(mergeSums(proj.planned), target); err != nil {
+		return nil, err
+	}
+	if out.YearTotal, err = d.summarize(mergeSums(paid, proj.scheduled, proj.planned), target); err != nil {
 		return nil, err
 	}
 	if out.MonthlyAverage, err = scaleSummary(out.YearTotal, 1, 12); err != nil {
@@ -436,21 +464,27 @@ func (d *spendingData) buildOverview(target string) (*SpendingOverview, error) {
 		{"year", AddCalendarMonths(today, 12, "same_day").AddDays(-1)},
 	}
 	for _, w := range windows {
-		proj, count, err := d.projectedIn(today, w.to)
+		wp, err := d.projectedIn(today, w.to)
 		if err != nil {
 			return nil, err
 		}
-		sum, err := d.summarize(mergeSums(proj), target)
-		if err != nil {
-			return nil, err
-		}
-		out.Upcoming = append(out.Upcoming, UpcomingWindow{
+		win := UpcomingWindow{
 			Key: w.key, Days: w.to.epochDays() - today.epochDays() + 1, From: today.String(), To: w.to.String(),
-			Count: count, MoneySummary: sum,
-		})
+			Count: wp.scheduledCount + wp.plannedCount, ScheduledCount: wp.scheduledCount, PlannedCount: wp.plannedCount,
+		}
+		if win.MoneySummary, err = d.summarize(mergeSums(wp.scheduled, wp.planned), target); err != nil {
+			return nil, err
+		}
+		if win.Scheduled, err = d.summarize(mergeSums(wp.scheduled), target); err != nil {
+			return nil, err
+		}
+		if win.Planned, err = d.summarize(mergeSums(wp.planned), target); err != nil {
+			return nil, err
+		}
+		out.Upcoming = append(out.Upcoming, win)
 	}
 
-	// 今年花费构成：每个订阅的已付 + 预计，按换算金额从大到小
+	// 今年花费构成：每个订阅的已付 + 预计扣费 + 计划支出，按换算金额从大到小
 	var totalConverted *big.Int
 	if target != "" && out.YearTotal.Converted != nil {
 		amount := out.YearTotal.Converted.Amount
@@ -474,8 +508,11 @@ func (d *spendingData) buildOverview(target string) (*SpendingOverview, error) {
 		if p, ok := paid[s.sub.ID]; ok {
 			parts["paid"] = p
 		}
-		if p, ok := projected[s.sub.ID]; ok {
+		if p, ok := proj.scheduled[s.sub.ID]; ok {
 			parts["projected"] = p
+		}
+		if p, ok := proj.planned[s.sub.ID]; ok {
+			parts["planned"] = p
 		}
 		if len(parts) == 0 {
 			continue

@@ -22,7 +22,7 @@ func TestPromoPeriodAPI(t *testing.T) {
 
 	svc := s.api("/api/records/services", callInit{method: "POST", json: jscompat.Obj("name", "优惠期服务")})
 	sub := s.api("/api/records/subscriptions", callInit{method: "POST", json: jscompat.Obj(
-		"service_id", get(svc.body, "id"), "usage_status", "active", "auto_renew", "on",
+		"service_id", get(svc.body, "id"), "usage_status", "active", "renewal_mode", "auto",
 		"billing_cycle", "monthly", "cycle_anchor", "same_day", "next_charge_at", next.String(),
 		"current_price_amount", "0", "current_price_currency", "USD",
 		"renewal_price_amount", "37", "renewal_price_currency", "USD",

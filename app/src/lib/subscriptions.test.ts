@@ -48,7 +48,7 @@ test("需核对：与首页数量同一口径，只要有待核对事项就算�
   const review = STATUS_FILTERS.find((f) => f.value === "review")!;
   const noCharge = sub("N", {
     availability: "available",
-    attention: [{ code: "next_charge_unknown", message: "自动续费开启，但下一次扣费日期未知" }],
+    attention: [{ code: "next_charge_unknown", message: "自动续费，但下一次扣费日期未知" }],
   });
   const fine = sub("F", { availability: "available", attention: [] });
   expect([noCharge, fine].filter(review.match).map((s) => s.id)).toEqual(["N"]);

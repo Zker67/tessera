@@ -40,25 +40,25 @@ bearer_token_env_var = "TESSERA_MCP_TOKEN"
 
 ## 3. 工具
 
-| 工具                          | 权限 | 用途                                                                                            |
-| ----------------------------- | ---- | ----------------------------------------------------------------------------------------------- |
-| `describe_schema`             | 读   | 对象类型、字段 JSON Schema、枚举取值和写入约定                                                  |
-| `search_services`             | 读   | 按用途关键词 / 标签 / 分类找服务，默认只返回当前可用的                                          |
-| `list_subscriptions`          | 读   | 筛选订阅，返回可用性、待核对项、下一个事件、月均折算，游标分页                                  |
-| `get_subscription`            | 读   | 订阅详情：日期（含精度）、费用、权益与余额、入口、子服务、提醒、修改历史                        |
-| `get_balances`                | 读   | 权益规则、最新余额（数值、性质、观测时间）、已知到期批次                                        |
-| `get_upcoming_events`         | 读   | 未来 N 天的扣费、到期、截止、额度失效、优惠结束，以及待核对项                                   |
-| `get_spending_summary`        | 读   | 实际支出、月均折算、预计续费（按周期展开）分开返回，按原币汇总，可选换算；带统一总览 `overview` |
-| `get_spending_analytics`      | 读   | 按月统计（默认过去 12 + 未来 12 个月）：已付 + 预计，按分类 / 订阅 / 币种拆分                   |
-| `get_billing_calendar`        | 读   | 某个月每天的已付、预计、overdue、unconfirmed，可叠加到期等事件                                  |
-| `get_service_links`           | 读   | 功能、管理、取消续费、定价等入口                                                                |
-| `list_reminders`              | 读   | 提醒任务及状态、失败原因；可按状态、渠道、订阅筛选，游标分页                                    |
-| `list_records` / `get_record` | 读   | 按类型读取原始记录（含 `version`）                                                              |
-| `create_record`               | 写   | 新增任意业务对象，可带 `request_id`                                                             |
-| `update_record`               | 写   | 部分更新，必须带 `version`                                                                      |
-| `delete_record`               | 写   | 归档 / 恢复 / 删除，必须带 `version`                                                            |
-| `record_balance`              | 写   | 追加一次余额观测，可带 `request_id`                                                             |
-| `set_renewal_status`          | 写   | 更新本系统的续费记录（不会向服务商取消）                                                        |
+| 工具                          | 权限 | 用途                                                                                                                          |
+| ----------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `describe_schema`             | 读   | 对象类型、字段 JSON Schema、枚举取值和写入约定                                                                                |
+| `search_services`             | 读   | 按用途关键词 / 标签 / 分类找服务，默认只返回当前可用的                                                                        |
+| `list_subscriptions`          | 读   | 筛选订阅，返回可用性、待核对项、下一个事件、月均折算，游标分页                                                                |
+| `get_subscription`            | 读   | 订阅详情：日期（含精度）、费用、权益与余额、入口、子服务、提醒、修改历史                                                      |
+| `get_balances`                | 读   | 权益规则、最新余额（数值、性质、观测时间）、已知到期批次                                                                      |
+| `get_upcoming_events`         | 读   | 未来 N 天的扣费、手动续费付款日、到期、截止、额度失效、优惠结束，以及待核对项                                                 |
+| `get_spending_summary`        | 读   | 实际支出、月均折算、预计自动扣费 `forecast`、手动续费计划支出 `planned` 分开返回，按原币汇总，可选换算；带统一总览 `overview` |
+| `get_spending_analytics`      | 读   | 按月统计（默认过去 12 + 未来 12 个月）：已付 + 预计 + 计划，按分类 / 订阅 / 币种拆分                                          |
+| `get_billing_calendar`        | 读   | 某个月每天的已付、预计（scheduled）、计划（planned）、overdue、unconfirmed，可叠加到期等事件                                  |
+| `get_service_links`           | 读   | 功能、管理、取消续费、定价等入口                                                                                              |
+| `list_reminders`              | 读   | 提醒任务及状态、失败原因；可按状态、渠道、订阅筛选，游标分页                                                                  |
+| `list_records` / `get_record` | 读   | 按类型读取原始记录（含 `version`）                                                                                            |
+| `create_record`               | 写   | 新增任意业务对象，可带 `request_id`                                                                                           |
+| `update_record`               | 写   | 部分更新，必须带 `version`                                                                                                    |
+| `delete_record`               | 写   | 归档 / 恢复 / 删除，必须带 `version`                                                                                          |
+| `record_balance`              | 写   | 追加一次余额观测，可带 `request_id`                                                                                           |
+| `set_renewal_status`          | 写   | 更新本系统记录的续费方式 `renewal_mode`（auto / manual / none / not_applicable / unknown），不会向服务商取消                  |
 
 通知渠道（含机器人 Token 等密钥）不开放给 MCP，只能在客户端里配置；`list_reminders` 的 `channel` 是 `in_app` 或通知渠道 ID。
 

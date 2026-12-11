@@ -11,8 +11,9 @@ import (
 
 // ---------- 账单日历（E5） ----------
 //
-// 一个月里每一天的账单：已确认的付款和退款按付款日期；今天起按周期展开的预计扣费（已付覆盖期去重）；
-// 自动续费开启但扣费日已过、还没有付款的记为 overdue；续费状态未知的下次扣费日记为 unconfirmed。
+// 一个月里每一天的账单：已确认的付款和退款按付款日期；今天起按周期展开的预计扣费（自动续费，scheduled）
+// 和计划支出（手动续费，planned），已付覆盖期去重；自动或手动续费但扣费日已过、还没有付款的记为 overdue；
+// 续费方式未知的下次扣费日记为 unconfirmed。
 // 可选叠加到期、取消截止等非扣费事件。所有日期都由服务端给出，客户端不推算。
 
 // CalendarQuery 是日历查询条件。
@@ -25,8 +26,8 @@ type CalendarQuery struct {
 // CalendarEntry 是日历上的一条。
 type CalendarEntry struct {
 	Date string `json:"date"`
-	// Kind：payment（已记付款，看 confirmation）| refund | scheduled（预计扣费）| overdue（扣费日已过未记付款）
-	// | unconfirmed（续费状态未知）| event（非扣费事件）
+	// Kind：payment（已记付款，看 confirmation）| refund | scheduled（预计自动扣费）| planned（手动续费的计划支出）
+	// | overdue（扣费日已过未记付款）| unconfirmed（续费方式未知）| event（非扣费事件）
 	Kind           string           `json:"kind"`
 	SubscriptionID string           `json:"subscription_id"`
 	ServiceID      string           `json:"service_id"`
@@ -36,7 +37,7 @@ type CalendarEntry struct {
 	Converted      *ConvertedAmount `json:"converted"`
 	PaymentID      *string          `json:"payment_id"`
 	Confirmation   *string          `json:"confirmation"`
-	AutoRenew      string           `json:"auto_renew"`
+	RenewalMode    string           `json:"renewal_mode"`
 	AutoCharge     bool             `json:"auto_charge"`
 	// Projected：按周期往后推算的（不是记录的下次扣费日本身）
 	Projected  bool    `json:"projected"`
@@ -51,11 +52,13 @@ type CalendarDay struct {
 	Entries []CalendarEntry `json:"entries"`
 }
 
-// CalendarSummary 是月度合计：total = paid + remaining。
+// CalendarSummary 是月度合计：total = paid + remaining；planned 是 remaining 里手动续费的计划支出部分
+// （含已过付款日、还没付的手动续费）。
 type CalendarSummary struct {
 	Total     MoneySummary `json:"total"`
 	Paid      MoneySummary `json:"paid"`
 	Remaining MoneySummary `json:"remaining"`
+	Planned   MoneySummary `json:"planned"`
 }
 
 // BillingCalendar 是一个月的账单日历。
@@ -105,7 +108,7 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 	}
 	to := PlainDate{Year: from.Year, Month: from.Month, Day: DaysInMonth(from.Year, from.Month)}
 	out := &BillingCalendar{
-		Description: "已记付款按付款日期；今天起按周期展开的预计扣费（已付覆盖期去重）；扣费日已过未记付款为 overdue，续费状态未知为 unconfirmed。合计 = 已付 + 待付，缺汇率的币种不计入换算合计",
+		Description: "已记付款按付款日期；今天起按周期展开的预计自动扣费（scheduled）和手动续费计划支出（planned），已付覆盖期去重；扣费日已过未记付款为 overdue，续费方式未知为 unconfirmed。合计 = 已付 + 待付（summary.planned 是待付里的计划支出），缺汇率的币种不计入换算合计",
 		Month:       from.YearMonthString(), From: from.String(), To: to.String(), Today: d.today.String(),
 		Days: []CalendarDay{},
 	}
@@ -113,7 +116,7 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 		out.DisplayCurrency = &target
 	}
 	byDay := map[string][]CalendarEntry{}
-	var paid, remaining currencySums
+	var paid, remaining, planned currencySums
 	subByID := map[string]*subWithService{}
 	for i := range d.subs {
 		subByID[d.subs[i].sub.ID] = &d.subs[i]
@@ -128,7 +131,7 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 	base := func(s *subWithService, date PlainDate, kind string) CalendarEntry {
 		return CalendarEntry{
 			Date: date.String(), Kind: kind, SubscriptionID: s.sub.ID, ServiceID: s.sub.ServiceID, Title: d.title(s),
-			AutoRenew: s.sub.AutoRenew, AutoCharge: AutoChargeEnabled(&s.sub), ServiceVisual: d.visuals[s.sub.ServiceID],
+			RenewalMode: s.sub.RenewalMode, AutoCharge: AutoChargeEnabled(&s.sub), ServiceVisual: d.visuals[s.sub.ServiceID],
 		}
 	}
 
@@ -170,7 +173,7 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 		byDay[e.Date] = append(byDay[e.Date], e)
 	}
 
-	// 2. 预计扣费（今天起）、overdue、unconfirmed
+	// 2. 预计扣费和计划支出（今天起）、overdue、unconfirmed
 	startProj := from
 	if startProj.Compare(d.today) < 0 {
 		startProj = d.today
@@ -184,7 +187,11 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 				return nil, err
 			}
 			for _, ch := range charges {
-				e := base(s, ch.date, "scheduled")
+				kind := "scheduled"
+				if ch.planned {
+					kind = "planned"
+				}
+				e := base(s, ch.date, kind)
 				amount, err := NormalizeDecimal(ch.amount)
 				if err != nil {
 					return nil, err
@@ -198,11 +205,14 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 					return nil, err
 				}
 				remaining.add(ch.currency, units)
+				if ch.planned {
+					planned.add(ch.currency, units)
+				}
 				out.BillCount++
 				byDay[e.Date] = append(byDay[e.Date], e)
 			}
 		}
-		if !projectable(sub) || !truthy(sub.NextChargeAt) || (sub.AutoRenew != "on" && sub.AutoRenew != "unknown") {
+		if !projectable(sub) || !truthy(sub.NextChargeAt) || (!renews(sub) && sub.RenewalMode != RenewalUnknown) {
 			continue
 		}
 		next, err := FlexToPlainDate(*sub.NextChargeAt, d.tz)
@@ -213,8 +223,8 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 			continue
 		}
 		kind := "unconfirmed"
-		if sub.AutoRenew == "on" {
-			// 今天及以后的已在预计扣费里
+		if renews(sub) {
+			// 今天及以后的已在预计扣费 / 计划支出里
 			if next.Compare(d.today) >= 0 {
 				continue
 			}
@@ -252,6 +262,9 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 					return nil, err
 				}
 				remaining.add(currency, units)
+				if sub.RenewalMode == RenewalManual {
+					planned.add(currency, units)
+				}
 			}
 		}
 		out.BillCount++
@@ -265,7 +278,7 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 			return nil, err
 		}
 		for _, ev := range events {
-			if ev.EventType == "charge" {
+			if ev.EventType == "charge" || ev.EventType == "manual_renewal" {
 				continue
 			}
 			s, ok := subByID[ev.SubscriptionID]
@@ -295,6 +308,9 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 	if out.Summary.Remaining, err = d.summarize(&remaining, target); err != nil {
 		return nil, err
 	}
+	if out.Summary.Planned, err = d.summarize(&planned, target); err != nil {
+		return nil, err
+	}
 	var total currencySums
 	for _, part := range []*currencySums{&paid, &remaining} {
 		for _, k := range part.keys {
@@ -310,7 +326,7 @@ func GetBillingCalendar(c *Ctx, q CalendarQuery) (*BillingCalendar, error) {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	kindRank := map[string]int{"overdue": 0, "unconfirmed": 1, "scheduled": 2, "payment": 3, "refund": 4, "event": 5}
+	kindRank := map[string]int{"overdue": 0, "unconfirmed": 1, "scheduled": 2, "planned": 3, "payment": 4, "refund": 5, "event": 6}
 	for _, k := range keys {
 		entries := byDay[k]
 		sort.SliceStable(entries, func(i, j int) bool {

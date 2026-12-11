@@ -46,7 +46,7 @@ export function filtersOf(search: SubscriptionsSearch): ListFilters {
     service_id: search.service,
     account_id: search.account,
     source_type: search.source,
-    auto_renew: search.renew,
+    renewal_mode: search.renew,
     credit_based: search.credit,
     availability: search.availability,
     include_archived: search.archived,
@@ -197,9 +197,9 @@ export function FilterPanel({
           onChange={(v) => onChange({ source: v })}
         />
         <EnumFilter
-          label="自动续费"
+          label="续费方式"
           icon={Repeat}
-          group="auto_renew"
+          group="renewal_mode"
           value={search.renew}
           onChange={(v) => onChange({ renew: v })}
         />

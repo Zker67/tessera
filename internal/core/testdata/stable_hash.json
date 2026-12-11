@@ -29,9 +29,14 @@
   },
   {
     "op": "renewal:sub_1",
-    "payload": { "auto_renew": "off", "version": 2, "checked_at": "2027-01-01", "note": "备注 " },
-    "text": "{\"op\":\"renewal:sub_1\",\"payload\":{\"auto_renew\":\"off\",\"checked_at\":\"2027-01-01\",\"note\":\"备注 \",\"version\":2}}",
-    "hash": "3c60558075515910b8fa90d028cd09655ed87eaebbbab58b4542243e750ffe46"
+    "payload": {
+      "renewal_mode": "none",
+      "version": 2,
+      "checked_at": "2027-01-01",
+      "note": "备注 "
+    },
+    "text": "{\"op\":\"renewal:sub_1\",\"payload\":{\"checked_at\":\"2027-01-01\",\"note\":\"备注 \",\"renewal_mode\":\"none\",\"version\":2}}",
+    "hash": "516d968cbe254b95cfe7d2bb04c4692d758f53f3f59b6c3b539a4e2c492882f8"
   },
   {
     "op": "create:reminder_rules",

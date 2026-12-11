@@ -42,7 +42,7 @@ func TestMoney(t *testing.T) {
 	t.Run("AC-012：1 月实付 1200，月均 100；预测单独显示，到期也不会变成已付款", func(t *testing.T) {
 		env := setup(t, start)
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "auto_renew", "on", "start_at", "2027-01-01", "end_at", "2027-12-31",
+			"usage_status", "active", "renewal_mode", "auto", "start_at", "2027-01-01", "end_at", "2027-12-31",
 			"next_charge_at", "2028-01-01", "renewal_price_amount", "1200", "renewal_price_currency", "CNY")
 		pay(t, env, sub.ID, "amount", "1200", "paid_at", "2027-01-05", "coverage_start", "2027-01-01", "coverage_end", "2027-12-31")
 		s := summary(t, env, SpendingQuery{})
@@ -58,7 +58,7 @@ func TestMoney(t *testing.T) {
 	t.Run("AC-013：首期 600、下期 1200、退款 100；改当前价格不改写历史", func(t *testing.T) {
 		env := setup(t, start)
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "auto_renew", "on", "next_charge_at", "2027-06-01",
+			"usage_status", "active", "renewal_mode", "auto", "next_charge_at", "2027-06-01",
 			"current_price_amount", "600", "current_price_currency", "CNY",
 			"renewal_price_amount", "1200", "renewal_price_currency", "CNY",
 			"billing_cycle", "custom", "billing_cycle_months", 6)
@@ -102,15 +102,15 @@ func TestMoney(t *testing.T) {
 	t.Run("AC-015：续费价格未知和续费状态未知列为待确认，不按 0 处理", func(t *testing.T) {
 		env := setup(t, start)
 		svc := createService(t, env.ctx)
-		createSubscription(t, env.ctx, svc.ID, "usage_status", "active", "auto_renew", "on", "next_charge_at", "2027-03-01")
-		createSubscription(t, env.ctx, svc.ID, "usage_status", "active", "auto_renew", "unknown", "next_charge_at", "2027-04-01")
+		createSubscription(t, env.ctx, svc.ID, "usage_status", "active", "renewal_mode", "auto", "next_charge_at", "2027-03-01")
+		createSubscription(t, env.ctx, svc.ID, "usage_status", "active", "renewal_mode", "unknown", "next_charge_at", "2027-04-01")
 		s := summary(t, env, SpendingQuery{})
 		jsEqual(t, s.Forecast.Totals, []any{})
 		var reasons []string
 		for _, p := range s.Forecast.Pending {
 			reasons = append(reasons, p.Reason)
 		}
-		jsEqual(t, reasons, []string{"自动续费开启，但续费价格未知", "续费状态未知，日期已知"})
+		jsEqual(t, reasons, []string{"自动续费，但续费价格未知", "续费方式未知，日期已知"})
 	})
 
 	t.Run("待核对和没有日期的付款不计入实际支出，单独列出", func(t *testing.T) {

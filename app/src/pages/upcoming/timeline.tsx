@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chargePlan } from "@/lib/charge";
 import { compactMoney, daysUntil, localDate } from "@/lib/format";
+import { isPaymentEvent } from "@/lib/renewal";
 import { useTicketFlight } from "@/lib/ticket-flight";
 import type { SubscriptionView, UpcomingEvent } from "@/lib/types";
 import { EventTicket } from "./event-ticket";
@@ -59,8 +60,8 @@ export function Timeline({
             <div className="grid gap-2">
               {group.events.map((ev) => {
                 const sub = subs.get(ev.subscription_id);
-                const plan = ev.event_type === "charge" && sub ? chargePlan(sub, null) : null;
-                const isCharge = ev.event_type === "charge";
+                const isCharge = isPaymentEvent(ev.event_type);
+                const plan = isCharge && sub ? chargePlan(sub, null) : null;
                 return (
                   <EventTicket
                     key={`${ev.event_type}-${ev.target_id}-${ev.event_at}`}

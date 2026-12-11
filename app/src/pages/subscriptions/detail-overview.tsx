@@ -21,6 +21,7 @@ import { cycleLabel, cycleSuffix } from "@/lib/cycle";
 import { datePrecisionNote, formatFlexDate } from "@/lib/format";
 import { fieldLabel, label } from "@/lib/labels";
 import { promoText } from "@/lib/promo";
+import { renews } from "@/lib/renewal";
 import type { SubscriptionDetail } from "@/lib/types";
 
 // 概况：价格与周期、状态与日期、归属、依据与备注；有需要核对的事项时最先显示。
@@ -54,6 +55,9 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
   const preview = detail.cycle_preview;
   const ended = sub.usage_status === "expired" || sub.usage_status === "revoked";
   const promo = promoText(sub.price_breakdown, suffix);
+  // 自动续费和手动续费下一期都还要付钱；手动续费是自己去付，日期叫「付款」而不是「扣费」
+  const renewing = renews(sub.renewal_mode);
+  const payWord = sub.renewal_mode === "manual" ? "付款" : "扣费";
 
   const price: PropItem[] = [
     {
@@ -89,7 +93,7 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
             label: "优惠截止",
             hint: (
               <InfoTip
-                content="这一天之前按当前价格，这一天起按预计续费价格扣费"
+                content={`这一天之前按当前价格，这一天起按预计续费价格${payWord}`}
                 label="优惠截止的说明"
               />
             ),
@@ -97,9 +101,9 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
               <span className="inline-flex flex-col items-end gap-0.5">
                 <DateValue value={sub.promo_end_at} />
                 <span className="text-[12.5px] text-ink-3">
-                  {/* 没开自动续费时优惠结束就不再扣费，不写「之后 $xx」免得误会 */}
-                  {sub.auto_renew !== "on"
-                    ? "没开自动续费，到这天不再扣费"
+                  {/* 不续费时优惠结束就不再付钱，不写「之后 $xx」免得误会 */}
+                  {!renewing
+                    ? `${label("renewal_mode", sub.renewal_mode)}，到这天不再扣费`
                     : sub.price_breakdown.promo_active
                       ? promo?.after
                       : `已结束 · ${promo?.after ?? ""}`}
@@ -156,18 +160,16 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
     },
     {
       key: "next",
-      label: "下次扣费",
+      label: `下次${payWord}`,
       icon: CalendarClock,
-      value: (
-        <DateValue value={sub.next_charge_at} empty={sub.auto_renew === "on" ? "未知" : "无"} />
-      ),
+      value: <DateValue value={sub.next_charge_at} empty={renewing ? "未知" : "无"} />,
     },
     ...(preview
       ? [
           {
             key: "preview",
-            label: "之后的扣费日",
-            hint: <InfoTip content={preview.note} label="之后的扣费日的说明" />,
+            label: `之后的${payWord}日`,
+            hint: <InfoTip content={preview.note} label={`之后的${payWord}日的说明`} />,
             value: (
               <span className="flex flex-wrap justify-end gap-1">
                 {preview.dates.map((d) => (
@@ -202,21 +204,21 @@ export function OverviewSection({ detail }: { detail: SubscriptionDetail }) {
           ) : sub.validity_kind === "perpetual" ? (
             <span>明确长期有效</span>
           ) : (
-            <Faint>{sub.auto_renew === "on" && !ended ? "随续费延续" : "结束未知"}</Faint>
+            <Faint>{renewing && !ended ? "随续费延续" : "结束未知"}</Faint>
           )}
         </span>
       ),
     },
     {
       key: "renew",
-      label: "自动续费",
+      label: "续费方式",
       value: (
         <span className="flex flex-wrap items-center justify-end gap-1.5">
-          {label("auto_renew", sub.auto_renew)}
-          {sub.auto_renew_checked_at && (
+          {label("renewal_mode", sub.renewal_mode)}
+          {sub.renewal_checked_at && (
             <Faint>
               核对于{" "}
-              <span className="num text-[15px]">{formatFlexDate(sub.auto_renew_checked_at)}</span>
+              <span className="num text-[15px]">{formatFlexDate(sub.renewal_checked_at)}</span>
             </Faint>
           )}
         </span>

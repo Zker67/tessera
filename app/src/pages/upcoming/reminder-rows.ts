@@ -1,8 +1,9 @@
 import { localDate } from "@/lib/format";
+import { isPaymentEvent } from "@/lib/renewal";
 import type { ReminderJob, UpcomingEvent } from "@/lib/types";
 
 // 近期页「未处理提醒」的行：同一个订阅、同一类事件、同一天的提醒合成一行（提前 7 天、3 天各发一条时只显示一行），
-// 处理时把这一行的提醒全部标记已处理。另外把 3 天内（含已过期）的扣费事件也列进来，
+// 处理时把这一行的提醒全部标记已处理。另外把 3 天内（含已过期）的扣费事件（含手动续费的付款日）也列进来，
 // 让还没发提醒的扣费也能直接确认（Subnook UP1）；同一次扣费已有提醒时不重复。
 // 发送失败的提醒（任何渠道）挂在对应的行上，给「重试」。
 
@@ -64,14 +65,14 @@ export function reminderRows(
     if (!row.failed.some((j) => j.id === job.id)) row.failed.push(job);
   }
   for (const ev of events) {
-    if (ev.event_type !== "charge" || ev.days_left > 3) continue;
+    if (!isPaymentEvent(ev.event_type) || ev.days_left > 3) continue;
     const date = localDate(ev.event_at);
     const key = rowKey(ev.subscription_id, ev.event_type, date);
     if (rows.has(key)) continue;
     rows.set(key, {
       key,
       subscriptionId: ev.subscription_id,
-      eventType: "charge",
+      eventType: ev.event_type,
       date,
       title: ev.title,
       ackJobIds: [],
@@ -82,7 +83,7 @@ export function reminderRows(
   return [...rows.values()].sort(
     (a, b) =>
       (a.date ?? "9999").localeCompare(b.date ?? "9999") ||
-      Number(b.eventType === "charge") - Number(a.eventType === "charge") ||
+      Number(isPaymentEvent(b.eventType)) - Number(isPaymentEvent(a.eventType)) ||
       a.title.localeCompare(b.title, "zh-CN"),
   );
 }

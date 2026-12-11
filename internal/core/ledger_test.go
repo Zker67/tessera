@@ -88,10 +88,10 @@ func TestLedger(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")
 		svc := createService(t, env.ctx)
 		sub := createSubscription(t, env.ctx, svc.ID,
-			"usage_status", "active", "auto_renew", "on", "start_at", "2027-01-01", "end_at", "2027-12-31",
+			"usage_status", "active", "renewal_mode", "auto", "start_at", "2027-01-01", "end_at", "2027-12-31",
 			"next_charge_at", "2027-12-31", "renewal_price_amount", "100", "renewal_price_currency", "CNY")
 		eq(t, len(must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t).Forecast.Items), 1)
-		res := must(SetRenewalStatus(env.ctx, sub.ID, jscompat.Obj("auto_renew", "off", "version", 1)))(t)
+		res := must(SetRenewalStatus(env.ctx, sub.ID, jscompat.Obj("renewal_mode", "none", "version", 1)))(t)
 		eq(t, val(t, res.VendorActionPerformed), false)
 		contains(t, val(t, res.Note), "没有向服务商执行任何取消操作")
 		view := detailOf(t, env.ctx, sub.ID).Subscription
@@ -121,7 +121,7 @@ func TestLedger(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")
 		svc := createService(t, env.ctx)
 		sub := createSubscription(t, env.ctx, svc.ID,
-			"usage_status", "active", "auto_renew", "on", "start_at", "2027-01-01", "end_at", "2027-12-31",
+			"usage_status", "active", "renewal_mode", "auto", "start_at", "2027-01-01", "end_at", "2027-12-31",
 			"next_charge_at", "2027-12-20")
 		ent := create(t, env.ctx, "entitlements", "subscription_id", sub.ID, "name", "月积分",
 			"refresh_method", "calendar_month", "next_refresh_at", "2027-02-01")
@@ -162,7 +162,7 @@ func TestLedger(t *testing.T) {
 		svc := createService(t, env.ctx)
 		stopped := createSubscription(t, env.ctx, svc.ID, "legacy_status", "已停止自动续费", "end_at", "2027-12-31")
 		rec := must(GetRecord(env.ctx, "subscriptions", stopped.ID))(t)
-		jsEqual(t, []any{rec.Value("auto_renew"), rec.Value("legacy_status")}, []any{"off", "已停止自动续费"})
+		jsEqual(t, []any{rec.Value("renewal_mode"), rec.Value("legacy_status")}, []any{"none", "已停止自动续费"})
 		conflict := createSubscription(t, env.ctx, svc.ID, "usage_status", "active", "end_at", "2026-12-31")
 		v := detailOf(t, env.ctx, conflict.ID).Subscription
 		eq(t, v.Availability, "needs_review")

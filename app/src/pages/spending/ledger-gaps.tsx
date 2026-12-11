@@ -8,7 +8,8 @@ import { shortDate } from "@/lib/format";
 import { useThisMonth } from "./spending-queries";
 
 // 台账缺口（24 个月柱状图下方）：图表里没算进去的两类，默认收起，只露出数量。
-// 「未计入」：待核对、缺少付款日期的付款，不计入实付；「无法预计」：自动续费但金额或日期未知，不计入预计。
+// 「未计入」：待核对、缺少付款日期的付款，不计入实付；「无法预计」：自动或手动续费但金额或日期未知、
+// 续费方式未知的，不计入预计扣费和计划支出。
 // 未知不当成 0，所以单列出来，点开看是哪几项、点一项打开订阅。
 
 type Open = "payments" | "forecast" | null;
@@ -25,7 +26,7 @@ export function LedgerGaps({ className }: { className?: string }) {
     { key: "undated", title: "缺少付款日期", items: data.actual.undated_payments },
   ].filter((g) => g.items.length > 0);
   const uncounted = groups.reduce((n, g) => n + g.items.length, 0);
-  const unforecast = data.forecast.pending;
+  const unforecast = [...data.forecast.pending, ...data.planned.pending];
   if (uncounted === 0 && unforecast.length === 0) return null;
 
   const openSub = (id: string, payments: boolean) =>
@@ -67,7 +68,12 @@ export function LedgerGaps({ className }: { className?: string }) {
     <div className={cn("border-t border-line pt-2", className)}>
       <div className="-ml-1.5 flex flex-wrap items-center gap-1">
         {toggle("payments", "未计入", uncounted, "待核对、缺少付款日期的付款，不计入已付")}
-        {toggle("forecast", "无法预计", unforecast.length, "自动续费但金额或日期未知，不计入预计")}
+        {toggle(
+          "forecast",
+          "无法预计",
+          unforecast.length,
+          "续费但金额或日期未知、续费方式未知的，不计入预计和计划",
+        )}
       </div>
       {open === "payments" && (
         <div className="grid gap-2 pt-1">

@@ -24,7 +24,7 @@ func TestPromoPeriod(t *testing.T) {
 		svc := createService(t, env.ctx).ID
 		parent := createSubscription(t, env.ctx, svc, "usage_status", "active", "billing_cycle", "yearly",
 			"current_price_amount", "400", "current_price_currency", "USD", "start_at", "2026-08-07")
-		base := []any{"usage_status", "active", "auto_renew", "on", "source_type", "bundle_pass",
+		base := []any{"usage_status", "active", "renewal_mode", "auto", "source_type", "bundle_pass",
 			"parent_subscription_id", parent.ID, "billing_cycle", "monthly", "cycle_anchor", "same_day",
 			"current_price_amount", "0", "current_price_currency", "USD",
 			"renewal_price_amount", "37", "renewal_price_currency", "USD",
@@ -85,7 +85,7 @@ func TestPromoPeriod(t *testing.T) {
 	t.Run("记账：自购打折（不是 100%）优惠期按优惠价记，之后按续费价格", func(t *testing.T) {
 		env := setup(t, "2027-04-20T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly", "cycle_anchor", "same_day",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly", "cycle_anchor", "same_day",
 			"current_price_amount", "5", "current_price_currency", "USD",
 			"renewal_price_amount", "10", "renewal_price_currency", "USD",
 			"start_at", "2027-01-05", "promo_end_at", "2027-03-05", "next_charge_at", "2027-05-05")
@@ -100,7 +100,7 @@ func TestPromoPeriod(t *testing.T) {
 	t.Run("按当前价格重算：截止前改成优惠价，截止后保持续费价格", func(t *testing.T) {
 		env := setup(t, "2027-04-20T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly", "cycle_anchor", "same_day",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly", "cycle_anchor", "same_day",
 			"current_price_amount", "5", "current_price_currency", "USD",
 			"renewal_price_amount", "10", "renewal_price_currency", "USD",
 			"start_at", "2027-01-05", "promo_end_at", "2027-03-05", "next_charge_at", "2027-05-05")
@@ -158,7 +158,7 @@ func TestPromoPeriod(t *testing.T) {
 	t.Run("提醒：续费开着时有「优惠结束」事件，关着时没有", func(t *testing.T) {
 		env := setup(t, "2027-01-10T02:00:00Z")
 		on := perk(t, env)
-		off := perk(t, env, "auto_renew", "off")
+		off := perk(t, env, "renewal_mode", "none")
 		got := map[string]string{}
 		for _, e := range must(CollectEvents(env.ctx))(t) {
 			if e.EventType == "promo_end" {

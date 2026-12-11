@@ -20,33 +20,34 @@ out, _ := jscompat.Marshal(page)                 // 与 JSON.stringify 相同的
 
 ## 文件对照
 
-| Go 文件                                         | Node 版                                  | 内容                                                                                           |
-| ----------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `context.go`                                    | `domain/context.ts`、`index.ts`          | `Ctx`、操作者、事务、`GetHealth`                                                               |
-| `errors.go`                                     | `domain/errors.ts`                       | 错误码、HTTP 状态、`ErrorBodyOf`                                                               |
-| `enums.go`                                      | `domain/enums.ts`                        | 枚举取值（顺序与 Node 版相同）                                                                 |
-| `values.go`、`cycles.go`、`tz.go`、`tznames.go` | `domain/values.ts`、`domain/cycles.ts`   | ID、精度日期、Temporal 语义、定点金额、日历月推算、时区                                        |
-| `zod.go`                                        | （Zod 4）                                | 只实现 core 用到的 Zod 子集：校验、报错文案、`toJSONSchema`                                    |
-| `fields.go`、`entities.go`                      | `domain/fields.ts`、`domain/entities.ts` | 字段类型和 13 类实体的定义、规则、依赖                                                         |
-| `models.go`                                     | `db/schema.ts`                           | 表结构、行类型、查询辅助                                                                       |
-| `records.go`                                    | `domain/records.ts`                      | 通用增删改查、乐观锁、幂等、操作历史、分页                                                     |
-| `views.go`                                      | `domain/views.ts`                        | 订阅列表与详情、服务搜索、入口、近期事件、续费状态                                             |
-| `money.go`                                      | `domain/money.ts`                        | 月均费用、支出汇总、汇率换算                                                                   |
-| `autopay.go`                                    | 无（Go 版新增，2026-12-09）              | 按周期自动记账：往回补历史、扣费日后自动记一笔并推进下次扣费日、按当前价格重算                 |
-| `promo.go`                                      | 无（Go 版新增，2026-12-09）              | 优惠期：优惠截止前后的价格、权益包免费期不记账、价格拆解（原价、优惠幅度、截止日）             |
-| `rates.go`                                      | 无（Go 版新增，2026-12-09）              | 汇率簿（直接 / 反向 / 经 USD 交叉换算）、单笔换算、自动汇率写入与同步状态、服务视觉标识        |
-| `projection.go`                                 | 无（Go 版新增，2026-12-09）              | 预计扣费按周期展开并按已付覆盖期去重；统一总览（今年合计、月均、周均、未来 7/30 天 / 一年）    |
-| `analytics.go`                                  | 无（Go 版新增，2026-12-09）              | 24 个月统计：每月已付 + 预计，按分类、订阅、币种拆分                                           |
-| `calendar.go`                                   | 无（Go 版新增，2026-12-09）              | 账单日历：每天的已付、预计、overdue、unconfirmed 与可选事件，月度合计                          |
-| `presets.go`                                    | 无（Go 版新增，2026-12-09）              | 服务预设目录（转发 `internal/presets`）                                                        |
-| `balances.go`                                   | `domain/balances.ts`                     | 余额观测与余额视图                                                                             |
-| `reminders.go`                                  | `domain/reminders.ts`                    | 领域事件、提醒规则与提醒任务                                                                   |
-| `settings.go`                                   | `domain/settings.ts`                     | 应用设置                                                                                       |
-| `auth.go`                                       | `domain/auth.ts`                         | 会话、访问令牌、App 设备（只存 SHA-256）                                                       |
-| `describe.go`                                   | `domain/describe.ts`                     | 实体说明和输入 JSON Schema                                                                     |
-| `tools.go`                                      | 服务端 `mcp.ts` 的 inputSchema           | 16 个 MCP 工具的参数 schema：`ToolInputSchema`、`ParseToolInput`（提示与 TS SDK 校验结果相同） |
-| `export.go`                                     | `domain/export.ts`                       | 全量导出                                                                                       |
-| `legacy.go`                                     | `domain/legacy.ts`                       | 旧表格状态映射                                                                                 |
+| Go 文件                                         | Node 版                                  | 内容                                                                                                    |
+| ----------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `context.go`                                    | `domain/context.ts`、`index.ts`          | `Ctx`、操作者、事务、`GetHealth`                                                                        |
+| `errors.go`                                     | `domain/errors.ts`                       | 错误码、HTTP 状态、`ErrorBodyOf`                                                                        |
+| `enums.go`                                      | `domain/enums.ts`                        | 枚举取值（顺序与 Node 版相同）                                                                          |
+| `values.go`、`cycles.go`、`tz.go`、`tznames.go` | `domain/values.ts`、`domain/cycles.ts`   | ID、精度日期、Temporal 语义、定点金额、日历月推算、时区                                                 |
+| `zod.go`                                        | （Zod 4）                                | 只实现 core 用到的 Zod 子集：校验、报错文案、`toJSONSchema`                                             |
+| `fields.go`、`entities.go`                      | `domain/fields.ts`、`domain/entities.ts` | 字段类型和 13 类实体的定义、规则、依赖                                                                  |
+| `models.go`                                     | `db/schema.ts`                           | 表结构、行类型、查询辅助                                                                                |
+| `records.go`                                    | `domain/records.ts`                      | 通用增删改查、乐观锁、幂等、操作历史、分页                                                              |
+| `views.go`                                      | `domain/views.ts`                        | 订阅列表与详情、服务搜索、入口、近期事件、续费方式                                                      |
+| `money.go`                                      | `domain/money.ts`                        | 月均费用、支出汇总、汇率换算                                                                            |
+| `autopay.go`                                    | 无（Go 版新增，2026-12-09）              | 按周期自动记账：往回补历史、扣费日后自动记一笔并推进下次扣费日、按当前价格重算                          |
+| `promo.go`                                      | 无（Go 版新增，2026-12-09）              | 优惠期：优惠截止前后的价格、权益包免费期不记账、价格拆解（原价、优惠幅度、截止日）                      |
+| `rates.go`                                      | 无（Go 版新增，2026-12-09）              | 汇率簿（直接 / 反向 / 经 USD 交叉换算）、单笔换算、自动汇率写入与同步状态、服务视觉标识                 |
+| `projection.go`                                 | 无（Go 版新增，2026-12-09）              | 预计扣费和计划支出按周期展开并按已付覆盖期去重；统一总览（今年合计、月均、周均、未来 7/30 天 / 一年）   |
+| `renewal.go`                                    | 无（Go 版新增，2026-12-11）              | 续费方式 `renewal_mode`（自动 / 手动 / 不再续 / 无需 / 未知）的取值和判断；手动续费计入计划支出（SV12） |
+| `analytics.go`                                  | 无（Go 版新增，2026-12-09）              | 24 个月统计：每月已付 + 预计，按分类、订阅、币种拆分                                                    |
+| `calendar.go`                                   | 无（Go 版新增，2026-12-09）              | 账单日历：每天的已付、预计、计划、overdue、unconfirmed 与可选事件，月度合计                             |
+| `presets.go`                                    | 无（Go 版新增，2026-12-09）              | 服务预设目录（转发 `internal/presets`）                                                                 |
+| `balances.go`                                   | `domain/balances.ts`                     | 余额观测与余额视图                                                                                      |
+| `reminders.go`                                  | `domain/reminders.ts`                    | 领域事件、提醒规则与提醒任务                                                                            |
+| `settings.go`                                   | `domain/settings.ts`                     | 应用设置                                                                                                |
+| `auth.go`                                       | `domain/auth.ts`                         | 会话、访问令牌、App 设备（只存 SHA-256）                                                                |
+| `describe.go`                                   | `domain/describe.ts`                     | 实体说明和输入 JSON Schema                                                                              |
+| `tools.go`                                      | 服务端 `mcp.ts` 的 inputSchema           | 16 个 MCP 工具的参数 schema：`ToolInputSchema`、`ParseToolInput`（提示与 TS SDK 校验结果相同）          |
+| `export.go`                                     | `domain/export.ts`                       | 全量导出                                                                                                |
+| `legacy.go`                                     | `domain/legacy.ts`                       | 旧表格状态映射                                                                                          |
 
 ## 测试
 

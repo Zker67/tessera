@@ -98,7 +98,7 @@ var toolSchemas = map[string]*zObject{
 	),
 	"set_renewal_status": zstripObject(
 		field("subscription_id", zstr()),
-		field("auto_renew", zenum(AutoRenewValues)),
+		field("renewal_mode", zenum(RenewalModeValues)),
 		field("version", znum().int()),
 		field("checked_at", zdescribe(zopt(zstr()), "核对日期，默认今天")),
 		field("note", zopt(zstr())),

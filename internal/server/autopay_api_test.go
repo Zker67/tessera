@@ -21,7 +21,7 @@ func TestAutoPaymentsAPI(t *testing.T) {
 
 	svc := s.api("/api/records/services", callInit{method: "POST", json: jscompat.Obj("name", "自动记账服务")})
 	sub := s.api("/api/records/subscriptions", callInit{method: "POST", json: jscompat.Obj(
-		"service_id", get(svc.body, "id"), "usage_status", "active", "auto_renew", "on",
+		"service_id", get(svc.body, "id"), "usage_status", "active", "renewal_mode", "auto",
 		"billing_cycle", "monthly", "cycle_anchor", "same_day", "start_at", start.String(),
 		"next_charge_at", today.AddDays(1).String(), "current_price_amount", "20", "current_price_currency", "USD")})
 	expectEqual(t, "create", sub.status, 201)

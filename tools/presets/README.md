@@ -30,7 +30,7 @@ key|名称|分类|品牌色|参考价|币种|周期数|周期单位|默认付款
 - 分类：上游的 `VIDEO`、`MUSIC`、`AI`、`CLOUD`、`TOOLS`、`EDU`、`SHOPPING`、`SOCIAL`、`GAME`、`VPN`、`TELECOM`、`NEWS`、`LIFE`，加上 Tessera 的 `DEV`（开发与云）。显示顺序和中文名写在 `gen/main.go` 的 `categories`。
 - 参考价：正的十进制数；留空表示没有参考价（按量计费、充值或拿不准的价格都留空）。
 - 周期：`1 MONTH` → `monthly`，`1 YEAR` → `yearly`，`N MONTH` / `N YEAR`（N > 1）→ `custom` + 月数，`DAY` / `WEEK` → `unknown` + `cycle_note`（如「每 7 天」）。
-- 付款方式：Subnook 的 `PayMethod` 枚举，输出时转小写。`MANUAL`、`OTHER` 的预设 `auto_renew = unknown`，其余为 `on`（按 Subnook 的 `defaultAuto` 判断）。不用 `off`：Tessera 的 `off` 表示「已关闭续费」，会取消扣费提醒。
+- 付款方式：Subnook 的 `PayMethod` 枚举，输出时转小写。默认续费方式 `renewal_mode`：`MANUAL` 为 `manual`（每期自己付），`OTHER` 为 `unknown`，其余为 `auto`（按 Subnook 的 `defaultAuto` 判断）。
 - 第 10、11 列只是上游抓图用的来源，生成时不使用。
 
 ## 命令（在仓库根目录运行）

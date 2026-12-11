@@ -70,7 +70,7 @@ const base: TicketModel = {
   promo: null,
   iconKey: null,
   brandColor: null,
-  renew: "on",
+  renew: "auto",
   pass: false,
   creditBased: false,
 };

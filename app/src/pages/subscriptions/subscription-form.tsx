@@ -46,7 +46,7 @@ import {
 
 // 新建与编辑订阅（.ui/components.md「新建与编辑」，Subnook §6.3）：
 // - 首屏：服务（搜索已有服务，搜不到直接「新建「q」」，保存时一起建）、套餐、价格 + 币种、周期「每 N 月 / 年」、
-//   下次扣费日（编辑时 cycle_preview 的建议日期可点选）、开始订阅（填了按周期自动补记之前每一期）、自动续费；
+//   下次扣费日（编辑时 cycle_preview 的建议日期可点选）、开始订阅（填了按周期自动补记之前每一期）、续费方式；
 //   其余字段收进「更多」。
 // - 只有 schema 要求的字段必填（新建只要服务）；币种没有默认值；不知道就留空，不会记成 0。
 // - 编辑只提交改过的字段；409 时保留输入，「刷新后重试」。保存后直接关闭，新订阅在列表里被选中。
@@ -59,6 +59,8 @@ const NEW_SERVICE = "new:";
 
 /** 自定义（不用预设）新建的 draft。 */
 export const BLANK_DRAFT = "blank:";
+
+const RENEW_HINT = "手动：每期自己付，计入计划支出、到日子提醒。只记录，不会去服务商那里操作";
 
 const MAIN: FieldSpec[] = [
   { name: "service_id", kind: "ref", required: true, createOnly: true, wide: true },
@@ -75,7 +77,7 @@ const MAIN: FieldSpec[] = [
     label: "开始订阅",
     hint: "填了会按周期自动补记从这天起每一期的付款；不填就只从下次扣费日起自动记",
   },
-  { name: "auto_renew", kind: "enum", hint: "这里只记录状态，不会去服务商那里操作" },
+  { name: "renewal_mode", kind: "enum", hint: RENEW_HINT },
 ];
 
 // 「更多」分组（默认收起）：账号与状态、价格细节、权益与来源；原台账字段单独一组
@@ -88,7 +90,7 @@ const MORE_GROUPS: { title: string; fields: FieldSpec[] }[] = [
       { name: "validity_kind", kind: "enum" },
       { name: "end_at", kind: "date" },
       { name: "cancel_deadline", kind: "date" },
-      { name: "auto_renew_checked_at", kind: "date" },
+      { name: "renewal_checked_at", kind: "date" },
       { name: "claim_deadline", kind: "date" },
       { name: "activation_deadline", kind: "date" },
       { name: "activated_at", kind: "date" },
@@ -143,9 +145,10 @@ const ALL_FIELDS = [
 ];
 
 const RENEW_OPTIONS = [
-  { value: "on", label: "开启" },
-  { value: "off", label: "关闭" },
-  { value: "not_applicable", label: "不适用" },
+  { value: "auto", label: "自动" },
+  { value: "manual", label: "手动" },
+  { value: "none", label: "不再续" },
+  { value: "not_applicable", label: "无需" },
   { value: "unknown", label: "未知" },
 ];
 
@@ -598,13 +601,13 @@ function SubscriptionFields({
         </Field>
         {item("next_charge_at")}
         {item("start_at")}
-        <Field label="自动续费" hint="这里只记录状态，不会去服务商那里操作">
+        <Field label="续费方式" hint={RENEW_HINT}>
           {() => (
             <Segmented
-              aria-label="自动续费"
-              value={String(form.values.auto_renew || "unknown")}
+              aria-label="续费方式"
+              value={String(form.values.renewal_mode || "unknown")}
               options={RENEW_OPTIONS}
-              onValueChange={(v) => form.setValue("auto_renew", v)}
+              onValueChange={(v) => form.setValue("renewal_mode", v)}
             />
           )}
         </Field>

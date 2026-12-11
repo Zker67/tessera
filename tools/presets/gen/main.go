@@ -58,11 +58,12 @@ var categories = []presets.Category{
 	{Key: "news", Label: "新闻资讯"},
 }
 
-// payMethodAuto 对应 Subnook PayMethod.defaultAuto：选了这种付款方式时是否默认开启自动续费。
-var payMethodAuto = map[string]bool{
-	"GOOGLE_PLAY": true, "APP_STORE": true, "WECHAT": true, "ALIPAY": true,
-	"CREDIT_CARD": true, "PAYPAL": true, "BANK_CARD": true, "BALANCE": true,
-	"MANUAL": false, "OTHER": false,
+// payMethodRenewal 是每种付款方式的默认续费方式：Subnook PayMethod.defaultAuto 为真的记 auto；
+// MANUAL（每期自己付）记 manual；OTHER 说不准，记 unknown。
+var payMethodRenewal = map[string]string{
+	"GOOGLE_PLAY": "auto", "APP_STORE": "auto", "WECHAT": "auto", "ALIPAY": "auto",
+	"CREDIT_CARD": "auto", "PAYPAL": "auto", "BANK_CARD": "auto", "BALANCE": "auto",
+	"MANUAL": "manual", "OTHER": "unknown",
 }
 
 var (
@@ -329,7 +330,7 @@ func toPreset(root string, r row, catLabel map[string]string) (presets.Preset, e
 	if err != nil || count < 1 || count > 120 || strconv.Itoa(count) != countText {
 		errs = append(errs, r.errf("周期数 %q 应为 1–120 的整数", countText))
 	}
-	auto, ok := payMethodAuto[pay]
+	renewal, ok := payMethodRenewal[pay]
 	if !ok {
 		errs = append(errs, r.errf("未知付款方式 %q", pay))
 	}
@@ -347,16 +348,12 @@ func toPreset(root string, r row, catLabel map[string]string) (presets.Preset, e
 		CategoryLabel: label,
 		BrandColor:    strings.ToUpper(color),
 		Currency:      currency,
-		// 手动付款的预设记为 unknown：Tessera 的 off 表示「已关闭续费」，会取消扣费提醒（05-adoption C12）
-		AutoRenew:     "unknown",
+		RenewalMode:   renewal,
 		PaymentMethod: strings.ToLower(pay),
 		FallbackIcon:  fallback,
 		Aliases:       []string{},
 		Plans:         []presets.Plan{},
 		Origin:        r.origin,
-	}
-	if auto {
-		p.AutoRenew = "on"
 	}
 	if price != "" {
 		p.Price = &price

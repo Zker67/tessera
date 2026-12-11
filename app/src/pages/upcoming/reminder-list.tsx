@@ -22,6 +22,7 @@ import { compactMoney, localDate } from "@/lib/format";
 import { label } from "@/lib/labels";
 import { motionTokens } from "@/lib/motion";
 import { invalidateData, notifyError } from "@/lib/queries";
+import { isPaymentEvent } from "@/lib/renewal";
 import { useTicketFlight } from "@/lib/ticket-flight";
 import { notify } from "@/lib/toast";
 import type { SubscriptionView } from "@/lib/types";
@@ -173,16 +174,15 @@ function ReminderItem({
           viewTransition: fly(event.currentTarget, sub),
         })
     : undefined;
-  const isCharge = row.eventType === "charge" && Boolean(sub);
+  const isCharge = isPaymentEvent(row.eventType) && Boolean(sub);
   // 扣费日已经改过（例如在详情里确认过）：这条提醒只剩「已处理」
   const current = isCharge && sub ? localDate(sub.next_charge_at) === row.date : false;
   const plan = sub ? chargePlan(sub, null) : null;
-  const amount =
-    row.eventType === "charge"
-      ? plan?.amount
-        ? compactMoney(plan.amount, plan.currency)
-        : null
-      : undefined;
+  const amount = isPaymentEvent(row.eventType)
+    ? plan?.amount
+      ? compactMoney(plan.amount, plan.currency)
+      : null
+    : undefined;
   const auto = isCharge && Boolean(sub?.auto_charge);
   const note =
     row.eventType === "credit_expiry"
@@ -388,7 +388,7 @@ function ChargeActions({
         onClick={() => openDialog("skip")}
         className="flex-1 desk:flex-none"
       >
-        这期没扣
+        {sub.renewal_mode === "manual" ? "这期没付" : "这期没扣"}
       </Button>
       <Tip
         content={

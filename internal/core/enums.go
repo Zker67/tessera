@@ -5,7 +5,7 @@ package core
 
 var (
 	UsageStatusValues      = []string{"pending_claim", "pending_activation", "trial", "active", "paused", "expired", "revoked", "unknown"}
-	AutoRenewValues        = []string{"on", "off", "not_applicable", "unknown"}
+	RenewalModeValues      = []string{"auto", "manual", "none", "not_applicable", "unknown"}
 	ValidityKindValues     = []string{"finite", "perpetual", "unknown"}
 	SourceTypeValues       = []string{"self_purchase", "bundle_pass", "gift", "trial", "other", "unknown"}
 	ParentDependencyValues = []string{"independent", "depends_on_parent", "unknown"}
@@ -22,7 +22,7 @@ var (
 	PaymentKindValues         = []string{"payment", "refund", "adjustment"}
 	PaymentConfirmationValues = []string{"user_confirmed", "trusted_record", "api_confirmed", "pending", "auto"}
 	LinkKindValues            = []string{"feature", "manage", "cancel", "pricing", "website", "legacy", "other"}
-	ReminderEventValues       = []string{"charge", "expiry", "claim_deadline", "activation_deadline", "cancel_deadline", "credit_expiry", "promo_end"}
+	ReminderEventValues       = []string{"charge", "manual_renewal", "expiry", "claim_deadline", "activation_deadline", "cancel_deadline", "credit_expiry", "promo_end"}
 	ReminderChannelValues     = []string{"in_app"} // 规则只生成站内任务；外部渠道见 notify.go（2026-12-11 删除 ntfy）
 	ReminderJobStatusValues   = []string{"pending", "sent", "failed", "cancelled"}
 	TokenScopeValues          = []string{"read", "write"}

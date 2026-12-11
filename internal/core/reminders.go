@@ -24,6 +24,7 @@ type DomainEvent struct {
 // EventLabels 是事件类型的中文名。
 var EventLabels = map[string]string{
 	"charge":              "预计扣费",
+	"manual_renewal":      "手动续费",
 	"expiry":              "服务到期",
 	"claim_deadline":      "领取截止",
 	"activation_deadline": "激活截止",
@@ -41,6 +42,7 @@ type DefaultRule struct {
 // DefaultRules 是首次启动时写入的全局默认规则。
 var DefaultRules = []DefaultRule{
 	{"charge", 3},
+	{"manual_renewal", 3},
 	{"expiry", 7},
 	{"claim_deadline", 3},
 	{"activation_deadline", 3},
@@ -57,6 +59,7 @@ var laterDefaults = []struct {
 	rule DefaultRule
 }{
 	{"reminder_default_promo_end_seeded", DefaultRule{"promo_end", 7}},
+	{"reminder_default_manual_renewal_seeded", DefaultRule{"manual_renewal", 3}},
 }
 
 // EnsureDefaultReminderRules 首次启动时写入一组全局默认规则，之后加的默认规则在已有的库里各补写一次；
@@ -197,11 +200,17 @@ func CollectEvents(c *Ctx) ([]DomainEvent, error) {
 		if sub.UsageStatus == "expired" || sub.UsageStatus == "revoked" {
 			continue
 		}
-		// 关闭自动续费后不再有预计扣费和取消截止，但到期提醒保留（RULE-018）
-		if sub.AutoRenew == "on" {
+		// 自动续费：扣费日和取消截止；手动续费：到付款日提醒自己去付（SV12）。
+		// 不再续费后没有扣费和取消截止，但到期提醒保留（RULE-018）
+		switch sub.RenewalMode {
+		case RenewalAuto:
 			push("charge", sub.NextChargeAt)
 			push("cancel_deadline", sub.CancelDeadline)
-			// 优惠结束：这一天起按续费价格扣费，提前提醒方便决定是否取消（续费关着时到期提醒已经覆盖）
+		case RenewalManual:
+			push("manual_renewal", sub.NextChargeAt)
+		}
+		if renews(sub) {
+			// 优惠结束：这一天起按续费价格付款，提前提醒方便决定是否继续（不续费时到期提醒已经覆盖）
 			push("promo_end", sub.PromoEndAt)
 		}
 		if sub.ValidityKind != "perpetual" {

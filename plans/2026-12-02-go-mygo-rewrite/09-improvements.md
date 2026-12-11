@@ -23,7 +23,7 @@
 | SV9  | 提醒发送时间可设置           | core、设置                              | ST6                | `[done]`    |
 | SV10 | 花费按月份 × 分类 / 服务拆分 | core、REST、MCP                         | SP1                | `[done]`    |
 | SV11 | 新建表单的下次扣费日预览     | core、REST                              | SF3                | `[done]`    |
-| SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP                 | C12                | `[planned]` |
+| SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP                 | C12                | `[done]`    |
 | SV13 | 预测按已付款覆盖期去重       | core                                    | 02 §5              | `[done]`    |
 | SV14 | 提醒确认可撤销               | core、REST、MCP                         | G5 客户端          | `[done]`    |
 | SV15 | 备份历史存服务端             | server、表结构、REST                    | G5 客户端          | `[partial]` |
@@ -117,7 +117,9 @@
 - **建议**：新增只读端点（如 `POST /api/cycle-preview`，体为周期、月数、对齐方式、起始日），返回之后几次扣费日。
 - **影响面**：core 周期推算导出；REST 新路由；客户端新建 / 编辑表单；docs/api.md。MCP 可不加。
 
-## SV12 表达「手动续费计划」 `[planned]`
+## SV12 表达「手动续费计划」 `[done]`
+
+- **结论（2026-12-11）**：用户要求系统性改动，不做最小改法。`auto_renew` 整体改为 `renewal_mode`（`auto` / `manual` / `none` / `not_applicable` / `unknown`），迁移 `0006_renewal_mode.sql`（`on` → `auto`、`off` → `none`）。手动续费按周期展开全部期数，作为计划支出 `planned` 与预计扣费分开返回（费用摘要、统一总览、24 个月统计、日历）；不自动记账；新提醒事件 `manual_renewal`。规则见 [产品范围「续费方式与手动续费」](../../docs/product-scope.md#范围调整2026-12-11续费方式与手动续费)。和建议的差别：预测展开全部期数而不只下一期，否则「今年还要花多少」仍会少算。
 
 - **现状**：`auto_renew` 只有开 / 关 / 未知，「每期手动付款、打算继续」和「已关闭续费、不再续」都只能记成关。RULE-007 允许把手动续费单独展示为计划支出。
 - **建议**：增加续费方式字段（如 `renewal_mode`：`auto` / `manual` / `none` / `unknown`）或等价枚举，手动续费的下一期进入预测并标注为计划。

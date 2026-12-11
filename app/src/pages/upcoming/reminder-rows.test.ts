@@ -99,6 +99,32 @@ describe("未处理提醒的行", () => {
   });
 });
 
+test("手动续费的付款日和扣费一样补进来、排在同一天的前面", () => {
+  const rows = reminderRows(
+    [job({ id: "e", event_type: "expiry", event_at: "2026-12-06", title: "Alpha" })],
+    [],
+    [
+      event({
+        event_type: "manual_renewal",
+        event_at: "2026-12-06",
+        subscription_id: "sub_m",
+        title: "Zeta",
+        days_left: 1,
+      }),
+      event({
+        event_type: "manual_renewal",
+        event_at: "2026-12-20",
+        subscription_id: "sub_n",
+        days_left: 15,
+      }),
+    ],
+  );
+  expect(rows.map((r) => [r.eventType, r.fromEvent])).toEqual([
+    ["manual_renewal", true],
+    ["expiry", false],
+  ]);
+});
+
 test("时间线按日期分组，日期戳小字", () => {
   const groups = groupByDate([
     event({ event_at: "2026-12-07" }),

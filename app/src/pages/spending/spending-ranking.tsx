@@ -91,7 +91,9 @@ function RankRow({
   const c = item.converted;
   const missing = c?.missing === true || (c !== null && c.amount === null);
   const approx = c && !missing ? approxText(c, single?.currency) : null;
-  const tag = item.projected ? (item.paid ? "含预计" : "预计") : null;
+  // 还没付的部分：自动续费是「预计」，只有手动续费的是「计划」
+  const future = item.projected || item.planned ? (item.projected ? "预计" : "计划") : null;
+  const tag = future ? (item.paid ? `含${future}` : future) : null;
   return (
     <li>
       <button

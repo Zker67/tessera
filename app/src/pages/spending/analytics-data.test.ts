@@ -50,6 +50,7 @@ function month(
   opts: {
     paid?: MoneySummary;
     projected?: MoneySummary;
+    planned?: MoneySummary;
     total?: MoneySummary;
     current?: boolean;
     future?: boolean;
@@ -63,6 +64,7 @@ function month(
     to: `${m}-28`,
     paid: opts.paid ?? none,
     projected: opts.projected ?? none,
+    planned: opts.planned ?? none,
     total: opts.total ?? none,
     by_category: [],
     by_subscription: [],
@@ -98,6 +100,29 @@ test("柱高按整月合计归一；本月分成已付和预计；没有花费�
   // 全部缺汇率：已换算部分是 0，也画成空柱，但标出缺汇率
   expect(bars[3]?.empty).toBe(true);
   expect(bars[3]?.total).toEqual({ value: 0, amount: "0.00", partial: true });
+});
+
+test("手动续费的计划支出单独成段：柱高含计划，已付 / 计划的比例分开算", () => {
+  const bars = monthBars(
+    [
+      month("2027-03", {
+        future: true,
+        projected: money([{ currency: "CNY", amount: "10.00" }], conv("10.00")),
+        planned: money([{ currency: "CNY", amount: "30.00" }], conv("30.00")),
+        total: money([{ currency: "CNY", amount: "40.00" }], conv("40.00")),
+      }),
+      month("2027-04", {
+        future: true,
+        planned: money([{ currency: "CNY", amount: "20.00" }], conv("20.00")),
+        total: money([{ currency: "CNY", amount: "20.00" }], conv("20.00")),
+      }),
+    ],
+    { mode: "converted", currency: "CNY" },
+  );
+  expect(bars.map((b) => b.height)).toEqual([1, 0.5]);
+  expect(bars[0]).toMatchObject({ paidShare: 0, plannedShare: 0.75 });
+  expect(bars[1]).toMatchObject({ paidShare: 0, plannedShare: 1, empty: false });
+  expect(bars[0]?.planned).toEqual({ value: 30, amount: "30.00", partial: false });
 });
 
 test("没有展示币种时只画一个原币种，不跨币种相加", () => {

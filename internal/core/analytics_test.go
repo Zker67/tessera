@@ -13,11 +13,11 @@ func TestAnalyticsAndCalendar(t *testing.T) {
 			"as_of", "2027-02-01", "source", "示例来源")
 		cat := create(t, env.ctx, "categories", "name", "示例影音")
 		a := createSubscription(t, env.ctx, createService(t, env.ctx, "name", "示例月付", "category_id", cat.ID).ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly",
 			"current_price_amount", "10", "current_price_currency", "CNY", "next_charge_at", "2027-02-15")
 		create(t, env.ctx, "payments", "subscription_id", a.ID, "amount", "10", "currency", "CNY", "paid_at", "2027-01-15")
 		b := createSubscription(t, env.ctx, createService(t, env.ctx, "name", "示例年付").ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "yearly",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "yearly",
 			"current_price_amount", "100", "current_price_currency", "USD", "next_charge_at", "2027-06-01")
 		return env, map[string]string{"a": a.ID, "b": b.ID, "cat": cat.ID}
 	}
@@ -69,7 +69,7 @@ func TestAnalyticsAndCalendar(t *testing.T) {
 	t.Run("缺汇率的订阅不计入换算合计和占比", func(t *testing.T) {
 		env, _ := seed(t)
 		createSubscription(t, env.ctx, createService(t, env.ctx, "name", "示例欧元").ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly",
 			"current_price_amount", "3", "current_price_currency", "EUR", "next_charge_at", "2027-06-03")
 		jun := must(GetSpendingAnalytics(env.ctx, AnalyticsQuery{}))(t).Months[16]
 		isNil(t, jun.Total.Converted.Amount)
@@ -83,8 +83,8 @@ func TestAnalyticsAndCalendar(t *testing.T) {
 	t.Run("账单日历：已付、预计、扣费日已过未记付款、续费状态未知；合计 = 已付 + 待付", func(t *testing.T) {
 		env, ids := seed(t)
 		svc := createService(t, env.ctx, "name", "示例服务").ID
-		createSubscription(t, env.ctx, svc, "usage_status", "active", "auto_renew", "on", "next_charge_at", "2027-02-05")
-		d := createSubscription(t, env.ctx, svc, "usage_status", "active", "auto_renew", "unknown",
+		createSubscription(t, env.ctx, svc, "usage_status", "active", "renewal_mode", "auto", "next_charge_at", "2027-02-05")
+		d := createSubscription(t, env.ctx, svc, "usage_status", "active", "renewal_mode", "unknown",
 			"current_price_amount", "5", "current_price_currency", "CNY", "next_charge_at", "2027-02-20", "end_at", "2027-02-25")
 		paid := create(t, env.ctx, "payments", "subscription_id", d.ID, "amount", "30", "currency", "CNY", "paid_at", "2027-02-03")
 		create(t, env.ctx, "payments", "subscription_id", d.ID, "kind", "refund", "amount", "5", "currency", "CNY",

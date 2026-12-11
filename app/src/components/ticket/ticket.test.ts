@@ -20,8 +20,8 @@ function sub(over: Partial<SubscriptionView> = {}): SubscriptionView {
     parent_subscription_id: null,
     parent_dependency: "independent",
     usage_status: "active",
-    auto_renew: "on",
-    auto_renew_checked_at: null,
+    renewal_mode: "auto",
+    renewal_checked_at: null,
     credit_based: "no",
     claim_deadline: null,
     activation_deadline: null,
@@ -138,6 +138,21 @@ describe("toTicket", () => {
     );
     const other = toTicket(sub({ service: { ...sub().service, category_name: "游戏" } }), TODAY);
     expect(other.cat).toBe("other");
+  });
+});
+
+describe("手动续费", () => {
+  test("下一个事件是手动续费的付款日：票根写「付款」，续费方式原样带出", () => {
+    const t = toTicket(
+      sub({
+        renewal_mode: "manual",
+        next_event: { event_type: "manual_renewal", label: "手动续费", at: "2026-12-12" },
+      }),
+      TODAY,
+    );
+    expect(t.stub).toEqual({ kind: "days", days: 10, event: "付款" });
+    expect(t.event).toEqual({ label: "付款", date: "12-12" });
+    expect(t.renew).toBe("manual");
   });
 });
 

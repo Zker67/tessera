@@ -43,7 +43,7 @@ func TestNotificationChannelsCRUD(t *testing.T) {
 			"config", jscompat.Obj("url", "ftp://x", "headers", jscompat.Obj("Bad Name", "v")), "events", []any{"charge", "nope"}))
 		de, _ = AsDomainError(err)
 		jsEqual(t, de.Issues(), []FieldIssue{
-			{Field: "events.1", Message: "应为 charge、expiry、claim_deadline、activation_deadline、cancel_deadline、credit_expiry、promo_end 之一"},
+			{Field: "events.1", Message: "应为 charge、manual_renewal、expiry、claim_deadline、activation_deadline、cancel_deadline、credit_expiry、promo_end 之一"},
 			{Field: "config.url", Message: "应为 http:// 或 https:// 开头的地址"},
 			{Field: "config.headers", Message: `请求头名 "Bad Name" 无效`},
 		})
@@ -109,7 +109,7 @@ func TestNotificationChannelJobs(t *testing.T) {
 		env := setup(t, start)
 		svc := createService(t, env.ctx).ID
 		createSubscription(t, env.ctx, svc, "usage_status", "active", "end_at", "2027-12-31",
-			"next_charge_at", "2027-12-20", "auto_renew", "on")
+			"next_charge_at", "2027-12-20", "renewal_mode", "auto")
 		all := must(CreateNotificationChannel(env.ctx, telegramInput("全部")))(t)
 		onlyCharge := must(CreateNotificationChannel(env.ctx, telegramInput("只收扣费", "events", []any{"charge"})))(t)
 		off := must(CreateNotificationChannel(env.ctx, telegramInput("停用", "enabled", false)))(t)
@@ -179,7 +179,7 @@ func TestNotificationChannelJobs(t *testing.T) {
 		svc := createService(t, env.ctx, "name", "ChatGPT").ID
 		acc := create(t, env.ctx, "accounts", "service_id", svc, "alias", "工作号")
 		sub := createSubscription(t, env.ctx, svc, "usage_status", "active", "plan_name", "Plus", "account_id", acc.ID,
-			"next_charge_at", "2027-12-03", "auto_renew", "on",
+			"next_charge_at", "2027-12-03", "renewal_mode", "auto",
 			"current_price_amount", "0", "current_price_currency", "USD",
 			"renewal_price_amount", "20.00", "renewal_price_currency", "USD", "promo_end_at", "2028-01-01")
 		var job ReminderJob

@@ -44,7 +44,7 @@ func TestAutoPayments(t *testing.T) {
 	t.Run("往回补：从开始日期补到下次扣费日之前，按当前价格，计入实付", func(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			monthly("start_at", "2026-10-05", "next_charge_at", "2027-02-05", "auto_renew", "on")...)
+			monthly("start_at", "2026-10-05", "next_charge_at", "2027-02-05", "renewal_mode", "auto")...)
 		jsEqual(t, autoRows(t, env.ctx, sub.ID), [][]string{
 			{"2026-10-05", "20.00", "USD", "2026-11-04"},
 			{"2026-11-05", "20.00", "USD", "2026-12-04"},
@@ -61,7 +61,7 @@ func TestAutoPayments(t *testing.T) {
 	t.Run("没有开始日期不补历史；扣费日一过自动记一笔并推进下次扣费日，按续费价格", func(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			monthly("next_charge_at", "2027-01-31", "auto_renew", "on",
+			monthly("next_charge_at", "2027-01-31", "renewal_mode", "auto",
 				"renewal_price_amount", "25", "renewal_price_currency", "USD")...)
 		jsEqual(t, autoDates(t, env.ctx, sub.ID), []string{})
 		view := detailOf(t, env.ctx, sub.ID).Subscription
@@ -91,7 +91,7 @@ func TestAutoPayments(t *testing.T) {
 	t.Run("新建时下次扣费日已过：立即记账，返回推进后的版本", func(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			monthly("next_charge_at", "2027-01-10", "auto_renew", "on")...)
+			monthly("next_charge_at", "2027-01-10", "renewal_mode", "auto")...)
 		jsEqual(t, autoDates(t, env.ctx, sub.ID), []string{"2027-01-10"})
 		eq(t, recField(sub, "next_charge_at"), any("2027-02-10"))
 		eq(t, *sub.Version, int64(2))
@@ -101,7 +101,7 @@ func TestAutoPayments(t *testing.T) {
 	t.Run("自动续费不是 on 时不往后记，但照样补历史", func(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			monthly("start_at", "2026-12-01", "next_charge_at", "2027-01-01", "auto_renew", "unknown")...)
+			monthly("start_at", "2026-12-01", "next_charge_at", "2027-01-01", "renewal_mode", "unknown")...)
 		jsEqual(t, autoDates(t, env.ctx, sub.ID), []string{"2026-12-01"})
 		eq(t, recField(sub, "next_charge_at"), any("2027-01-01"))
 		eq(t, detailOf(t, env.ctx, sub.ID).Subscription.AutoCharge, false)
@@ -244,7 +244,7 @@ func TestAutoPayments(t *testing.T) {
 	t.Run("归档后不再生成；恢复后接着补", func(t *testing.T) {
 		env := setup(t, "2027-01-15T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			monthly("next_charge_at", "2027-01-20", "auto_renew", "on")...)
+			monthly("next_charge_at", "2027-01-20", "renewal_mode", "auto")...)
 		archived := must(DeleteRecord(env.ctx, "subscriptions", sub.ID, DeleteOptions{Version: int(*sub.Version), Mode: "archive"}))(t)
 		env.setNow("2027-01-25T02:00:00Z")
 		must(SyncAutoPayments(env.ctx))(t)

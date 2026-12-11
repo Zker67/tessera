@@ -89,24 +89,32 @@ export interface Bar {
   current: boolean;
   future: boolean;
   paid: Amount | null;
+  /** 预计自动扣费 */
   projected: Amount | null;
+  /** 手动续费的计划支出 */
+  planned: Amount | null;
   total: Amount | null;
   /** 这个口径下没有花费：画虚线底，不当成 0 柱 */
   empty: boolean;
   /** 柱高占最高柱的比例 0..1 */
   height: number;
-  /** 柱子里已付部分的比例 0..1（其余是预计） */
+  /** 柱子里已付部分的比例 0..1 */
   paidShare: number;
+  /** 柱子里计划支出的比例 0..1（其余是预计扣费） */
+  plannedShare: number;
 }
 
-/** 24 根柱子：柱高 = 整月合计（已付 + 预计），按最高的一根归一。 */
+/** 24 根柱子：柱高 = 整月合计（已付 + 预计扣费 + 计划支出），按最高的一根归一。 */
 export function monthBars(months: AnalyticsMonth[], basis: Basis): Bar[] {
   const rows = months.map((m) => {
     const paid = amountOf(m.paid, basis);
     const projected = amountOf(m.projected, basis);
+    const planned = amountOf(m.planned, basis);
     const total = amountOf(m.total, basis);
     const p = Math.max(paid?.value ?? 0, 0);
     const f = Math.max(projected?.value ?? 0, 0);
+    const pl = Math.max(planned?.value ?? 0, 0);
+    const sum = p + f + pl;
     const value = Math.max(total?.value ?? 0, 0);
     return {
       month: m.month,
@@ -114,10 +122,12 @@ export function monthBars(months: AnalyticsMonth[], basis: Basis): Bar[] {
       future: m.is_future,
       paid,
       projected,
+      planned,
       total,
       value,
       empty: value <= 0,
-      paidShare: p + f > 0 ? p / (p + f) : m.is_future ? 0 : 1,
+      paidShare: sum > 0 ? p / sum : m.is_future ? 0 : 1,
+      plannedShare: sum > 0 ? pl / sum : 0,
     };
   });
   const max = Math.max(0, ...rows.map((r) => r.value));

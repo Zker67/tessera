@@ -38,7 +38,7 @@ func TestRatesAndOverview(t *testing.T) {
 	t.Run("SV3：自动记账往后推进时保持锚点日", func(t *testing.T) {
 		env := setup(t, "2027-01-30T02:00:00Z")
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly", "cycle_anchor", "same_day",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly", "cycle_anchor", "same_day",
 			"current_price_amount", "10", "current_price_currency", "USD",
 			"start_at", "2027-01-31", "next_charge_at", "2027-01-31")
 		env.setNow("2027-03-01T02:00:00Z")
@@ -127,7 +127,7 @@ func TestRatesAndOverview(t *testing.T) {
 	t.Run("SV4 + SV13：月付在一年窗口内展开 12 次；提前付过的那一期不重复计入", func(t *testing.T) {
 		env := setup(t, start)
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly",
 			"current_price_amount", "10", "current_price_currency", "CNY", "next_charge_at", "2027-02-15")
 		s := must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t)
 		eq(t, len(s.Forecast.Items), 12)
@@ -145,11 +145,11 @@ func TestRatesAndOverview(t *testing.T) {
 		env := setup(t, start)
 		rate(t, env, "USD", "CNY", "7", "2027-02-01", "示例来源")
 		cheap := createSubscription(t, env.ctx, createService(t, env.ctx, "name", "示例便宜").ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly",
 			"current_price_amount", "10", "current_price_currency", "CNY", "next_charge_at", "2027-02-15")
 		create(t, env.ctx, "payments", "subscription_id", cheap.ID, "amount", "10", "currency", "CNY", "paid_at", "2027-01-15")
 		dear := createSubscription(t, env.ctx, createService(t, env.ctx, "name", "示例年付").ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "yearly",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "yearly",
 			"current_price_amount", "100", "current_price_currency", "USD", "next_charge_at", "2027-06-01")
 		o := val(t, must(GetSpendingSummary(env.ctx, SpendingQuery{}))(t).Overview)
 		eq(t, o.Today, "2027-02-10")
@@ -174,7 +174,7 @@ func TestRatesAndOverview(t *testing.T) {
 	t.Run("今年合计包含付款日在今天之后的提前付款，它覆盖的那一期不再重复预计", func(t *testing.T) {
 		env := setup(t, start)
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly",
 			"current_price_amount", "10", "current_price_currency", "CNY", "next_charge_at", "2027-02-15")
 		create(t, env.ctx, "payments", "subscription_id", sub.ID, "amount", "10", "currency", "CNY",
 			"paid_at", "2027-03-01", "coverage_start", "2027-03-15", "coverage_end", "2027-04-14")
@@ -189,7 +189,7 @@ func TestRatesAndOverview(t *testing.T) {
 		env := setup(t, start)
 		rate(t, env, "USD", "JPY", "155", "2027-02-01", "示例来源")
 		createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "auto_renew", "on", "billing_cycle", "monthly",
+			"usage_status", "active", "renewal_mode", "auto", "billing_cycle", "monthly",
 			"current_price_amount", "10", "current_price_currency", "USD", "next_charge_at", "2027-02-15")
 		jpy := "JPY"
 		o := val(t, must(GetSpendingSummary(env.ctx, SpendingQuery{DisplayCurrency: &jpy}))(t).Overview)

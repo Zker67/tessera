@@ -148,20 +148,20 @@ func deriveAvailability(sub, parent *Subscription, tz string, now time.Time) (de
 	if parentEnded && sub.ParentDependency == "unknown" {
 		push("parent_ended_dependency_unknown", "父项已结束，但本项是否随父项失效未知，请核对")
 	}
-	if sub.AutoRenew == "on" && !truthy(sub.RenewalPriceAmount) && !truthy(sub.CurrentPriceAmount) {
-		push("renewal_price_unknown", "自动续费开启，但续费价格未知")
+	if renews(sub) && !truthy(sub.RenewalPriceAmount) && !truthy(sub.CurrentPriceAmount) {
+		push("renewal_price_unknown", renewalLabel(sub.RenewalMode)+"，但续费价格未知")
 	}
-	if sub.AutoRenew == "on" && !truthy(sub.NextChargeAt) {
-		push("next_charge_unknown", "自动续费开启，但下一次扣费日期未知")
+	if renews(sub) && !truthy(sub.NextChargeAt) {
+		push("next_charge_unknown", renewalLabel(sub.RenewalMode)+"，但下一次扣费日期未知")
 	}
-	if sub.AutoRenew == "unknown" && (truthy(sub.NextChargeAt) || truthy(sub.EndAt)) &&
+	if sub.RenewalMode == RenewalUnknown && (truthy(sub.NextChargeAt) || truthy(sub.EndAt)) &&
 		sub.UsageStatus != "expired" && sub.UsageStatus != "revoked" {
-		push("auto_renew_unknown", "续费状态未知，日期已知")
+		push("renewal_mode_unknown", "续费方式未知，日期已知")
 	}
-	if truthy(sub.LegacyStatus) && sub.UsageStatus == "unknown" && sub.AutoRenew == "unknown" {
-		push("legacy_status_unmapped", "原状态“"+*sub.LegacyStatus+"”尚未映射为使用状态和续费设置")
+	if truthy(sub.LegacyStatus) && sub.UsageStatus == "unknown" && sub.RenewalMode == RenewalUnknown {
+		push("legacy_status_unmapped", "原状态“"+*sub.LegacyStatus+"”尚未映射为使用状态和续费方式")
 	}
-	if truthy(sub.NextChargeAt) && truthy(sub.EndAt) && sub.AutoRenew == "on" && *sub.NextChargeAt == *sub.EndAt {
+	if truthy(sub.NextChargeAt) && truthy(sub.EndAt) && renews(sub) && *sub.NextChargeAt == *sub.EndAt {
 		// 不是错误，只提醒核对：下一次扣费不能简单复制服务结束日
 		push("charge_equals_end", "下一次扣费日与服务结束日相同，请确认是否为实际扣费日")
 	}
@@ -591,7 +591,7 @@ var subscriptionQuerySchema = zobject(
 	field("tag", zopt(zstr())),
 	field("source_type", zopt(zenum(SourceTypeValues))),
 	field("usage_status", zopt(zenum(UsageStatusValues))),
-	field("auto_renew", zopt(zenum(AutoRenewValues))),
+	field("renewal_mode", zopt(zenum(RenewalModeValues))),
 	field("credit_based", zopt(zenum(TriStateValues))),
 	field("availability", zopt(zenum(AvailabilityValues))),
 	field("needs_attention", zopt(zbool())),
@@ -729,7 +729,7 @@ func ListSubscriptions(c *Ctx, rawQuery any) (*Page[SubscriptionView], error) {
 		if f := qString(q, "usage_status"); f != "" && v.UsageStatus != f {
 			continue
 		}
-		if f := qString(q, "auto_renew"); f != "" && v.AutoRenew != f {
+		if f := qString(q, "renewal_mode"); f != "" && v.RenewalMode != f {
 			continue
 		}
 		if f := qString(q, "credit_based"); f != "" && v.CreditBased != f {
@@ -1409,7 +1409,7 @@ func GetUpcomingEvents(c *Ctx, q UpcomingQuery) (*UpcomingEvents, error) {
 // ---------- 续费记录 ----------
 
 var renewalSchema = zobject(
-	field("auto_renew", zenum(AutoRenewValues)),
+	field("renewal_mode", zenum(RenewalModeValues)),
 	field("checked_at", zopt(flexDate())),
 	field("note", zopt(zstr().max(1000))),
 	field("version", znum().int()),
@@ -1424,7 +1424,7 @@ func SetRenewalStatus(c *Ctx, subscriptionID string, input any) (*WriteResult, e
 		return nil, err
 	}
 	requestID, _ := parsed.Value("request_id").(string)
-	autoRenew, _ := parsed.Value("auto_renew").(string)
+	mode, _ := parsed.Value("renewal_mode").(string)
 	return withIdempotency(c, requestID, "renewal:"+subscriptionID, parsed, func() (*WriteResult, error) {
 		checkedAt, ok := parsed.Value("checked_at").(string)
 		if !ok {
@@ -1438,7 +1438,7 @@ func SetRenewalStatus(c *Ctx, subscriptionID string, input any) (*WriteResult, e
 			}
 			checkedAt = PlainDateOf(c.Now().In(loc)).String()
 		}
-		patch := jscompat.Obj("auto_renew", autoRenew, "auto_renew_checked_at", checkedAt)
+		patch := jscompat.Obj("renewal_mode", mode, "renewal_checked_at", checkedAt)
 		if note, _ := parsed.Value("note").(string); note != "" {
 			current, err := GetRecord(c, "subscriptions", subscriptionID)
 			if err != nil {
@@ -1452,8 +1452,11 @@ func SetRenewalStatus(c *Ctx, subscriptionID string, input any) (*WriteResult, e
 			return nil, err
 		}
 		note := "只更新了本系统的续费记录，没有对服务商执行任何操作"
-		if autoRenew == "off" {
-			note = "只更新了本系统的续费记录：没有向服务商执行任何取消操作。有效期内仍显示可用，到期提醒保留，预计扣费不再包含此项"
+		switch mode {
+		case RenewalNone:
+			note = "只更新了本系统的续费记录：没有向服务商执行任何取消操作。有效期内仍显示可用，到期提醒保留，预计扣费和计划支出不再包含此项"
+		case RenewalManual:
+			note = "只更新了本系统的续费记录：改为手动续费，下一期起计入计划支出，到付款日提醒，不自动记账；没有对服务商执行任何操作"
 		}
 		result.VendorActionPerformed = boolPtr(false)
 		result.Note = &note

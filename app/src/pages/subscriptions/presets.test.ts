@@ -45,7 +45,7 @@ const base: Preset = {
   billing_cycle: "monthly",
   billing_cycle_months: null,
   cycle_note: null,
-  auto_renew: "on",
+  renewal_mode: "auto",
   payment_method: "credit_card",
   website_url: "https://lumen.example",
   manage_url: null,
@@ -118,7 +118,7 @@ test("搜索匹配服务名、层级名、别名和分类，分类筛选", () =>
 test("预填：单档沿用顶层，多层级默认首档且支持切换层级", () => {
   expect(presetDefaults(base)).toEqual({
     usage_status: "active",
-    auto_renew: "on",
+    renewal_mode: "auto",
     current_price_amount: "20.00",
     current_price_currency: "USD",
     billing_cycle: "monthly",
@@ -126,7 +126,7 @@ test("预填：单档沿用顶层，多层级默认首档且支持切换层级",
   });
   expect(presetDefaults(multi)).toEqual({
     usage_status: "active",
-    auto_renew: "on",
+    renewal_mode: "auto",
     plan_name: "Pro",
     current_price_amount: "20.00",
     current_price_currency: "USD",
@@ -135,7 +135,7 @@ test("预填：单档沿用顶层，多层级默认首档且支持切换层级",
   });
   expect(presetDefaults(multi, planMax)).toEqual({
     usage_status: "active",
-    auto_renew: "on",
+    renewal_mode: "auto",
     plan_name: "Max 5x",
     current_price_amount: "100.00",
     current_price_currency: "USD",
@@ -150,10 +150,10 @@ test("预填：单档沿用顶层，多层级默认首档且支持切换层级",
     credit_based: "",
   });
   expect(
-    presetDefaults({ ...base, price: null, auto_renew: "unknown", credit_based: false }),
+    presetDefaults({ ...base, price: null, renewal_mode: "unknown", credit_based: false }),
   ).toEqual({
     usage_status: "active",
-    auto_renew: "unknown",
+    renewal_mode: "unknown",
     current_price_currency: "USD",
     billing_cycle: "monthly",
   });

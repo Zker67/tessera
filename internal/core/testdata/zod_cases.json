@@ -3976,375 +3976,375 @@
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": null },
+    "input": { "service_id": "svc_1", "renewal_mode": null },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": true },
+    "input": { "service_id": "svc_1", "renewal_mode": true },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": 1 },
+    "input": { "service_id": "svc_1", "renewal_mode": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": "x" },
+    "input": { "service_id": "svc_1", "renewal_mode": "x" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": [] },
+    "input": { "service_id": "svc_1", "renewal_mode": [] },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": {} },
+    "input": { "service_id": "svc_1", "renewal_mode": {} },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": "on" },
+    "input": { "service_id": "svc_1", "renewal_mode": "auto" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew": "on" }
+    "data": { "service_id": "svc_1", "renewal_mode": "auto" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": "unknown" },
+    "input": { "service_id": "svc_1", "renewal_mode": "unknown" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew": "unknown" }
+    "data": { "service_id": "svc_1", "renewal_mode": "unknown" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": "not_a_value" },
+    "input": { "service_id": "svc_1", "renewal_mode": "not_a_value" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": "ON" },
+    "input": { "service_id": "svc_1", "renewal_mode": "ON" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew": " on" },
+    "input": { "service_id": "svc_1", "renewal_mode": " on" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": null },
+    "input": { "service_id": "svc_1", "renewal_checked_at": null },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": null }
+    "data": { "service_id": "svc_1", "renewal_checked_at": null }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": true },
+    "input": { "service_id": "svc_1", "renewal_checked_at": true },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received boolean"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": 1 },
+    "input": { "service_id": "svc_1", "renewal_checked_at": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received number"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "x" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "x" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": [] },
+    "input": { "service_id": "svc_1", "renewal_checked_at": [] },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received array"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": {} },
+    "input": { "service_id": "svc_1", "renewal_checked_at": {} },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received object"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-31" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-31" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-31" }
+    "data": { "service_id": "svc_1", "renewal_checked_at": "2027-01-31" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-02-29" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-02-29" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2028-02-29" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2028-02-29" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": "2028-02-29" }
+    "data": { "service_id": "svc_1", "renewal_checked_at": "2028-02-29" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-13-01" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-13-01" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "0000-01-01" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "0000-01-01" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": "0000-01-01" }
+    "data": { "service_id": "svc_1", "renewal_checked_at": "0000-01-01" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-1-1" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-1-1" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": " 2027-01-01" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": " 2027-01-01" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00" }
+    "data": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00:59" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00:59" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00:59" }
+    "data": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00:59" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00:60" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00:60" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00:60" }
+    "data": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00:60" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T24:00" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T24:00" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:60" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:60" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00Z" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00Z" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00Z" }
+    "data": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00Z" }
   },
   {
     "schema": "create:subscriptions",
     "input": {
       "service_id": "svc_1",
-      "auto_renew_checked_at": "2027-01-01T10:00:00.123456789+08:00"
+      "renewal_checked_at": "2027-01-01T10:00:00.123456789+08:00"
     },
     "ok": true,
     "data": {
       "service_id": "svc_1",
-      "auto_renew_checked_at": "2027-01-01T10:00:00.123456789+08:00"
+      "renewal_checked_at": "2027-01-01T10:00:00.123456789+08:00"
     }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00:00.1234567891Z" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00:00.1234567891Z" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00+24:00" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00+24:00" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00-00:00" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00-00:00" },
     "ok": true,
-    "data": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00-00:00" }
+    "data": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00-00:00" }
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00+05:60" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00+05:60" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01t10:00z" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01t10:00z" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "2027-01-01T10:00.5Z" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "2027-01-01T10:00.5Z" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": "" },
+    "input": { "service_id": "svc_1", "renewal_checked_at": "" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "create:subscriptions",
-    "input": { "service_id": "svc_1", "auto_renew_checked_at": 12 },
+    "input": { "service_id": "svc_1", "renewal_checked_at": 12 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received number"
       }
     ]
@@ -8927,8 +8927,8 @@
       "parent_subscription_id": { "nested": true },
       "parent_dependency": { "nested": true },
       "usage_status": { "nested": true },
-      "auto_renew": { "nested": true },
-      "auto_renew_checked_at": { "nested": true },
+      "renewal_mode": { "nested": true },
+      "renewal_checked_at": { "nested": true },
       "credit_based": { "nested": true },
       "claim_deadline": { "nested": true },
       "activation_deadline": { "nested": true },
@@ -8982,11 +8982,11 @@
         "message": "Invalid option: expected one of \"pending_claim\"|\"pending_activation\"|\"trial\"|\"active\"|\"paused\"|\"expired\"|\"revoked\"|\"unknown\""
       },
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       },
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received object"
       },
       {
@@ -9532,127 +9532,127 @@
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew": null },
+    "input": { "renewal_mode": null },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew": true },
+    "input": { "renewal_mode": true },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew": 1 },
+    "input": { "renewal_mode": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew": "x" },
+    "input": { "renewal_mode": "x" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew": [] },
+    "input": { "renewal_mode": [] },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew": {} },
+    "input": { "renewal_mode": {} },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew_checked_at": null },
+    "input": { "renewal_checked_at": null },
     "ok": true,
-    "data": { "auto_renew_checked_at": null }
+    "data": { "renewal_checked_at": null }
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew_checked_at": true },
+    "input": { "renewal_checked_at": true },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received boolean"
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew_checked_at": 1 },
+    "input": { "renewal_checked_at": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received number"
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew_checked_at": "x" },
+    "input": { "renewal_checked_at": "x" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "日期格式应为 YYYY-MM-DD、YYYY-MM-DDTHH:mm 或带时区偏移的 ISO 时间"
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew_checked_at": [] },
+    "input": { "renewal_checked_at": [] },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received array"
       }
     ]
   },
   {
     "schema": "update:subscriptions",
-    "input": { "auto_renew_checked_at": {} },
+    "input": { "renewal_checked_at": {} },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received object"
       }
     ]
@@ -11072,8 +11072,8 @@
       "parent_subscription_id": { "nested": true },
       "parent_dependency": { "nested": true },
       "usage_status": { "nested": true },
-      "auto_renew": { "nested": true },
-      "auto_renew_checked_at": { "nested": true },
+      "renewal_mode": { "nested": true },
+      "renewal_checked_at": { "nested": true },
       "credit_based": { "nested": true },
       "claim_deadline": { "nested": true },
       "activation_deadline": { "nested": true },
@@ -11126,11 +11126,11 @@
         "message": "Invalid option: expected one of \"pending_claim\"|\"pending_activation\"|\"trial\"|\"active\"|\"paused\"|\"expired\"|\"revoked\"|\"unknown\""
       },
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       },
       {
-        "field": "auto_renew_checked_at",
+        "field": "renewal_checked_at",
         "message": "Invalid input: expected string, received object"
       },
       {
@@ -21756,7 +21756,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       },
       { "field": "lead_days", "message": "Invalid input: expected number, received undefined" }
     ]
@@ -21884,7 +21884,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21895,7 +21895,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21906,7 +21906,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21917,7 +21917,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21928,7 +21928,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21939,7 +21939,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21950,7 +21950,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21973,7 +21973,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21984,7 +21984,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -21995,7 +21995,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22279,7 +22279,7 @@
       { "field": "subscription_id", "message": "Invalid input: expected string, received object" },
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       },
       { "field": "lead_days", "message": "Invalid input: expected number, received object" },
       { "field": "channel", "message": "Invalid input: expected \"in_app\"" },
@@ -22338,7 +22338,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22349,7 +22349,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22360,7 +22360,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22371,7 +22371,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22382,7 +22382,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22393,7 +22393,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       }
     ]
   },
@@ -22532,7 +22532,7 @@
     "issues": [
       {
         "field": "event_type",
-        "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
+        "message": "Invalid option: expected one of \"charge\"|\"manual_renewal\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       },
       { "field": "lead_days", "message": "Invalid input: expected number, received object" },
       { "field": "channel", "message": "Invalid input: expected \"in_app\"" },
@@ -25238,112 +25238,112 @@
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": null },
+    "input": { "renewal_mode": null },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": true },
+    "input": { "renewal_mode": true },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": 1 },
+    "input": { "renewal_mode": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": "x" },
+    "input": { "renewal_mode": "x" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": [] },
+    "input": { "renewal_mode": [] },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": {} },
+    "input": { "renewal_mode": {} },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": "on" },
+    "input": { "renewal_mode": "auto" },
     "ok": true,
-    "data": { "auto_renew": "on" }
+    "data": { "renewal_mode": "auto" }
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": "unknown" },
+    "input": { "renewal_mode": "unknown" },
     "ok": true,
-    "data": { "auto_renew": "unknown" }
+    "data": { "renewal_mode": "unknown" }
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": "not_a_value" },
+    "input": { "renewal_mode": "not_a_value" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": "ON" },
+    "input": { "renewal_mode": "ON" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "subscription_query",
-    "input": { "auto_renew": " on" },
+    "input": { "renewal_mode": " on" },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
@@ -27795,9 +27795,9 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1 },
+    "input": { "renewal_mode": "none", "version": 1 },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1 }
+    "data": { "renewal_mode": "none", "version": 1 }
   },
   {
     "schema": "renewal",
@@ -27829,21 +27829,21 @@
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       },
       { "field": "version", "message": "Invalid input: expected number, received undefined" }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "colour": "red" },
+    "input": { "renewal_mode": "none", "version": 1, "colour": "red" },
     "ok": false,
     "issues": [{ "field": "(root)", "message": "Unrecognized key: \"colour\"" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "zeta": 1, "alpha": 2 },
+    "input": { "renewal_mode": "none", "version": 1, "zeta": 1, "alpha": 2 },
     "ok": false,
     "issues": [{ "field": "(root)", "message": "Unrecognized keys: \"zeta\", \"alpha\"" }]
   },
@@ -27853,125 +27853,125 @@
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": null, "version": 1 },
+    "input": { "renewal_mode": null, "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": true, "version": 1 },
+    "input": { "renewal_mode": true, "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": 1, "version": 1 },
+    "input": { "renewal_mode": 1, "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "x", "version": 1 },
+    "input": { "renewal_mode": "x", "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": [], "version": 1 },
+    "input": { "renewal_mode": [], "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": {}, "version": 1 },
+    "input": { "renewal_mode": {}, "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "on", "version": 1 },
+    "input": { "renewal_mode": "auto", "version": 1 },
     "ok": true,
-    "data": { "auto_renew": "on", "version": 1 }
+    "data": { "renewal_mode": "auto", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "unknown", "version": 1 },
+    "input": { "renewal_mode": "unknown", "version": 1 },
     "ok": true,
-    "data": { "auto_renew": "unknown", "version": 1 }
+    "data": { "renewal_mode": "unknown", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "not_a_value", "version": 1 },
+    "input": { "renewal_mode": "not_a_value", "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "ON", "version": 1 },
+    "input": { "renewal_mode": "ON", "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": " on", "version": 1 },
+    "input": { "renewal_mode": " on", "version": 1 },
     "ok": false,
     "issues": [
       {
-        "field": "auto_renew",
-        "message": "Invalid option: expected one of \"on\"|\"off\"|\"not_applicable\"|\"unknown\""
+        "field": "renewal_mode",
+        "message": "Invalid option: expected one of \"auto\"|\"manual\"|\"none\"|\"not_applicable\"|\"unknown\""
       }
     ]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": null },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": null },
     "ok": false,
     "issues": [
       { "field": "checked_at", "message": "Invalid input: expected string, received null" }
@@ -27979,7 +27979,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": true },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": true },
     "ok": false,
     "issues": [
       { "field": "checked_at", "message": "Invalid input: expected string, received boolean" }
@@ -27987,7 +27987,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": 1 },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": 1 },
     "ok": false,
     "issues": [
       { "field": "checked_at", "message": "Invalid input: expected string, received number" }
@@ -27995,7 +27995,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "x" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "x" },
     "ok": false,
     "issues": [
       {
@@ -28006,7 +28006,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": [] },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": [] },
     "ok": false,
     "issues": [
       { "field": "checked_at", "message": "Invalid input: expected string, received array" }
@@ -28014,7 +28014,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": {} },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": {} },
     "ok": false,
     "issues": [
       { "field": "checked_at", "message": "Invalid input: expected string, received object" }
@@ -28022,13 +28022,13 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-31" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-31" },
     "ok": true,
-    "data": { "auto_renew": "off", "checked_at": "2027-01-31", "version": 1 }
+    "data": { "renewal_mode": "none", "checked_at": "2027-01-31", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-02-29" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-02-29" },
     "ok": false,
     "issues": [
       {
@@ -28039,13 +28039,13 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2028-02-29" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2028-02-29" },
     "ok": true,
-    "data": { "auto_renew": "off", "checked_at": "2028-02-29", "version": 1 }
+    "data": { "renewal_mode": "none", "checked_at": "2028-02-29", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-13-01" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-13-01" },
     "ok": false,
     "issues": [
       {
@@ -28056,13 +28056,13 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "0000-01-01" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "0000-01-01" },
     "ok": true,
-    "data": { "auto_renew": "off", "checked_at": "0000-01-01", "version": 1 }
+    "data": { "renewal_mode": "none", "checked_at": "0000-01-01", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-1-1" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-1-1" },
     "ok": false,
     "issues": [
       {
@@ -28073,7 +28073,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": " 2027-01-01" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": " 2027-01-01" },
     "ok": false,
     "issues": [
       {
@@ -28084,25 +28084,25 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:00" },
     "ok": true,
-    "data": { "auto_renew": "off", "checked_at": "2027-01-01T10:00", "version": 1 }
+    "data": { "renewal_mode": "none", "checked_at": "2027-01-01T10:00", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00:59" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:00:59" },
     "ok": true,
-    "data": { "auto_renew": "off", "checked_at": "2027-01-01T10:00:59", "version": 1 }
+    "data": { "renewal_mode": "none", "checked_at": "2027-01-01T10:00:59", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00:60" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:00:60" },
     "ok": true,
-    "data": { "auto_renew": "off", "checked_at": "2027-01-01T10:00:60", "version": 1 }
+    "data": { "renewal_mode": "none", "checked_at": "2027-01-01T10:00:60", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T24:00" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T24:00" },
     "ok": false,
     "issues": [
       {
@@ -28113,7 +28113,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:60" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:60" },
     "ok": false,
     "issues": [
       {
@@ -28124,27 +28124,31 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00Z" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:00Z" },
     "ok": true,
-    "data": { "auto_renew": "off", "checked_at": "2027-01-01T10:00Z", "version": 1 }
+    "data": { "renewal_mode": "none", "checked_at": "2027-01-01T10:00Z", "version": 1 }
   },
   {
     "schema": "renewal",
     "input": {
-      "auto_renew": "off",
+      "renewal_mode": "none",
       "version": 1,
       "checked_at": "2027-01-01T10:00:00.123456789+08:00"
     },
     "ok": true,
     "data": {
-      "auto_renew": "off",
+      "renewal_mode": "none",
       "checked_at": "2027-01-01T10:00:00.123456789+08:00",
       "version": 1
     }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00:00.1234567891Z" },
+    "input": {
+      "renewal_mode": "none",
+      "version": 1,
+      "checked_at": "2027-01-01T10:00:00.1234567891Z"
+    },
     "ok": false,
     "issues": [
       {
@@ -28155,7 +28159,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00+24:00" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:00+24:00" },
     "ok": false,
     "issues": [
       {
@@ -28166,13 +28170,13 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00-00:00" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:00-00:00" },
     "ok": true,
-    "data": { "auto_renew": "off", "checked_at": "2027-01-01T10:00-00:00", "version": 1 }
+    "data": { "renewal_mode": "none", "checked_at": "2027-01-01T10:00-00:00", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00+05:60" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:00+05:60" },
     "ok": false,
     "issues": [
       {
@@ -28183,7 +28187,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01t10:00z" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01t10:00z" },
     "ok": false,
     "issues": [
       {
@@ -28194,7 +28198,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "2027-01-01T10:00.5Z" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "2027-01-01T10:00.5Z" },
     "ok": false,
     "issues": [
       {
@@ -28205,7 +28209,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": "" },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": "" },
     "ok": false,
     "issues": [
       {
@@ -28216,7 +28220,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "checked_at": 12 },
+    "input": { "renewal_mode": "none", "version": 1, "checked_at": 12 },
     "ok": false,
     "issues": [
       { "field": "checked_at", "message": "Invalid input: expected string, received number" }
@@ -28224,86 +28228,86 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": null },
+    "input": { "renewal_mode": "none", "version": 1, "note": null },
     "ok": false,
     "issues": [{ "field": "note", "message": "Invalid input: expected string, received null" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": true },
+    "input": { "renewal_mode": "none", "version": 1, "note": true },
     "ok": false,
     "issues": [{ "field": "note", "message": "Invalid input: expected string, received boolean" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": 1 },
+    "input": { "renewal_mode": "none", "version": 1, "note": 1 },
     "ok": false,
     "issues": [{ "field": "note", "message": "Invalid input: expected string, received number" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": "x" },
+    "input": { "renewal_mode": "none", "version": 1, "note": "x" },
     "ok": true,
-    "data": { "auto_renew": "off", "note": "x", "version": 1 }
+    "data": { "renewal_mode": "none", "note": "x", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": [] },
+    "input": { "renewal_mode": "none", "version": 1, "note": [] },
     "ok": false,
     "issues": [{ "field": "note", "message": "Invalid input: expected string, received array" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": {} },
+    "input": { "renewal_mode": "none", "version": 1, "note": {} },
     "ok": false,
     "issues": [{ "field": "note", "message": "Invalid input: expected string, received object" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": "" },
+    "input": { "renewal_mode": "none", "version": 1, "note": "" },
     "ok": true,
-    "data": { "auto_renew": "off", "note": "", "version": 1 }
+    "data": { "renewal_mode": "none", "note": "", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": " " },
+    "input": { "renewal_mode": "none", "version": 1, "note": " " },
     "ok": true,
-    "data": { "auto_renew": "off", "note": " ", "version": 1 }
+    "data": { "renewal_mode": "none", "note": " ", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": "  x  " },
+    "input": { "renewal_mode": "none", "version": 1, "note": "  x  " },
     "ok": true,
-    "data": { "auto_renew": "off", "note": "  x  ", "version": 1 }
+    "data": { "renewal_mode": "none", "note": "  x  ", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": "　全角空白　" },
+    "input": { "renewal_mode": "none", "version": 1, "note": "　全角空白　" },
     "ok": true,
-    "data": { "auto_renew": "off", "note": "　全角空白　", "version": 1 }
+    "data": { "renewal_mode": "none", "note": "　全角空白　", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": "﻿bom" },
+    "input": { "renewal_mode": "none", "version": 1, "note": "﻿bom" },
     "ok": true,
-    "data": { "auto_renew": "off", "note": "﻿bom", "version": 1 }
+    "data": { "renewal_mode": "none", "note": "﻿bom", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": { "$rep": "a", "n": 1000 } },
+    "input": { "renewal_mode": "none", "version": 1, "note": { "$rep": "a", "n": 1000 } },
     "ok": true,
-    "data": { "auto_renew": "off", "note": { "$rep": "a", "n": 1000 }, "version": 1 }
+    "data": { "renewal_mode": "none", "note": { "$rep": "a", "n": 1000 }, "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": { "$rep": "a", "n": 1001 } },
+    "input": { "renewal_mode": "none", "version": 1, "note": { "$rep": "a", "n": 1001 } },
     "ok": false,
     "issues": [{ "field": "note", "message": "Too big: expected string to have <=1000 characters" }]
   },
   {
     "schema": "renewal",
     "input": {
-      "auto_renew": "off",
+      "renewal_mode": "none",
       "version": 1,
       "note": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },
@@ -28312,43 +28316,43 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": { "$rep": "😀", "n": 1000 } },
+    "input": { "renewal_mode": "none", "version": 1, "note": { "$rep": "😀", "n": 1000 } },
     "ok": true,
-    "data": { "auto_renew": "off", "note": { "$rep": "😀", "n": 1000 }, "version": 1 }
+    "data": { "renewal_mode": "none", "note": { "$rep": "😀", "n": 1000 }, "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": { "$rep": "😀", "n": 1001 } },
+    "input": { "renewal_mode": "none", "version": 1, "note": { "$rep": "😀", "n": 1001 } },
     "ok": false,
     "issues": [{ "field": "note", "message": "Too big: expected string to have <=1000 characters" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": { "$rep": " ", "n": 1001 } },
+    "input": { "renewal_mode": "none", "version": 1, "note": { "$rep": " ", "n": 1001 } },
     "ok": false,
     "issues": [{ "field": "note", "message": "Too big: expected string to have <=1000 characters" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": { "$rep": "a", "n": 1000 } },
+    "input": { "renewal_mode": "none", "version": 1, "note": { "$rep": "a", "n": 1000 } },
     "ok": true,
-    "data": { "auto_renew": "off", "note": { "$rep": "a", "n": 1000 }, "version": 1 }
+    "data": { "renewal_mode": "none", "note": { "$rep": "a", "n": 1000 }, "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": { "$rep": "a", "n": 1001 } },
+    "input": { "renewal_mode": "none", "version": 1, "note": { "$rep": "a", "n": 1001 } },
     "ok": false,
     "issues": [{ "field": "note", "message": "Too big: expected string to have <=1000 characters" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "note": null },
+    "input": { "renewal_mode": "none", "version": 1, "note": null },
     "ok": false,
     "issues": [{ "field": "note", "message": "Invalid input: expected string, received null" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off" },
+    "input": { "renewal_mode": "none" },
     "ok": false,
     "issues": [
       { "field": "version", "message": "Invalid input: expected number, received undefined" }
@@ -28356,13 +28360,13 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": null },
+    "input": { "renewal_mode": "none", "version": null },
     "ok": false,
     "issues": [{ "field": "version", "message": "Invalid input: expected number, received null" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": true },
+    "input": { "renewal_mode": "none", "version": true },
     "ok": false,
     "issues": [
       { "field": "version", "message": "Invalid input: expected number, received boolean" }
@@ -28370,79 +28374,79 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1 },
+    "input": { "renewal_mode": "none", "version": 1 },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1 }
+    "data": { "renewal_mode": "none", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": "x" },
+    "input": { "renewal_mode": "none", "version": "x" },
     "ok": false,
     "issues": [{ "field": "version", "message": "Invalid input: expected number, received string" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": [] },
+    "input": { "renewal_mode": "none", "version": [] },
     "ok": false,
     "issues": [{ "field": "version", "message": "Invalid input: expected number, received array" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": {} },
+    "input": { "renewal_mode": "none", "version": {} },
     "ok": false,
     "issues": [{ "field": "version", "message": "Invalid input: expected number, received object" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 0 },
+    "input": { "renewal_mode": "none", "version": 0 },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 0 }
+    "data": { "renewal_mode": "none", "version": 0 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1 },
+    "input": { "renewal_mode": "none", "version": 1 },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1 }
+    "data": { "renewal_mode": "none", "version": 1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": -1 },
+    "input": { "renewal_mode": "none", "version": -1 },
     "ok": true,
-    "data": { "auto_renew": "off", "version": -1 }
+    "data": { "renewal_mode": "none", "version": -1 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1.5 },
+    "input": { "renewal_mode": "none", "version": 1.5 },
     "ok": false,
     "issues": [{ "field": "version", "message": "Invalid input: expected int, received number" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 365 },
+    "input": { "renewal_mode": "none", "version": 365 },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 365 }
+    "data": { "renewal_mode": "none", "version": 365 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 366 },
+    "input": { "renewal_mode": "none", "version": 366 },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 366 }
+    "data": { "renewal_mode": "none", "version": 366 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 9007199254740991 },
+    "input": { "renewal_mode": "none", "version": 9007199254740991 },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 9007199254740991 }
+    "data": { "renewal_mode": "none", "version": 9007199254740991 }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 9007199254740992 },
+    "input": { "renewal_mode": "none", "version": 9007199254740992 },
     "ok": false,
     "issues": [{ "field": "version", "message": "Too big: expected int to be <=9007199254740991" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": -9007199254740992 },
+    "input": { "renewal_mode": "none", "version": -9007199254740992 },
     "ok": false,
     "issues": [
       { "field": "version", "message": "Too small: expected int to be >=-9007199254740991" }
@@ -28450,19 +28454,19 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": "1" },
+    "input": { "renewal_mode": "none", "version": "1" },
     "ok": false,
     "issues": [{ "field": "version", "message": "Invalid input: expected number, received string" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1e21 },
+    "input": { "renewal_mode": "none", "version": 1e21 },
     "ok": false,
     "issues": [{ "field": "version", "message": "Too big: expected int to be <=9007199254740991" }]
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": null },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": null },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Invalid input: expected string, received null" }
@@ -28470,7 +28474,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": true },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": true },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Invalid input: expected string, received boolean" }
@@ -28478,7 +28482,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": 1 },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": 1 },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Invalid input: expected string, received number" }
@@ -28486,13 +28490,13 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": "x" },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": "x" },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": "x" }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": "x" }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": [] },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": [] },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Invalid input: expected string, received array" }
@@ -28500,7 +28504,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": {} },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": {} },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Invalid input: expected string, received object" }
@@ -28508,43 +28512,43 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": "" },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": "" },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": "" }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": "" }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": " " },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": " " },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": " " }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": " " }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": "  x  " },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": "  x  " },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": "  x  " }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": "  x  " }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": "　全角空白　" },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": "　全角空白　" },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": "　全角空白　" }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": "　全角空白　" }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": "﻿bom" },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": "﻿bom" },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": "﻿bom" }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": "﻿bom" }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "a", "n": 200 } },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "a", "n": 200 } },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "a", "n": 200 } }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "a", "n": 200 } }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "a", "n": 201 } },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "a", "n": 201 } },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Too big: expected string to have <=200 characters" }
@@ -28553,7 +28557,7 @@
   {
     "schema": "renewal",
     "input": {
-      "auto_renew": "off",
+      "renewal_mode": "none",
       "version": 1,
       "request_id": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },
@@ -28564,13 +28568,13 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "😀", "n": 200 } },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "😀", "n": 200 } },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "😀", "n": 200 } }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "😀", "n": 200 } }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "😀", "n": 201 } },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "😀", "n": 201 } },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Too big: expected string to have <=200 characters" }
@@ -28578,7 +28582,7 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": { "$rep": " ", "n": 201 } },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": " ", "n": 201 } },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Too big: expected string to have <=200 characters" }
@@ -28586,13 +28590,13 @@
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "a", "n": 200 } },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "a", "n": 200 } },
     "ok": true,
-    "data": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "a", "n": 200 } }
+    "data": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "a", "n": 200 } }
   },
   {
     "schema": "renewal",
-    "input": { "auto_renew": "off", "version": 1, "request_id": { "$rep": "a", "n": 201 } },
+    "input": { "renewal_mode": "none", "version": 1, "request_id": { "$rep": "a", "n": 201 } },
     "ok": false,
     "issues": [
       { "field": "request_id", "message": "Too big: expected string to have <=200 characters" }

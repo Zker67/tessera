@@ -226,7 +226,7 @@ func TestMCP(t *testing.T) {
 		call(t, writer, "create_record", "type", "links", "data", jscompat.Obj("service_id", id(svc), "kind", "cancel",
 			"label", "取消续费", "url", "https://example.com/cancel"))
 		sub := call(t, writer, "create_record", "type", "subscriptions", "data", jscompat.Obj("service_id", id(svc),
-			"usage_status", "active", "auto_renew", "on", "end_at", "2099-12-31"))
+			"usage_status", "active", "renewal_mode", "auto", "end_at", "2099-12-31"))
 		links := call(t, reader, "get_service_links", "subscription_id", id(sub))
 		var cancelURL any
 		for _, l := range items(links.data, "links") {
@@ -235,12 +235,12 @@ func TestMCP(t *testing.T) {
 			}
 		}
 		expectEqual(t, "cancel url", cancelURL, "https://example.com/cancel")
-		r := call(t, writer, "set_renewal_status", "subscription_id", id(sub), "auto_renew", "off", "version", 1, "note", "用户已在官网关闭")
+		r := call(t, writer, "set_renewal_status", "subscription_id", id(sub), "renewal_mode", "none", "version", 1, "note", "用户已在官网关闭")
 		expectEqual(t, "vendor_action_performed", get(r.data, "vendor_action_performed"), false)
 		if !strings.Contains(get(r.data, "note").(string), "没有向服务商执行任何取消操作") {
 			t.Fatal(get(r.data, "note"))
 		}
-		expectEqual(t, "auto_renew", get(r.data, "record.auto_renew"), "off")
+		expectEqual(t, "renewal_mode", get(r.data, "record.renewal_mode"), "none")
 		detail := call(t, reader, "get_subscription", "id", id(sub))
 		expectEqual(t, "availability", get(detail.data, "subscription.availability"), "available")
 	})

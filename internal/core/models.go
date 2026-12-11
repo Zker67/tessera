@@ -89,8 +89,8 @@ type Subscription struct {
 	ParentSubscriptionID *string `json:"parent_subscription_id"`
 	ParentDependency     string  `json:"parent_dependency"`
 	UsageStatus          string  `json:"usage_status"`
-	AutoRenew            string  `json:"auto_renew"`
-	AutoRenewCheckedAt   *string `json:"auto_renew_checked_at"`
+	RenewalMode          string  `json:"renewal_mode"`
+	RenewalCheckedAt     *string `json:"renewal_checked_at"`
 	CreditBased          string  `json:"credit_based"`
 	ClaimDeadline        *string `json:"claim_deadline"`
 	ActivationDeadline   *string `json:"activation_deadline"`

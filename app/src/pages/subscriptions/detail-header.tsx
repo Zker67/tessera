@@ -8,6 +8,7 @@ import {
   CircleX,
   ExternalLink,
   Gauge,
+  HandCoins,
   Layers,
   MoreHorizontal,
   Repeat,
@@ -33,12 +34,13 @@ import { localDate } from "@/lib/format";
 import { label } from "@/lib/labels";
 import { useOverlay } from "@/lib/overlay";
 import { archiveRecord, restoreRecord } from "@/lib/records";
+import { renews } from "@/lib/renewal";
 import { notifyError } from "@/lib/queries";
 import { openExternal } from "@/lib/system";
-import type { Link, SubscriptionDetail, SubscriptionView } from "@/lib/types";
+import type { Link, RenewalMode, SubscriptionDetail, SubscriptionView } from "@/lib/types";
 import { BalanceDialog } from "./detail-balances";
 
-// 详情头部：徽标（可用性、使用状态、续费状态、所属 Pass、已归档）、常用操作一排、「更多」菜单。
+// 详情头部：徽标（可用性、使用状态、续费方式、所属 Pass、已归档）、常用操作一排、「更多」菜单。
 // 常用操作（.ui/components.md）：功能入口、管理 / 账单、取消入口、关闭续费，另加「已付款」（Subnook SD7）。
 // 没有对应入口时置灰，tooltip 写「未记录」。关闭续费只改本系统记录，提示里可以撤销。
 
@@ -50,11 +52,13 @@ const AVAILABILITY: Record<string, { tone: BadgeTone; icon: LucideIcon }> = {
   unknown: { tone: "neutral", icon: ShieldQuestion },
 };
 
-const RENEW_TEXT: Record<string, string> = {
-  on: "续费开启",
-  off: "续费已关闭",
-  not_applicable: "无需续费",
-  unknown: "续费未知",
+/** 续费方式徽标：自动续费是循环，手动续费是自己付钱，不再续费划掉循环；不知道时提示核对。 */
+const RENEW_BADGE: Record<RenewalMode, { tone: BadgeTone; icon: LucideIcon }> = {
+  auto: { tone: "neutral", icon: Repeat },
+  manual: { tone: "neutral", icon: HandCoins },
+  none: { tone: "neutral", icon: RepeatOff },
+  not_applicable: { tone: "neutral", icon: RepeatOff },
+  unknown: { tone: "warn", icon: Repeat },
 };
 
 export function DetailBadges({ sub }: { sub: SubscriptionView }) {
@@ -73,10 +77,10 @@ export function DetailBadges({ sub }: { sub: SubscriptionView }) {
       </Tip>
       <Badge icon={Activity}>{label("usage_status", sub.usage_status)}</Badge>
       <Badge
-        icon={sub.auto_renew === "off" ? RepeatOff : Repeat}
-        tone={sub.auto_renew === "unknown" ? "warn" : "neutral"}
+        icon={(RENEW_BADGE[sub.renewal_mode] ?? RENEW_BADGE.unknown).icon}
+        tone={(RENEW_BADGE[sub.renewal_mode] ?? RENEW_BADGE.unknown).tone}
       >
-        {RENEW_TEXT[sub.auto_renew] ?? label("auto_renew", sub.auto_renew)}
+        {label("renewal_mode", sub.renewal_mode)}
       </Badge>
       {sub.parent && (
         <Badge icon={Layers}>
@@ -128,7 +132,9 @@ export function DetailActions({ detail }: { detail: SubscriptionDetail }) {
           label="关闭续费"
           tone="danger"
           disabledTip={
-            sub.auto_renew === "on" ? undefined : `${RENEW_TEXT[sub.auto_renew]}，不需要关闭`
+            renews(sub.renewal_mode)
+              ? undefined
+              : `${label("renewal_mode", sub.renewal_mode)}，不需要关闭`
           }
           pending={renewalPending}
           onClick={() => {

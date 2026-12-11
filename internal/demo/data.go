@@ -35,7 +35,7 @@ type seedSub struct {
 	Account                                                          string // seedAccounts 的键，空表示没有账号
 	Category                                                         string
 	Tags                                                             []string
-	Usage, AutoRenew, Source                                         string
+	Usage, RenewalMode, Source                                       string
 	Amount, Currency                                                 string
 	Cycle                                                            string
 	StartAt, EndAt, NextChargeAt, CancelDeadline, ActivationDeadline string
@@ -62,7 +62,7 @@ var seedCategories = []string{"AI 工具", "开发", "设计", "存储", "影音
 var seedSubscriptions = []seedSub{
 	{
 		Key: "lumen", Service: "Lumen AI", Plan: "Pro", Account: "work", Category: "AI 工具",
-		Tags: []string{"写作", "代码", "翻译"}, Usage: "active", AutoRenew: "on", Source: "self_purchase",
+		Tags: []string{"写作", "代码", "翻译"}, Usage: "active", RenewalMode: "auto", Source: "self_purchase",
 		Amount: "20.00", Currency: "USD", Cycle: "monthly", StartAt: "2025-03-05", NextChargeAt: "2026-11-05", Credit: "yes",
 		Ents: []seedEnt{
 			{Name: "高级模型消息", Unit: "条", Kind: "periodic", Grant: 2000, Refresh: "subscription_cycle", RefreshAt: "2026-11-05", Rollover: "none",
@@ -79,7 +79,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "northwind", Service: "Northwind Dev Pass", Plan: "年度 Pass", Account: "me", Category: "开发",
-		Tags: []string{"权益包"}, Usage: "active", AutoRenew: "off", Source: "bundle_pass",
+		Tags: []string{"权益包"}, Usage: "active", RenewalMode: "none", Source: "bundle_pass",
 		Amount: "199.00", Currency: "USD", Cycle: "yearly", StartAt: "2025-11-15", EndAt: "2026-11-15", Credit: "no",
 		Links: []seedLink{
 			{"feature", "Pass 权益页", "https://northwind.example/pass"},
@@ -90,7 +90,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "codewell", Service: "Codewell Copilot", Plan: "Pass 附带", Account: "me", Category: "开发",
-		Tags: []string{"代码"}, Usage: "active", AutoRenew: "not_applicable", Source: "bundle_pass",
+		Tags: []string{"代码"}, Usage: "active", RenewalMode: "not_applicable", Source: "bundle_pass",
 		Amount: "0", Currency: "USD", Cycle: "not_applicable", StartAt: "2025-11-15", EndAt: "2026-11-15", Credit: "unknown",
 		Parent: "northwind",
 		Links: []seedLink{
@@ -101,7 +101,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "framely", Service: "Framely Design", Plan: "Pro", Account: "work", Category: "设计",
-		Tags: []string{"UI", "原型"}, Usage: "active", AutoRenew: "on", Source: "self_purchase",
+		Tags: []string{"UI", "原型"}, Usage: "active", RenewalMode: "auto", Source: "self_purchase",
 		Amount: "12.99", Currency: "USD", Cycle: "monthly", StartAt: "2025-01-28", NextChargeAt: "2026-11-28", Credit: "no",
 		Ents: []seedEnt{
 			{Name: "编辑席位", Unit: "席", Kind: "capacity", Grant: 1, Refresh: "not_applicable", Rollover: "none",
@@ -115,7 +115,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "pixa", Service: "Pixa Studio", Plan: "Creator", Account: "me", Category: "AI 工具",
-		Tags: []string{"图像", "视频"}, Usage: "active", AutoRenew: "on", Source: "self_purchase",
+		Tags: []string{"图像", "视频"}, Usage: "active", RenewalMode: "auto", Source: "self_purchase",
 		Amount: "30.00", Currency: "USD", Cycle: "monthly", StartAt: "2026-05-09", NextChargeAt: "2026-12-09", Credit: "yes",
 		Ents: []seedEnt{
 			{Name: "生成积分", Unit: "积分", Kind: "periodic", Grant: 3000, Refresh: "subscription_cycle", RefreshAt: "2026-12-09",
@@ -135,7 +135,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "cloudnest", Service: "Cloudnest", Plan: "2TB", Account: "family", Category: "存储",
-		Tags: []string{"备份", "相册"}, Usage: "active", AutoRenew: "on", Source: "self_purchase",
+		Tags: []string{"备份", "相册"}, Usage: "active", RenewalMode: "auto", Source: "self_purchase",
 		Amount: "68.00", Currency: "CNY", Cycle: "monthly", StartAt: "2023-02-12", NextChargeAt: "2026-11-12", Credit: "no",
 		Ents: []seedEnt{
 			{Name: "存储空间", Unit: "GB", Kind: "capacity", Grant: 2048, Refresh: "not_applicable", Rollover: "none",
@@ -149,7 +149,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "vexa", Service: "Vexa Music", Plan: "家庭版", Account: "family", Category: "影音",
-		Tags: []string{"音乐"}, Usage: "active", AutoRenew: "on", Source: "self_purchase",
+		Tags: []string{"音乐"}, Usage: "active", RenewalMode: "auto", Source: "self_purchase",
 		Amount: "15.00", Currency: "CNY", Cycle: "monthly", StartAt: "2022-08-18", NextChargeAt: "2026-11-18", Credit: "no",
 		Ents: []seedEnt{
 			{Name: "家庭成员", Unit: "人", Kind: "capacity", Grant: 6, Refresh: "not_applicable", Rollover: "none",
@@ -160,7 +160,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "inkpad", Service: "Inkpad Notes", Plan: "年度会员", Account: "me", Category: "效率",
-		Tags: []string{"笔记"}, Usage: "active", AutoRenew: "on", Source: "self_purchase",
+		Tags: []string{"笔记"}, Usage: "active", RenewalMode: "manual", Source: "self_purchase",
 		Amount: "123.00", Currency: "CNY", Cycle: "yearly", StartAt: "2024-12-01", NextChargeAt: "2026-12-01", Credit: "no",
 		Ents: []seedEnt{{Name: "AI 摘要", Unit: "次", Kind: "unknown", Refresh: "unknown", Rollover: "unknown"}},
 		Links: []seedLink{
@@ -172,7 +172,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "quill", Service: "Quill Writer", Plan: "Pro 试用", Account: "me", Category: "AI 工具",
-		Tags: []string{"写作"}, Usage: "trial", AutoRenew: "on", Source: "trial",
+		Tags: []string{"写作"}, Usage: "trial", RenewalMode: "auto", Source: "trial",
 		Amount: "12.00", Currency: "USD", Cycle: "monthly", StartAt: "2026-10-24", EndAt: "2026-11-07",
 		NextChargeAt: "2026-11-07", CancelDeadline: "2026-11-07", Credit: "no",
 		Ents: []seedEnt{{Name: "AI 改写", Kind: "unlimited", Refresh: "not_applicable", Rollover: "none"}},
@@ -184,21 +184,21 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "orbit", Service: "Orbit VPN", Plan: "两年码", Category: "网络",
-		Tags: []string{"网络"}, Usage: "pending_activation", AutoRenew: "not_applicable", Source: "gift",
+		Tags: []string{"网络"}, Usage: "pending_activation", RenewalMode: "not_applicable", Source: "gift",
 		Cycle: "one_time", ActivationDeadline: "2026-11-20", Credit: "no",
 		Links:    []seedLink{{"feature", "兑换页", "https://orbit.example/redeem"}},
 		UseCases: []string{"出差网络"}, Notes: "朋友赠送的兑换码，激活后两年有效",
 	},
 	{
 		Key: "tally", Service: "Tally Sheets", Plan: "Team", Account: "work", Category: "效率",
-		Tags: []string{"表格"}, Usage: "active", AutoRenew: "unknown", Source: "unknown",
+		Tags: []string{"表格"}, Usage: "active", RenewalMode: "unknown", Source: "unknown",
 		Cycle: "unknown", StartAt: "2024-04-01", EndAt: "2026-10-01", Credit: "no",
 		Legacy:   [3]string{"8.00", "USD", "https://tally.example/team"},
 		UseCases: []string{"团队排期表"},
 	},
 	{
 		Key: "echo", Service: "Echo Transcribe", Plan: "Basic", Account: "me", Category: "AI 工具",
-		Tags: []string{"语音"}, Usage: "active", AutoRenew: "on", Source: "self_purchase",
+		Tags: []string{"语音"}, Usage: "active", RenewalMode: "auto", Source: "self_purchase",
 		Currency: "USD", Cycle: "monthly", StartAt: "2026-02-14", Credit: "yes",
 		Ents: []seedEnt{
 			{Name: "转写时长", Unit: "分钟", Kind: "periodic", Grant: 300, Refresh: "calendar_month", RefreshAt: "2026-12-01", Rollover: "none",
@@ -209,7 +209,7 @@ var seedSubscriptions = []seedSub{
 	},
 	{
 		Key: "reel", Service: "Reelbox", Plan: "标准版", Account: "family", Category: "影音",
-		Tags: []string{"视频"}, Usage: "expired", AutoRenew: "off", Source: "self_purchase",
+		Tags: []string{"视频"}, Usage: "expired", RenewalMode: "none", Source: "self_purchase",
 		Amount: "25.00", Currency: "CNY", Cycle: "monthly", StartAt: "2025-06-01", EndAt: "2026-09-30", Credit: "no",
 		Links:    []seedLink{{"feature", "打开", "https://reelbox.example"}},
 		UseCases: []string{"周末看剧"}, HistoryAnchor: "2026-08-30", HistoryCount: 3,

@@ -37,7 +37,7 @@ import { dayTitle } from "./calendar-dates";
 
 // 选中日期的明细（.ui/components.md「日明细」）：标题「12 月 5 日 星期六」，没有账单时一行空态；
 // 每条：服务图标 + 名称 + 状态胶囊（说明在悬停里）+ 原币金额与「≈ CN¥xx」，点卡片进订阅详情。
-// 已过扣费日、待确认、今天的下次扣费日可以就地「已付款」「这期没扣」（复用 components/charge 的两个面板）。
+// 已过扣费日、待确认、今天的下次扣费 / 付款日可以就地「已付款」「这期没扣」（复用 components/charge 的两个面板）。
 // 桌面右栏另有「本月待付」速览，点一行选中那一天。
 
 const STATUS_ICON: Record<EntryStatus["key"], LucideIcon> = {
@@ -46,6 +46,7 @@ const STATUS_ICON: Record<EntryStatus["key"], LucideIcon> = {
   paid: CircleCheck,
   pending: CircleDashed,
   manual: HandCoins,
+  planned: HandCoins,
   unconfirmed: CircleHelp,
   overdue: CircleAlert,
   refund: Undo2,
@@ -234,7 +235,7 @@ function EntryActions({
           onClick={() => setDialog("skip")}
           className="flex-1 desk:flex-none"
         >
-          这期没扣
+          {entry.renewal_mode === "manual" ? "这期没付" : "这期没扣"}
         </Button>
       )}
       {paid && (
@@ -295,6 +296,13 @@ export function MonthUnpaid({
   }
   const items = unpaidEntries(data);
   const remaining = summaryView(data.summary.remaining);
+  const planned = summaryView(data.summary.planned);
+  const plannedText =
+    planned.kind === "converted"
+      ? planned.text
+      : planned.kind === "lines"
+        ? planned.lines.join(" · ")
+        : null;
   const total =
     remaining.kind === "converted"
       ? remaining.text
@@ -312,7 +320,7 @@ export function MonthUnpaid({
             content={
               remaining.kind !== "none" && remaining.missing.length > 0
                 ? `不含未确认的；未含 ${remaining.missing.join("、")}（缺汇率）`
-                : "已过扣费日 + 预计扣费，不含续费状态未知的"
+                : `已过扣费日 + 预计扣费 + 计划支出，不含续费方式未知的${plannedText ? `；其中计划支出 ${plannedText}` : ""}`
             }
             side="left"
           >
@@ -353,9 +361,9 @@ export function MonthUnpaid({
                 />
                 <span className="min-w-0 flex-1 truncate text-[13.5px]">{e.title}</span>
                 {e.kind === "overdue" && (
-                  <Tip content="已过扣费日" side="top">
+                  <Tip content={entryStatus(e).label} side="top">
                     <span
-                      aria-label="已过扣费日"
+                      aria-label={entryStatus(e).label}
                       className="size-1.5 shrink-0 rounded-full bg-red"
                     />
                   </Tip>

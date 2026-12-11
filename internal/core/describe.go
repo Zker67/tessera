@@ -63,7 +63,7 @@ func DescribeAll() *Description {
 		EntityTypes: types,
 		Enums: jscompat.Obj(
 			"usage_status", stringList(UsageStatusValues),
-			"auto_renew", stringList(AutoRenewValues),
+			"renewal_mode", stringList(RenewalModeValues),
 			"validity_kind", stringList(ValidityKindValues),
 			"source_type", stringList(SourceTypeValues),
 			"parent_dependency", stringList(ParentDependencyValues),

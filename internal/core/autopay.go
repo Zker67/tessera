@@ -10,7 +10,8 @@ import (
 //
 //   - 往回补：填了开始日期（start_at，没有就用 activated_at）的订阅，从开始日期按周期一期一期补到
 //     下次扣费日之前（不知道下次扣费日时补到结束日期之前；都不知道且正在使用时补到今天）。
-//   - 往后记：自动续费开着（auto_renew = on）的订阅，扣费日一过就记一笔，并把下次扣费日推进到今天之后。
+//   - 往后记：自动续费（renewal_mode = auto）的订阅，扣费日一过就记一笔，并把下次扣费日推进到今天之后。
+//     手动续费（manual）不自动记账，等用户确认付款（SV12）。
 //   - 自动记的付款 confirmation = auto，计入实付；被修改后变成 user_confirmed，系统不再动它；
 //     被删除后写入 auto_payment_skips，这一期不再补回。
 //   - 某一期已经有其他付款（手动记的、导入的）就跳过；自动记录与之重叠时删掉自动记录。
@@ -99,7 +100,7 @@ func AutoChargeEnabled(sub *Subscription) bool {
 	if _, _, ok := autoCycle(sub); !ok {
 		return false
 	}
-	if sub.AutoRenew != "on" || !forwardStatus(sub.UsageStatus) {
+	if sub.RenewalMode != RenewalAuto || !forwardStatus(sub.UsageStatus) {
 		return false
 	}
 	return forwardPrice(sub) != nil
@@ -426,7 +427,7 @@ func (s *autoState) advanceOnly(sub *Subscription, serviceArchived *string) (*st
 	if truthy(sub.ArchivedAt) || truthy(serviceArchived) || !truthy(sub.NextChargeAt) {
 		return nil, nil
 	}
-	if sub.AutoRenew != "on" || !forwardStatus(sub.UsageStatus) {
+	if sub.RenewalMode != RenewalAuto || !forwardStatus(sub.UsageStatus) {
 		return nil, nil
 	}
 	months, ok := CycleMonths(sub.BillingCycle, sub.BillingCycleMonths)

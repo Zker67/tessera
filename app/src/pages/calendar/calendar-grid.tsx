@@ -107,6 +107,10 @@ export function CalendarGrid({
         <div className="flex flex-wrap gap-x-5 gap-y-1 pl-1">
           <SummaryStat label="合计" summary={data?.summary.total} />
           <SummaryStat label="已付" summary={data?.summary.paid} />
+          {/* 手动续费的计划支出单独列出（RULE-007），没有时不占位 */}
+          {data && data.summary.planned.totals.length > 0 && (
+            <SummaryStat label="计划支出" summary={data.summary.planned} />
+          )}
         </div>
 
         <div

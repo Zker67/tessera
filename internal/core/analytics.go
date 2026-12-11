@@ -9,8 +9,8 @@ import (
 
 // ---------- 24 个月深度统计（SV10） ----------
 //
-// 每个月 = 当月已确认付款（含自动记账，减退款）+ 当月从今天起按周期展开的预计扣费（已付覆盖期去重）。
-// 过去的月份只有已付；本月两者都有；未来的月份只有预计。分类、订阅、币种三种拆分都由这里算好，
+// 每个月 = 当月已确认付款（含自动记账，减退款）+ 当月从今天起按周期展开的预计自动扣费和手动续费计划支出
+// （已付覆盖期去重）。过去的月份只有已付；本月都有；未来的月份只有预计和计划。分类、订阅、币种三种拆分都由这里算好，
 // 客户端只渲染。换算按订阅分别进行，缺汇率的订阅不计入换算合计和占比（列入 missing_rates）。
 
 // AnalyticsQuery 是统计查询条件。
@@ -41,9 +41,10 @@ type AnalyticsSubscription struct {
 	Totals         []CurrencyTotal  `json:"totals"`
 	Converted      *ConvertedAmount `json:"converted"`
 	Percent        *float64         `json:"percent"`
-	// Paid / Projected：这段时间里有已付部分 / 有预计部分
+	// Paid / Projected / Planned：这段时间里有已付部分 / 有预计自动扣费 / 有手动续费计划支出
 	Paid      bool `json:"paid"`
 	Projected bool `json:"projected"`
+	Planned   bool `json:"planned"`
 	ServiceVisual
 }
 
@@ -61,6 +62,7 @@ type AnalyticsBreakdown struct {
 	To             string                  `json:"to"`
 	Paid           MoneySummary            `json:"paid"`
 	Projected      MoneySummary            `json:"projected"`
+	Planned        MoneySummary            `json:"planned"`
 	Total          MoneySummary            `json:"total"`
 	ByCategory     []AnalyticsCategory     `json:"by_category"`
 	BySubscription []AnalyticsSubscription `json:"by_subscription"`
@@ -122,7 +124,7 @@ func GetSpendingAnalytics(c *Ctx, q AnalyticsQuery) (*SpendingAnalytics, error) 
 		return nil, err
 	}
 	out := &SpendingAnalytics{
-		Description: "每个月 = 当月已确认付款（含自动记账，减退款）+ 当月从今天起按周期展开的预计自动续费（已付覆盖期去重）；未来一年 = 今天起到明年同一天的前一天。缺汇率的订阅不计入换算合计与占比",
+		Description: "每个月 = 当月已确认付款（含自动记账，减退款）+ 当月从今天起按周期展开的预计自动扣费和手动续费计划支出（已付覆盖期去重，planned 为计划支出部分）；未来一年 = 今天起到明年同一天的前一天。缺汇率的订阅不计入换算合计与占比",
 		Today:       d.today.String(),
 		Months:      []AnalyticsMonth{},
 	}
@@ -153,21 +155,23 @@ func GetSpendingAnalytics(c *Ctx, q AnalyticsQuery) (*SpendingAnalytics, error) 
 	return out, nil
 }
 
-// breakdown 计算 [from, to] 的已付、预计和三种拆分。
+// breakdown 计算 [from, to] 的已付、预计扣费、计划支出和三种拆分。
 func (d *spendingData) breakdown(from, to PlainDate, target string) (*AnalyticsBreakdown, error) {
 	paid, err := d.paidIn(from, to)
 	if err != nil {
 		return nil, err
 	}
-	projected := map[string]*currencySums{}
+	projected, planned := map[string]*currencySums{}, map[string]*currencySums{}
 	if to.Compare(d.today) >= 0 {
 		start := from
 		if start.Compare(d.today) < 0 {
 			start = d.today
 		}
-		if projected, _, err = d.projectedIn(start, to); err != nil {
+		proj, err := d.projectedIn(start, to)
+		if err != nil {
 			return nil, err
 		}
+		projected, planned = proj.scheduled, proj.planned
 	}
 	out := &AnalyticsBreakdown{
 		From: from.String(), To: to.String(),
@@ -179,7 +183,10 @@ func (d *spendingData) breakdown(from, to PlainDate, target string) (*AnalyticsB
 	if out.Projected, err = d.summarize(mergeSums(projected), target); err != nil {
 		return nil, err
 	}
-	if out.Total, err = d.summarize(mergeSums(paid, projected), target); err != nil {
+	if out.Planned, err = d.summarize(mergeSums(planned), target); err != nil {
+		return nil, err
+	}
+	if out.Total, err = d.summarize(mergeSums(paid, projected, planned), target); err != nil {
 		return nil, err
 	}
 
@@ -205,7 +212,8 @@ func (d *spendingData) breakdown(from, to PlainDate, target string) (*AnalyticsB
 		s := &d.subs[i]
 		p, hasPaid := paid[s.sub.ID]
 		f, hasProj := projected[s.sub.ID]
-		if !hasPaid && !hasProj {
+		pl, hasPlan := planned[s.sub.ID]
+		if !hasPaid && !hasProj && !hasPlan {
 			continue
 		}
 		parts := map[string]*currencySums{}
@@ -214,6 +222,9 @@ func (d *spendingData) breakdown(from, to PlainDate, target string) (*AnalyticsB
 		}
 		if hasProj {
 			parts["projected"] = f
+		}
+		if hasPlan {
+			parts["planned"] = pl
 		}
 		sums := mergeSums(parts)
 		var catID, catName *string
@@ -225,7 +236,7 @@ func (d *spendingData) breakdown(from, to PlainDate, target string) (*AnalyticsB
 		item := AnalyticsSubscription{
 			SubscriptionID: s.sub.ID, ServiceID: s.sub.ServiceID, Title: d.title(s),
 			CategoryID: catID, CategoryName: catName, Totals: sums.totals(),
-			Paid: hasPaid, Projected: hasProj, ServiceVisual: d.visuals[s.sub.ServiceID],
+			Paid: hasPaid, Projected: hasProj, Planned: hasPlan, ServiceVisual: d.visuals[s.sub.ServiceID],
 		}
 		var units *big.Int
 		if target != "" {

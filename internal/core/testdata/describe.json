@@ -91,7 +91,7 @@
         "revoked",
         "unknown"
       ],
-      "auto_renew": ["on", "off", "not_applicable", "unknown"],
+      "renewal_mode": ["auto", "manual", "none", "not_applicable", "unknown"],
       "validity_kind": ["finite", "perpetual", "unknown"],
       "source_type": ["self_purchase", "bundle_pass", "gift", "trial", "other", "unknown"],
       "parent_dependency": ["independent", "depends_on_parent", "unknown"],
@@ -123,6 +123,7 @@
       "link_kind": ["feature", "manage", "cancel", "pricing", "website", "legacy", "other"],
       "reminder_event": [
         "charge",
+        "manual_renewal",
         "expiry",
         "claim_deadline",
         "activation_deadline",
@@ -581,11 +582,11 @@
               "unknown"
             ]
           },
-          "auto_renew": {
+          "renewal_mode": {
             "type": "string",
-            "enum": ["on", "off", "not_applicable", "unknown"]
+            "enum": ["auto", "manual", "none", "not_applicable", "unknown"]
           },
-          "auto_renew_checked_at": {
+          "renewal_checked_at": {
             "type": ["string", "null"]
           },
           "credit_based": {
@@ -827,11 +828,11 @@
               "unknown"
             ]
           },
-          "auto_renew": {
+          "renewal_mode": {
             "type": "string",
-            "enum": ["on", "off", "not_applicable", "unknown"]
+            "enum": ["auto", "manual", "none", "not_applicable", "unknown"]
           },
-          "auto_renew_checked_at": {
+          "renewal_checked_at": {
             "type": ["string", "null"]
           },
           "credit_based": {
@@ -1718,6 +1719,7 @@
             "type": "string",
             "enum": [
               "charge",
+              "manual_renewal",
               "expiry",
               "claim_deadline",
               "activation_deadline",
@@ -1750,6 +1752,7 @@
             "type": "string",
             "enum": [
               "charge",
+              "manual_renewal",
               "expiry",
               "claim_deadline",
               "activation_deadline",
@@ -1869,9 +1872,9 @@
             "unknown"
           ]
         },
-        "auto_renew": {
+        "renewal_mode": {
           "type": "string",
-          "enum": ["on", "off", "not_applicable", "unknown"]
+          "enum": ["auto", "manual", "none", "not_applicable", "unknown"]
         },
         "credit_based": {
           "type": "string",
@@ -1972,9 +1975,9 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
-        "auto_renew": {
+        "renewal_mode": {
           "type": "string",
-          "enum": ["on", "off", "not_applicable", "unknown"]
+          "enum": ["auto", "manual", "none", "not_applicable", "unknown"]
         },
         "checked_at": {
           "type": "string"
@@ -1993,7 +1996,7 @@
           "maxLength": 200
         }
       },
-      "required": ["auto_renew", "version"],
+      "required": ["renewal_mode", "version"],
       "additionalProperties": false
     },
     "record_balance": {

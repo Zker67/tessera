@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vite-plus/test";
 import type { CalendarEntry } from "@/lib/types";
-import { cellMarks, entryActions, entryAmount, entryStatus, summaryView } from "./calendar-data";
+import type { BillingCalendar } from "@/lib/types";
+import {
+  cellMarks,
+  entryActions,
+  entryAmount,
+  entryStatus,
+  summaryView,
+  unpaidEntries,
+} from "./calendar-data";
 
 function entry(
   over: Partial<CalendarEntry> & Pick<CalendarEntry, "kind" | "subscription_id">,
@@ -14,7 +22,7 @@ function entry(
     converted: null,
     payment_id: null,
     confirmation: null,
-    auto_renew: "on",
+    renewal_mode: "auto",
     auto_charge: false,
     projected: false,
     event_type: null,
@@ -84,6 +92,50 @@ describe("状态胶囊", () => {
     expect(
       entryStatus(entry({ kind: "event", subscription_id: "a", event_label: "取消截止" })).label,
     ).toBe("取消截止");
+  });
+});
+
+describe("手动续费（计划支出）", () => {
+  test("planned 标为计划支出，已过付款日写明手动续费", () => {
+    const planned = entryStatus(
+      entry({ kind: "planned", subscription_id: "m", renewal_mode: "manual", projected: true }),
+    );
+    expect(planned).toMatchObject({ key: "planned", label: "计划支出", tone: "neutral" });
+    expect(planned.hint).toContain("按周期推算的付款日");
+    expect(
+      entryStatus(entry({ kind: "overdue", subscription_id: "m", renewal_mode: "manual" })),
+    ).toMatchObject({ label: "已过付款日", tone: "bad" });
+    expect(entryStatus(entry({ kind: "overdue", subscription_id: "a" })).label).toBe("已过扣费日");
+  });
+  test("今天的计划支出可以就地付款，推算的不行；本月待付含计划支出", () => {
+    const today = "2026-12-09";
+    expect(
+      entryActions(entry({ kind: "planned", subscription_id: "m", renewal_mode: "manual" }), today),
+    ).toEqual({ paid: true, skip: true });
+    expect(
+      entryActions(
+        entry({ kind: "planned", subscription_id: "m", renewal_mode: "manual", projected: true }),
+        today,
+      ),
+    ).toBeNull();
+    const cal = {
+      days: [
+        {
+          date: "2026-12-09",
+          entries: [
+            entry({ kind: "payment", subscription_id: "p" }),
+            entry({ kind: "planned", subscription_id: "m", renewal_mode: "manual" }),
+            entry({ kind: "scheduled", subscription_id: "a" }),
+          ],
+        },
+      ],
+    } as BillingCalendar;
+    expect(unpaidEntries(cal).map((e) => e.kind)).toEqual(["planned", "scheduled"]);
+    expect(cellMarks(cal.days[0]!.entries).icons.map((i) => i.planned)).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 });
 

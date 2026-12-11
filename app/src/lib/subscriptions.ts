@@ -57,7 +57,7 @@ export type ListFilters = Partial<
     | "account_id"
     | "service_id"
     | "source_type"
-    | "auto_renew"
+    | "renewal_mode"
     | "credit_based"
     | "availability"
     | "include_archived",

@@ -11,11 +11,12 @@ export const LABELS: Record<string, Record<string, string>> = {
     revoked: "已撤销",
     unknown: "未知",
   },
-  auto_renew: {
-    on: "自动续费开启",
-    off: "自动续费关闭",
+  renewal_mode: {
+    auto: "自动续费",
+    manual: "手动续费",
+    none: "不再续费",
     not_applicable: "无需续费",
-    unknown: "续费状态未知",
+    unknown: "续费方式未知",
   },
   validity_kind: { finite: "有限期", perpetual: "明确长期有效", unknown: "有效期性质未知" },
   source_type: {
@@ -96,6 +97,7 @@ export const LABELS: Record<string, Record<string, string>> = {
   },
   reminder_event: {
     charge: "预计扣费",
+    manual_renewal: "手动续费",
     expiry: "服务到期",
     claim_deadline: "领取截止",
     activation_deadline: "激活截止",
@@ -185,8 +187,8 @@ export const FIELD_LABELS: Record<string, string> = {
   parent_subscription_id: "父订阅（权益包）",
   parent_dependency: "与父项的有效性关系",
   usage_status: "使用状态",
-  auto_renew: "自动续费",
-  auto_renew_checked_at: "续费核对时间",
+  renewal_mode: "续费方式",
+  renewal_checked_at: "续费核对时间",
   credit_based: "是否积分制",
   claim_deadline: "领取截止",
   activation_deadline: "激活截止",

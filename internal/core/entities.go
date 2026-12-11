@@ -233,8 +233,8 @@ var (
 		field("parent_subscription_id", optRefID("sub")),
 		field("parent_dependency", optEnum(ParentDependencyValues)),
 		field("usage_status", optEnum(UsageStatusValues)),
-		field("auto_renew", optEnum(AutoRenewValues)),
-		field("auto_renew_checked_at", optDate()),
+		field("renewal_mode", optEnum(RenewalModeValues)),
+		field("renewal_checked_at", optDate()),
 		field("credit_based", optEnum(TriStateValues)),
 		field("claim_deadline", optDate()),
 		field("activation_deadline", optDate()),
@@ -564,8 +564,8 @@ func normalizeSubscription(_ *Ctx, data, existing *jscompat.Object) {
 	if !data.Has("usage_status") {
 		data.Set("usage_status", mapped.UsageStatus)
 	}
-	if !data.Has("auto_renew") {
-		data.Set("auto_renew", mapped.AutoRenew)
+	if !data.Has("renewal_mode") {
+		data.Set("renewal_mode", mapped.RenewalMode)
 	}
 	if !data.Has("status_basis") {
 		data.Set("status_basis", mapped.Basis)

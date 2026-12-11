@@ -45,7 +45,8 @@ func ExportData(c *Ctx) (*Export, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &Export{Format: "tessera-export", FormatVersion: 1, ExportedAt: c.nowString(), Settings: settings}
+	// format_version 2（2026-12-11）：订阅的 auto_renew / auto_renew_checked_at 改名为 renewal_mode / renewal_checked_at
+	out := &Export{Format: "tessera-export", FormatVersion: 2, ExportedAt: c.nowString(), Settings: settings}
 	d := &out.Data
 	steps := []func() error{
 		func() error { return exportTable(c, tblCategories, &d.Categories) },

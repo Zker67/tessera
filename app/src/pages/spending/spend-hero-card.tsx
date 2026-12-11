@@ -15,6 +15,7 @@ import { useThisMonth } from "./spending-queries";
 
 // 统一支出总览大卡（首页与花费页共用，.ui/components.md「支出总览卡」）：
 // 主金额是今年按展示币种换算的周均 / 月均 / 合计，下面是今年花费构成的占比条和未来 7 天 / 30 天 / 一年。
+// 合计和未来窗口都含手动续费的计划支出；展开拆解时单独写出其中的计划支出（RULE-007）。
 // 所有数字来自服务端 overview（与花费页、日历同一口径），这里不做任何加总；缺汇率时写明「未含 XXX」。
 
 type Period = "week" | "month" | "year";
@@ -97,7 +98,29 @@ function usePersistedPeriod(): [Period, (p: Period) => void] {
 type Expanded = "note" | "main" | "days_7" | "days_30" | "year" | null;
 
 /** 原币拆解：每个币种一行，不相加。 */
-function Breakdown({ title, m }: { title: string; m: MoneySummary }) {
+function originalText(m: MoneySummary): string {
+  return m.totals
+    .map(
+      (t) =>
+        `${plainAmount(t.amount)} ${t.currency === "(未知币种)" ? "（币种未知）" : t.currency}`,
+    )
+    .join(" · ");
+}
+
+/** 原币拆解；planned 有金额时另起一行写「其中计划支出」（手动续费，自己付）。 */
+function Breakdown({
+  title,
+  m,
+  planned,
+}: {
+  title: string;
+  m: MoneySummary;
+  planned?: MoneySummary;
+}) {
+  const plannedText =
+    planned && planned.totals.length > 0
+      ? (converted(planned).text ?? originalText(planned))
+      : null;
   return (
     <div className="grid gap-1 rounded-[12px] bg-sunk px-3 py-2.5 text-[13px]">
       <span className="text-[12px] text-ink-3">{title} · 原币</span>
@@ -111,6 +134,11 @@ function Breakdown({ title, m }: { title: string; m: MoneySummary }) {
             </li>
           ))}
         </ul>
+      )}
+      {plannedText && (
+        <span className="text-[12.5px] text-ink-2">
+          其中计划支出（手动续费）<span className="num text-[14px] text-ink">{plannedText}</span>
+        </span>
       )}
     </div>
   );
@@ -224,7 +252,13 @@ export function SpendHeroCard({
             未含 {shown.missing.join("、")}（缺汇率）
           </p>
         )}
-        {expanded === "main" && <Breakdown title={PERIOD_TITLE[period]} m={main} />}
+        {expanded === "main" && (
+          <Breakdown
+            title={PERIOD_TITLE[period]}
+            m={main}
+            planned={period === "year" ? overview.year_planned : undefined}
+          />
+        )}
       </div>
 
       {/* 今年花费构成：占比条 + 前三名 */}
@@ -297,6 +331,7 @@ export function SpendHeroCard({
         <Breakdown
           title={WINDOW_LABEL[expanded] ?? ""}
           m={overview.upcoming.find((w) => w.key === expanded) ?? { totals: [], converted: null }}
+          planned={overview.upcoming.find((w) => w.key === expanded)?.planned}
         />
       )}
 

@@ -217,7 +217,7 @@ func (s *seeder) seedSubscription(sub seedSub, res *Result, today string) error 
 		"account_id", accountID,
 		"plan_name", sub.Plan,
 		"usage_status", sub.Usage,
-		"auto_renew", sub.AutoRenew,
+		"renewal_mode", sub.RenewalMode,
 		"source_type", sub.Source,
 		"credit_based", sub.Credit,
 		"parent_subscription_id", parent,

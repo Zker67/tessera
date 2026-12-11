@@ -369,7 +369,8 @@ type ForecastPending struct {
 	Reason         string  `json:"reason"`
 }
 
-// ForecastSpending 是预计续费汇总。
+// ForecastSpending 是预计续费汇总：自动续费的预计扣费（forecast）和手动续费的计划支出（planned）
+// 各用一份，分开返回（RULE-007）。
 type ForecastSpending struct {
 	Description string            `json:"description"`
 	HorizonDays any               `json:"horizon_days"`
@@ -386,12 +387,13 @@ type SpendingRange struct {
 	TimeZone string  `json:"time_zone"`
 }
 
-// SpendingSummary 是费用摘要：实际支出、月均折算、预计续费分开返回，按原币分别汇总。
+// SpendingSummary 是费用摘要：实际支出、月均折算、预计自动扣费、手动续费计划支出分开返回，按原币分别汇总。
 type SpendingSummary struct {
 	Range             SpendingRange    `json:"range"`
 	Actual            ActualSpending   `json:"actual"`
 	MonthlyEquivalent MonthlySpending  `json:"monthly_equivalent"`
 	Forecast          ForecastSpending `json:"forecast"`
+	Planned           ForecastSpending `json:"planned"`
 	// Overview 是统一换算总览（首页大卡、花费页共用），不受 from / to 影响
 	Overview *SpendingOverview `json:"overview"`
 }
@@ -532,8 +534,9 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 	}
 	monthlyTotals := monthly.totals()
 
-	// 3. 预计自动续费：开启自动续费、已知扣费日和价格的订阅，在窗口内按周期展开每一次扣费（SV4），
-	// 已有付款覆盖的那一期不再计入（SV13）；价格或状态未知的列为待确认
+	// 3. 预计自动扣费和计划支出：自动续费、手动续费且已知扣费日和价格的订阅，在窗口内按周期展开每一次（SV4），
+	// 已有付款覆盖的那一期不再计入（SV13）；自动续费进 forecast，手动续费进 planned（SV12）；
+	// 价格、日期或续费方式未知的列为待确认（续费方式未知的放在 forecast）
 	now := c.Now()
 	horizonDays := q.ForecastDays
 	if horizonDays == nil || jscompat.IsUndefined(horizonDays) {
@@ -549,8 +552,13 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 		return nil, err
 	}
 	horizonDay := PlainDateOf(horizon.In(loc))
-	var forecast currencySums
-	forecastItems, forecastPending := []ForecastItem{}, []ForecastPending{}
+	type bucket struct {
+		sums    currencySums
+		items   []ForecastItem
+		pending []ForecastPending
+	}
+	forecast := &bucket{items: []ForecastItem{}, pending: []ForecastPending{}}
+	planned := &bucket{items: []ForecastItem{}, pending: []ForecastPending{}}
 	for i := range subs {
 		sub := &subs[i].sub
 		title := data.title(&subs[i])
@@ -558,9 +566,13 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 		if err != nil {
 			return nil, err
 		}
+		dest := forecast
+		if sub.RenewalMode == RenewalManual {
+			dest = planned
+		}
 		if pend != nil {
 			// 优惠结束后价格未知时，优惠期内已经推算出的扣费照常计入
-			forecastPending = append(forecastPending, ForecastPending{SubscriptionID: sub.ID, Title: title, NextChargeAt: pend.date, Reason: pend.reason})
+			dest.pending = append(dest.pending, ForecastPending{SubscriptionID: sub.ID, Title: title, NextChargeAt: pend.date, Reason: pend.reason})
 		}
 		for _, ch := range charges {
 			// 与之前的口径相同：扣费日的 0 点要在「现在」和「现在 + N 天」之间
@@ -575,12 +587,12 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 			if err != nil {
 				return nil, err
 			}
-			forecast.add(ch.currency, units)
+			dest.sums.add(ch.currency, units)
 			amount, err := NormalizeDecimal(ch.amount)
 			if err != nil {
 				return nil, err
 			}
-			forecastItems = append(forecastItems, ForecastItem{
+			dest.items = append(dest.items, ForecastItem{
 				SubscriptionID: sub.ID, ServiceID: sub.ServiceID, Title: title, NextChargeAt: ch.date.String(),
 				Amount: amount, Currency: ch.currency, Basis: ch.basis,
 				Occurrence: ch.occurrence, Projected: ch.occurrence > 1,
@@ -588,7 +600,7 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 			})
 		}
 	}
-	forecastTotals := forecast.totals()
+	forecastTotals, plannedTotals := forecast.sums.totals(), planned.sums.totals()
 
 	actualConverted, err := convertWith(data.book, actualTotals, displayCurrency)
 	if err != nil {
@@ -599,6 +611,10 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 		return nil, err
 	}
 	forecastConverted, err := convertWith(data.book, forecastTotals, displayCurrency)
+	if err != nil {
+		return nil, err
+	}
+	plannedConverted, err := convertWith(data.book, plannedTotals, displayCurrency)
 	if err != nil {
 		return nil, err
 	}
@@ -624,12 +640,20 @@ func GetSpendingSummary(c *Ctx, q SpendingQuery) (*SpendingSummary, error) {
 			Unknown:     unknown,
 		},
 		Forecast: ForecastSpending{
-			Description: "预计自动续费扣费：窗口内按周期展开每一次扣费（projected 为 true 的是按周期往后推算的），已有付款覆盖的那一期不重复计入；扣费日一过会自动记一笔付款（confirmation=auto）并推进下次扣费日，没扣时删掉那笔即可",
+			Description: "预计自动扣费（renewal_mode=auto）：窗口内按周期展开每一次扣费（projected 为 true 的是按周期往后推算的），已有付款覆盖的那一期不重复计入；扣费日一过会自动记一笔付款（confirmation=auto）并推进下次扣费日，没扣时删掉那笔即可。续费方式未知、日期已知的列在 pending",
 			HorizonDays: horizonDays,
 			Totals:      forecastTotals,
 			Converted:   forecastConverted,
-			Items:       forecastItems,
-			Pending:     forecastPending,
+			Items:       forecast.items,
+			Pending:     forecast.pending,
+		},
+		Planned: ForecastSpending{
+			Description: "手动续费的计划支出（renewal_mode=manual）：每期自己付款、打算继续用的订阅，窗口内按周期展开每一期，口径与预计扣费相同但分开统计；不会自动记账，付款后确认付款即推进下次付款日",
+			HorizonDays: horizonDays,
+			Totals:      plannedTotals,
+			Converted:   plannedConverted,
+			Items:       planned.items,
+			Pending:     planned.pending,
 		},
 		Overview: overview,
 	}, nil

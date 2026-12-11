@@ -46,8 +46,8 @@ type Preset struct {
 	BillingCycleMonths *int `json:"billing_cycle_months"`
 	// CycleNote 是按天 / 周计费等无法映射成月数时的中文说明，如「每 7 天」
 	CycleNote *string `json:"cycle_note"`
-	// AutoRenew 是按默认付款方式推出的默认值：on（自动扣款）/ unknown（手动付款，不预设为已关闭续费）
-	AutoRenew     string  `json:"auto_renew"`
+	// RenewalMode 是按默认付款方式推出的默认续费方式：auto（自动扣款）/ manual（每期自己付）/ unknown（说不准）
+	RenewalMode   string  `json:"renewal_mode"`
 	PaymentMethod string  `json:"payment_method"`
 	WebsiteURL    *string `json:"website_url"`
 	ManageURL     *string `json:"manage_url"`

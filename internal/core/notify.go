@@ -732,7 +732,7 @@ func BuildReminderMessage(c *Ctx, job ReminderJob) (ReminderMessage, error) {
 	}
 	title := subscriptionTitle(serviceName, sub)
 	msg.SubscriptionTitle = &title
-	if job.EventType == "charge" {
+	if job.EventType == "charge" || job.EventType == "manual_renewal" {
 		promo, err := promoEnd(sub, tz)
 		if err != nil {
 			return ReminderMessage{}, err

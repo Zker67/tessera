@@ -9,7 +9,7 @@ import {
 } from "@/lib/format";
 import { label } from "@/lib/labels";
 import { promoText } from "@/lib/promo";
-import type { BalanceView, SubscriptionView } from "@/lib/types";
+import type { BalanceView, RenewalMode, SubscriptionView } from "@/lib/types";
 
 // 票根的显示模型：从服务端的订阅视图推出票根上显示什么（.ui/components.md「票根」）。
 // 只做展示层的整理（语气、印章、排序、格式），不推导可用性、金额或日期。
@@ -20,8 +20,6 @@ export type TicketStub =
   | { kind: "days"; days: number; event: string }
   | { kind: "unknown" }
   | { kind: "ended"; date: string | null };
-
-export type RenewState = "on" | "off" | "unknown" | "none";
 
 export interface TicketModel {
   id: string;
@@ -49,7 +47,7 @@ export interface TicketModel {
   /** 服务的预设图标与品牌色 */
   iconKey: string | null;
   brandColor: string | null;
-  renew: RenewState;
+  renew: RenewalMode;
   pass: boolean;
   creditBased: boolean;
 }
@@ -57,11 +55,13 @@ export interface TicketModel {
 const ENDED = new Set(["expired", "revoked"]);
 const PENDING = new Set(["trial", "pending_activation", "pending_claim"]);
 
-/** 票根上的事件简称：扣费 / 到期 / 截止 / 失效。 */
+/** 票根上的事件简称：扣费 / 付款（手动续费）/ 到期 / 截止 / 失效。 */
 export function eventShort(eventType: string): string {
   switch (eventType) {
     case "charge":
       return "扣费";
+    case "manual_renewal":
+      return "付款";
     case "expiry":
       return "到期";
     case "credit_expiry":
@@ -106,11 +106,6 @@ function priceText(sub: SubscriptionView): string {
   return compactMoney(sub.current_price_amount, sub.current_price_currency) + cycleSuffix(sub);
 }
 
-function renewState(value: string): RenewState {
-  if (value === "on" || value === "off" || value === "unknown") return value;
-  return "none";
-}
-
 export function toTicket(sub: SubscriptionView, today = todayIso()): TicketModel {
   const ev = sub.next_event;
   const days = ev ? daysUntil(ev.at, today) : null;
@@ -151,7 +146,7 @@ export function toTicket(sub: SubscriptionView, today = todayIso()): TicketModel
         : approxText(sub.converted_price?.price, sub.current_price_currency),
     iconKey: sub.service.icon_key ?? null,
     brandColor: sub.service.brand_color ?? null,
-    renew: renewState(sub.auto_renew),
+    renew: sub.renewal_mode,
     pass: sub.source_type === "bundle_pass",
     creditBased: sub.credit_based === "yes",
   };

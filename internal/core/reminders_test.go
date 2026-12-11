@@ -49,7 +49,7 @@ func TestReminders(t *testing.T) {
 	t.Run("AC-024：改到期日更新未发送任务，失败可重试，已发送历史保留", func(t *testing.T) {
 		env := setup(t, start)
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID,
-			"usage_status", "active", "end_at", "2027-12-31", "next_charge_at", "2027-12-05", "auto_renew", "on")
+			"usage_status", "active", "end_at", "2027-12-31", "next_charge_at", "2027-12-05", "renewal_mode", "auto")
 		// 扣费提醒（12-02 09:00）已发送
 		env.setNow("2027-12-02T02:00:00Z")
 		var charge *ReminderJob
@@ -210,7 +210,7 @@ func TestReminderTime(t *testing.T) {
 		// 有具体时间的到期：提前 7×24 小时，与提醒时间无关
 		timed := createSubscription(t, env.ctx, svc, "usage_status", "active", "end_at", "2027-12-31T15:30:00+08:00")
 		// 12-03 的到期提醒（11-26）已过；改用扣费提前 3 天 = 12-02，并让它先发出
-		sent := createSubscription(t, env.ctx, svc, "usage_status", "active", "auto_renew", "on", "next_charge_at", "2027-12-05")
+		sent := createSubscription(t, env.ctx, svc, "usage_status", "active", "renewal_mode", "auto", "next_charge_at", "2027-12-05")
 		must(SyncReminderJobs(env.ctx))(t)
 		env.setNow("2027-12-02T02:00:00Z")
 		var sentJob *ReminderJob

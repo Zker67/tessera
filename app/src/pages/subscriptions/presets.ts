@@ -120,7 +120,7 @@ export function presetDefaults(p: Preset, plan?: PresetPlan): Record<string, str
   const target = plan ?? p.plans[0];
   const d: Record<string, string> = {
     usage_status: "active",
-    auto_renew: p.auto_renew,
+    renewal_mode: p.renewal_mode,
   };
   if (target) {
     const filled = planDefaults(target);

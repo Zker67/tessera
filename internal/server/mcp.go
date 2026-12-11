@@ -62,7 +62,7 @@ var toolDefs = []toolDef{
 		}},
 	{name: "search_services", description: "按用途关键词、标签或分类寻找已有服务。返回匹配的用途场景、相关订阅的可用状态、余额及观测时间、功能入口。默认只返回当前可用的服务（available_only=true）",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) { return core.SearchServices(c.ctx, a) }},
-	{name: "list_subscriptions", description: "筛选订阅，返回派生的可用性（availability）、待核对项（attention）、下一个事件和月均折算。支持分类、标签、账号、来源、使用状态、续费状态等筛选和游标分页",
+	{name: "list_subscriptions", description: "筛选订阅，返回派生的可用性（availability）、待核对项（attention）、下一个事件和月均折算。支持分类、标签、账号、来源、使用状态、续费方式（renewal_mode）等筛选和游标分页",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) { return core.ListSubscriptions(c.ctx, a) }},
 	{name: "get_subscription", description: "订阅详情：套餐、来源、各类日期（含精度）、账号、费用与付款、权益与余额、入口、用途、子服务、提醒和最近修改历史",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
@@ -73,11 +73,11 @@ var toolDefs = []toolDef{
 			return core.GetBalances(c.ctx, core.BalancesQuery{
 				SubscriptionID: str(a.Value("subscription_id")), EntitlementID: str(a.Value("entitlement_id"))})
 		}},
-	{name: "get_upcoming_events", description: "待处理事项：未来若干天内的预计扣费、服务到期、领取/激活/取消截止、额度失效，以及需要核对的订阅和余额",
+	{name: "get_upcoming_events", description: "待处理事项：未来若干天内的预计扣费、手动续费付款日、服务到期、领取/激活/取消截止、额度失效，以及需要核对的订阅和余额",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
 			return core.GetUpcomingEvents(c.ctx, core.UpcomingQuery{Days: optional(a.Value("days"))})
 		}},
-	{name: "get_spending_summary", description: "费用摘要：实际支出、月均折算、预计续费分开返回，按原币分别汇总；指定 display_currency 且有汇率时附带换算（含汇率来源和日期）",
+	{name: "get_spending_summary", description: "费用摘要：实际支出、月均折算、预计自动扣费（forecast）、手动续费计划支出（planned）分开返回，按原币分别汇总；指定 display_currency 且有汇率时附带换算（含汇率来源和日期）",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
 			q := core.SpendingQuery{From: strPtr(a.Value("from")), To: strPtr(a.Value("to")),
 				ForecastDays: optional(a.Value("forecast_days"))}
@@ -87,7 +87,7 @@ var toolDefs = []toolDef{
 			}
 			return core.GetSpendingSummary(c.ctx, q)
 		}},
-	{name: "get_spending_analytics", description: "按月统计花费：过去和未来各若干个月（默认共 24 个月）每月的已付 + 预计扣费，按分类、订阅、原始币种拆分，另给未来一年汇总和统一换算总览；缺汇率的不计入换算合计",
+	{name: "get_spending_analytics", description: "按月统计花费：过去和未来各若干个月（默认共 24 个月）每月的已付 + 预计自动扣费 + 手动续费计划支出，按分类、订阅、原始币种拆分，另给未来一年汇总和统一换算总览；缺汇率的不计入换算合计",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
 			q := core.AnalyticsQuery{MonthsBack: optional(a.Value("months_back")), MonthsForward: optional(a.Value("months_forward"))}
 			if v, ok := a.Get("display_currency"); ok {
@@ -96,7 +96,7 @@ var toolDefs = []toolDef{
 			}
 			return core.GetSpendingAnalytics(c.ctx, q)
 		}},
-	{name: "get_billing_calendar", description: "账单日历：某个月每天的已记付款、预计扣费、扣费日已过未记付款（overdue）和续费状态未知（unconfirmed），附月度合计 / 已付 / 待付；可叠加到期等事件",
+	{name: "get_billing_calendar", description: "账单日历：某个月每天的已记付款、预计自动扣费（scheduled）、手动续费计划支出（planned）、扣费日已过未记付款（overdue）和续费方式未知（unconfirmed），附月度合计 / 已付 / 待付 / 计划支出；可叠加到期等事件",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
 			q := core.CalendarQuery{Month: str(a.Value("month"))}
 			q.IncludeNonBilling, _ = a.Value("include_non_billing").(bool)
@@ -148,7 +148,7 @@ var toolDefs = []toolDef{
 	{name: "record_balance", description: "追加一次余额观测。observed_at 是实际看到数值的时间（不是现在），不知道就传 null；value 不知道传 null，不要填 0。比现有观测更旧的记录只进入历史",
 		write: true,
 		fn:    func(c *mcpCaller, a *jscompat.Object) (any, error) { return core.RecordBalance(c.ctx, a) }},
-	{name: "set_renewal_status", description: "更新本系统里记录的自动续费状态（例如用户说已经关闭续费）。只修改记录，不会向服务商执行取消；有效期内的订阅仍然可用",
+	{name: "set_renewal_status", description: "更新本系统里记录的续费方式 renewal_mode：auto 自动续费、manual 每期自己付款并打算继续、none 不再续费（例如用户说已经关闭续费）、not_applicable 无需续费、unknown 不知道。只修改记录，不会向服务商执行取消；有效期内的订阅仍然可用",
 		write: true,
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
 			rest := a.Clone()

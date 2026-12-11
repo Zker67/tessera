@@ -86,8 +86,8 @@ func TestCatalogShape(t *testing.T) {
 		default:
 			t.Errorf("%s: 未知周期 %q", p.Key, p.BillingCycle)
 		}
-		if p.AutoRenew != "on" && p.AutoRenew != "unknown" {
-			t.Errorf("%s: auto_renew = %q", p.Key, p.AutoRenew)
+		if p.RenewalMode != "auto" && p.RenewalMode != "manual" && p.RenewalMode != "unknown" {
+			t.Errorf("%s: renewal_mode = %q", p.Key, p.RenewalMode)
 		}
 		for _, u := range []*string{p.WebsiteURL, p.ManageURL} {
 			if u != nil && !strings.HasPrefix(*u, "https://") {

@@ -122,6 +122,12 @@ export interface Account extends Row {
   archived_at: string | null;
 }
 
+/**
+ * 续费方式：auto 自动续费（预计扣费，自动记账）；manual 手动续费（每期自己付，计入计划支出）；
+ * none 不再续费；not_applicable 无需续费；unknown 不知道。
+ */
+export type RenewalMode = "auto" | "manual" | "none" | "not_applicable" | "unknown";
+
 export interface Subscription extends Row {
   service_id: string;
   account_id: string | null;
@@ -132,8 +138,8 @@ export interface Subscription extends Row {
   parent_subscription_id: string | null;
   parent_dependency: string;
   usage_status: string;
-  auto_renew: string;
-  auto_renew_checked_at: string | null;
+  renewal_mode: RenewalMode;
+  renewal_checked_at: string | null;
   credit_based: string;
   claim_deadline: string | null;
   activation_deadline: string | null;
@@ -430,6 +436,27 @@ export interface PaymentBrief {
   kind: string;
 }
 
+export interface ForecastSpending {
+  description: string;
+  horizon_days: number;
+  totals: CurrencyTotal[];
+  converted: Converted | null;
+  items: ({
+    subscription_id: string;
+    service_id: string;
+    title: string;
+    /** 这一笔的扣费日 */
+    next_charge_at: string;
+    amount: string;
+    currency: string | null;
+    basis: string;
+    /** 第几次扣费：1 为记录的下次扣费日，之后按周期推算（projected） */
+    occurrence: number;
+    projected: boolean;
+  } & ServiceVisual)[];
+  pending: { subscription_id: string; title: string; next_charge_at?: string; reason: string }[];
+}
+
 export interface SpendingSummary {
   range: { from: string | null; to: string | null; time_zone: string };
   actual: {
@@ -447,26 +474,10 @@ export interface SpendingSummary {
     items: (MonthlyEquivalent & { subscription_id: string; title: string })[];
     unknown: (MonthlyEquivalent & { subscription_id: string; title: string })[];
   };
-  forecast: {
-    description: string;
-    horizon_days: number;
-    totals: CurrencyTotal[];
-    converted: Converted | null;
-    items: ({
-      subscription_id: string;
-      service_id: string;
-      title: string;
-      /** 这一笔的扣费日 */
-      next_charge_at: string;
-      amount: string;
-      currency: string | null;
-      basis: string;
-      /** 第几次扣费：1 为记录的下次扣费日，之后按周期推算（projected） */
-      occurrence: number;
-      projected: boolean;
-    } & ServiceVisual)[];
-    pending: { subscription_id: string; title: string; next_charge_at?: string; reason: string }[];
-  };
+  /** 预计自动扣费（renewal_mode = auto）；续费方式未知、日期已知的在 pending */
+  forecast: ForecastSpending;
+  /** 手动续费的计划支出（renewal_mode = manual），与预计扣费分开 */
+  planned: ForecastSpending;
   /** 统一换算总览（首页大卡、花费页共用），不受 from / to 影响 */
   overview: SpendingOverview | null;
 }
@@ -483,7 +494,10 @@ export interface SpendingOverview {
   year: number;
   description: string;
   year_paid: MoneySummary;
+  /** 今天到年底的预计自动扣费 */
   year_projected: MoneySummary;
+  /** 今天到年底的手动续费计划支出 */
+  year_planned: MoneySummary;
   year_total: MoneySummary;
   monthly_average: MoneySummary;
   weekly_average: MoneySummary;
@@ -492,7 +506,12 @@ export interface SpendingOverview {
     days: number;
     from: string;
     to: string;
+    /** 合计笔数 = scheduled_count + planned_count；顶层金额是两者合计 */
     count: number;
+    scheduled: MoneySummary;
+    scheduled_count: number;
+    planned: MoneySummary;
+    planned_count: number;
   } & MoneySummary)[];
   items: ({
     subscription_id: string;
@@ -658,6 +677,8 @@ export interface AnalyticsSubscription extends ServiceVisual {
   percent: number | null;
   paid: boolean;
   projected: boolean;
+  /** 有手动续费的计划支出部分 */
+  planned: boolean;
 }
 
 export interface AnalyticsCurrency {
@@ -672,6 +693,7 @@ export interface AnalyticsBreakdown {
   to: string;
   paid: MoneySummary;
   projected: MoneySummary;
+  planned: MoneySummary;
   total: MoneySummary;
   by_category: AnalyticsCategory[];
   by_subscription: AnalyticsSubscription[];
@@ -700,6 +722,7 @@ export type CalendarEntryKind =
   | "payment"
   | "refund"
   | "scheduled"
+  | "planned"
   | "overdue"
   | "unconfirmed"
   | "event";
@@ -716,9 +739,9 @@ export interface CalendarEntry extends ServiceVisual {
   payment_id: string | null;
   /** 已记付款的确认方式：user_confirmed | auto | pending */
   confirmation: string | null;
-  auto_renew: string;
+  renewal_mode: RenewalMode;
   auto_charge: boolean;
-  /** 按周期往后推算的预计扣费 */
+  /** 按周期往后推算的（预计扣费或计划支出） */
   projected: boolean;
   event_type: string | null;
   event_label: string | null;
@@ -732,7 +755,13 @@ export interface BillingCalendar {
   today: string;
   display_currency: string | null;
   bill_count: number;
-  summary: { total: MoneySummary; paid: MoneySummary; remaining: MoneySummary };
+  /** total = paid + remaining；planned 是 remaining 里手动续费的计划支出 */
+  summary: {
+    total: MoneySummary;
+    paid: MoneySummary;
+    remaining: MoneySummary;
+    planned: MoneySummary;
+  };
   /** 只有有条目的日子，按日期升序 */
   days: { date: string; entries: CalendarEntry[] }[];
 }
@@ -762,8 +791,8 @@ export interface Preset {
   billing_cycle: "monthly" | "yearly" | "custom" | "unknown";
   billing_cycle_months: number | null;
   cycle_note: string | null;
-  /** on：默认自动扣款；unknown：手动付款 */
-  auto_renew: "on" | "unknown";
+  /** 按默认付款方式推出的续费方式：auto 自动扣款；manual 每期自己付；unknown 说不准 */
+  renewal_mode: "auto" | "manual" | "unknown";
   payment_method: string;
   website_url: string | null;
   manage_url: string | null;

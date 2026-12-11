@@ -19,11 +19,12 @@ import {
 } from "@/lib/charge";
 import { localDate, todayIso } from "@/lib/format";
 import { isFlexDate, normalizeDecimal } from "@/lib/form";
+import { renews } from "@/lib/renewal";
 
 // 确认扣费的两个面板（近期页、订阅详情共用）：
 // - 确认付款：金额、币种、付款日、下次扣费日（cycle_preview 的建议日期可以点选）、覆盖期；
 //   一键确认缺信息时打开它，预填已知的部分，由用户补全。
-// - 这期没扣：选新的下次扣费日（只改 next_charge_at，不记付款）；面板里也能直接关闭续费。
+// - 这期没扣（手动续费叫「这期没付」）：选新的下次扣费日（只改 next_charge_at，不记付款）；面板里也能直接关闭续费。
 // 29–31 日扣费的订阅按 cycle_preview 推进会逐月漂移（候选 SV3），所以面板里总是显示新日期，用户能看到并修改。
 
 function suggestions(dates: string[] | undefined) {
@@ -284,6 +285,8 @@ function SkipChargeInner({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<"skip" | "off" | null>(null);
   const value = date ?? dates[0] ?? "";
+  const manual = sub?.renewal_mode === "manual";
+  const skipTitle = manual ? "这期没付" : "这期没扣";
 
   async function submit() {
     if (!sub) return;
@@ -323,12 +326,12 @@ function SkipChargeInner({
     <Modal
       open={open}
       onOpenChange={(next) => !pending && onOpenChange(next)}
-      title={sub ? `这期没扣：${sub.title}` : "这期没扣"}
+      title={sub ? `${skipTitle}：${sub.title}` : skipTitle}
       icon={Ban}
       size="sm"
       footer={
         <>
-          {sub?.auto_renew === "on" && (
+          {renews(sub?.renewal_mode) && (
             <Button
               variant="ghost"
               icon={RepeatOff}
@@ -337,7 +340,7 @@ function SkipChargeInner({
               onClick={() => void renewalOff()}
               className="mr-auto -ml-2 text-red hover:text-red"
             >
-              关闭续费
+              {manual ? "不再续费" : "关闭续费"}
             </Button>
           )}
           <Button

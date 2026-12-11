@@ -88,9 +88,10 @@ export function ruleTitle(rule: Pick<ReminderRule, "event_type" | "lead_days">):
   return rule.lead_days === 0 ? `${event} 当天` : `${event} 提前 ${leadLabel(rule.lead_days)}`;
 }
 
-/** 新建提醒规则时按事件给的默认提前天数（扣费 3 天、到期 7 天、取消截止 2 天）。 */
+/** 新建提醒规则时按事件给的默认提前天数（扣费 3 天、手动续费 3 天、到期 7 天、取消截止 2 天）。 */
 export const DEFAULT_LEAD: Record<string, number> = {
   charge: 3,
+  manual_renewal: 3,
   expiry: 7,
   cancel_deadline: 2,
   claim_deadline: 3,

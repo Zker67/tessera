@@ -179,7 +179,7 @@ func TestRecords(t *testing.T) {
 		svc := createService(t, env.ctx)
 		agent := env.as(Actor{Channel: ChannelMCP, ID: "tok_1", Label: "MCP · agent"})
 		sub := createSubscription(t, agent, svc.ID, "end_at", "2027-06-30")
-		update(t, env.ctx, "subscriptions", sub.ID, 1, "end_at", "2027-12-31", "auto_renew", "off")
+		update(t, env.ctx, "subscriptions", sub.ID, 1, "end_at", "2027-12-31", "renewal_mode", "none")
 		log := must(queryRows[AuditEntry](env.ctx, tblAuditLog, `WHERE "audit_log"."entity_id" = ?`, sub.ID))(t)
 		var pairs [][]string
 		for _, l := range log {
@@ -188,7 +188,7 @@ func TestRecords(t *testing.T) {
 		jsEqual(t, pairs, [][]string{{"create", "mcp"}, {"update", "ui"}})
 		changes := must(log[1].Changes.Decode())(t).(*jscompat.Object)
 		jsEqual(t, changes.Value("end_at"), []any{"2027-06-30", "2027-12-31"})
-		jsEqual(t, changes.Value("auto_renew"), []any{"unknown", "off"})
+		jsEqual(t, changes.Value("renewal_mode"), []any{"unknown", "none"})
 		eq(t, log[0].Actor, "MCP · agent")
 		eq(t, log[1].At, FormatInstant(env.now))
 	})

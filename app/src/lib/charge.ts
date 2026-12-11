@@ -1,12 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, newRequestId } from "./api";
 import { localDate } from "./format";
+import { isPaymentEvent } from "./renewal";
 import { invalidateData, isConflict, keys, notifyConflict, notifyError } from "./queries";
 import { notify } from "./toast";
-import type { ReminderJob, Subscription, SubscriptionDetail, WriteResult } from "./types";
+import type {
+  RenewalMode,
+  ReminderJob,
+  Subscription,
+  SubscriptionDetail,
+  WriteResult,
+} from "./types";
 
 // 确认一次扣费（近期页的「已付款」「这期没扣」，详情头部的「已付款」）和关闭续费。
 // 手动确认：会自动记账的订阅（auto_charge）由服务端在扣费日后记账，不走这里；其他订阅只有用户点了才记。
+// 手动续费（renewal_mode = manual）的付款日提醒是 manual_renewal，和预计扣费（charge）一样走这里确认。
 // 金额、币种、扣费日任何一项未知时，打开确认面板让用户补全。
 // 现在要发多个请求（记付款、改下次扣费日、处理提醒），每一步失败都说清是哪一步没完成；
 // 服务端提供原子的确认付款端点后（候选 SV2）改成一次请求。撤销靠 version（Subnook C6、SD5）。
@@ -69,7 +77,7 @@ export function useSubscriptionDetail(id: string | null | undefined) {
 export function pendingChargeJobs(jobs: ReminderJob[], chargeDate: string | null): ReminderJob[] {
   return jobs.filter(
     (j) =>
-      j.event_type === "charge" &&
+      isPaymentEvent(j.event_type) &&
       j.channel === "in_app" &&
       !j.acknowledged_at &&
       (j.status === "sent" || j.status === "failed") &&
@@ -198,19 +206,24 @@ export async function skipCharge(input: {
 export async function turnOffRenewal(sub: {
   id: string;
   version: number;
-  auto_renew: string;
+  renewal_mode: RenewalMode;
 }): Promise<void> {
   let res: WriteResult;
   try {
-    res = await api.setRenewal(sub.id, { auto_renew: "off", version: sub.version });
+    res = await api.setRenewal(sub.id, { renewal_mode: "none", version: sub.version });
   } catch (error) {
     notifyError(error, "关闭续费没有记录上");
     throw error;
   }
   await invalidateData();
-  notify.undo("已记录关闭续费，供应商侧需自行取消", async () => {
+  // 自动续费要去服务商那里自己取消；手动续费本来就是自己付，不付就行
+  const message =
+    sub.renewal_mode === "manual" ? "已记录不再续费" : "已记录关闭续费，供应商侧需自行取消";
+  notify.undo(message, async () => {
     try {
-      await api.update("subscriptions", sub.id, res.version ?? 0, { auto_renew: sub.auto_renew });
+      await api.update("subscriptions", sub.id, res.version ?? 0, {
+        renewal_mode: sub.renewal_mode,
+      });
       await invalidateData();
     } catch (error) {
       notifyError(error, "撤销失败");

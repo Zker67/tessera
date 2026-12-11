@@ -55,6 +55,11 @@ const PROJECTED =
   "bg-[color-mix(in_srgb,var(--ink)_16%,var(--card))] border-t-[1.5px] border-dashed border-[color-mix(in_srgb,var(--ink)_50%,var(--card))]";
 const PROJECTED_ON =
   "bg-[color-mix(in_srgb,var(--ink)_32%,var(--card))] border-t-[1.5px] border-dashed border-ink";
+// 计划支出（手动续费）：浅色斜纹，和预计自动扣费区分开（RULE-007 分开表达）
+const PLANNED =
+  "bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--ink)_26%,var(--card))_0_2px,color-mix(in_srgb,var(--ink)_8%,var(--card))_2px_5px)] border-t-[1.5px] border-dashed border-[color-mix(in_srgb,var(--ink)_50%,var(--card))]";
+const PLANNED_ON =
+  "bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--ink)_48%,var(--card))_0_2px,color-mix(in_srgb,var(--ink)_18%,var(--card))_2px_5px)] border-t-[1.5px] border-dashed border-ink";
 
 function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -238,7 +243,8 @@ function Column({
   const [year, mm] = bar.month.split("-");
   const january = mm === "01";
   const tip = columnTip(bar, basis);
-  const paidShare = bar.paidShare;
+  const { paidShare, plannedShare } = bar;
+  const projectedShare = Math.max(1 - paidShare - plannedShare, 0);
   const segment = (grow: number): CSSProperties => ({ flex: `${grow} 1 0` });
   return (
     <Tip content={tip} side="top">
@@ -271,13 +277,22 @@ function Column({
               )}
               style={{ height: `${Math.max(bar.height * 100, 3)}%` }}
             >
-              {paidShare < 1 && (
+              {plannedShare > 0 && (
+                <span
+                  className={cn(
+                    "transition-colors duration-120 ease-ui",
+                    on ? PLANNED_ON : PLANNED,
+                  )}
+                  style={segment(plannedShare)}
+                />
+              )}
+              {projectedShare > 0 && (
                 <span
                   className={cn(
                     "transition-colors duration-120 ease-ui",
                     on ? PROJECTED_ON : PROJECTED,
                   )}
-                  style={segment(1 - paidShare)}
+                  style={segment(projectedShare)}
                 />
               )}
               {paidShare > 0 && (
@@ -310,7 +325,7 @@ function Column({
   );
 }
 
-/** 列的说明：月份 + 已付 / 预计；没有花费时写明，不写 0。 */
+/** 列的说明：月份 + 已付 / 预计 / 计划；没有花费时写明，不写 0。 */
 function columnTip(bar: Bar, basis: Basis): string {
   const label = monthLabel(bar.month);
   if (bar.empty) {
@@ -323,11 +338,14 @@ function columnTip(bar: Bar, basis: Basis): string {
   if (bar.projected && bar.projected.value > 0) {
     parts.push(`预计 ${basisMoney(bar.projected, basis)}`);
   }
+  if (bar.planned && bar.planned.value > 0) {
+    parts.push(`计划 ${basisMoney(bar.planned, basis)}`);
+  }
   const partial = bar.total?.partial ? "（缺汇率，只含已换算部分）" : "";
   return `${label} ${parts.join(" · ")}${partial}`;
 }
 
-/** 顶部：当前范围 + 合计，下一行已付 / 预计（色块兼作图例）。 */
+/** 顶部：当前范围 + 合计，下一行已付 / 预计 / 计划（色块兼作图例）。 */
 function RangeSummary({
   range,
   basis,
@@ -348,7 +366,9 @@ function RangeSummary({
           {range.label}
         </span>
         {range.month === null ? (
-          <InfoTip content={`${b.from} 至 ${b.to}：已付 + 预计自动续费；点柱子只看某个月`} />
+          <InfoTip
+            content={`${b.from} 至 ${b.to}：已付 + 预计自动扣费 + 手动续费的计划支出；点柱子只看某个月`}
+          />
         ) : (
           <IconButton icon={X} label="取消选中" onClick={onClear} className="desk:size-7" />
         )}
@@ -363,6 +383,7 @@ function RangeSummary({
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12.5px] text-ink-2">
         <Part label="已付" swatch={PAID} summary={b.paid} basis={basis} />
         <Part label="预计" swatch={PROJECTED} summary={b.projected} basis={basis} />
+        <Part label="计划" swatch={PLANNED} summary={b.planned} basis={basis} />
         {missing.length > 0 && (
           <span className="inline-flex items-center gap-1 text-ink-3">
             <CircleAlert aria-hidden className="size-3.5 text-red" />
