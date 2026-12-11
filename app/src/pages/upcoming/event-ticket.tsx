@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
 import { Banknote, CalendarDays, Coins } from "lucide-react";
@@ -30,8 +30,8 @@ export interface EventTicketProps {
   actions?: ReactNode;
   /** 检票打孔 */
   punched?: boolean;
-  /** 整张票可点（时间线）；有操作按钮时只有标题可点 */
-  onOpen?: () => void;
+  /** 整张票可点（时间线）；有操作按钮时只有标题可点。event.currentTarget 用来找票根做飞行过渡 */
+  onOpen?: (event: MouseEvent<HTMLButtonElement>) => void;
   compact?: boolean;
 }
 

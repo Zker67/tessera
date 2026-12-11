@@ -637,6 +637,21 @@ body {
   overscroll-behavior: contain;
 }
 
+/* ---------- 打开订阅详情：票根飞到头部（手机，View Transitions，见 lib/ticket-flight.ts） ---------- */
+
+/* 票根移动、缩放到详情头部用 slow；页面其余部分交叉淡入用 base */
+::view-transition-group(ticket-flight),
+::view-transition-old(ticket-flight),
+::view-transition-new(ticket-flight) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-slow);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-ui);
+}
+
 /* ---------- 减少动态效果：所有时长变为 0 ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -646,6 +661,12 @@ body {
     animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0s !important;
+  }
+  /* 视图过渡的伪元素不在 * 里；脚本本来就不会发起飞行，这里再兜底 */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

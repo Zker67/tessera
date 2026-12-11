@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Ban, Bell, Check, CircleAlert, CircleCheck, RotateCw } from "lucide-react";
@@ -20,6 +20,7 @@ import { compactMoney, localDate } from "@/lib/format";
 import { label } from "@/lib/labels";
 import { motionTokens } from "@/lib/motion";
 import { invalidateData, notifyError } from "@/lib/queries";
+import { useTicketFlight } from "@/lib/ticket-flight";
 import { notify } from "@/lib/toast";
 import type { SubscriptionView } from "@/lib/types";
 import { EventTicket } from "./event-ticket";
@@ -156,8 +157,14 @@ function ReminderItem({
   settle: Settle;
 }) {
   const navigate = useNavigate();
+  const fly = useTicketFlight();
   const open = row.subscriptionId
-    ? () => void navigate({ to: "/subscriptions/$id", params: { id: row.subscriptionId! } })
+    ? (event: MouseEvent<HTMLButtonElement>) =>
+        void navigate({
+          to: "/subscriptions/$id",
+          params: { id: row.subscriptionId! },
+          viewTransition: fly(event.currentTarget, sub),
+        })
     : undefined;
   const isCharge = row.eventType === "charge" && Boolean(sub);
   // 扣费日已经改过（例如在详情里确认过）：这条提醒只剩「已处理」

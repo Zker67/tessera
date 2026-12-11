@@ -24,4 +24,5 @@
 | `labels.ts`、`fields.ts`、`types.ts` | 枚举中文名、各类记录的表单字段（控件、首屏 / 更多、快捷值）和接口类型                                                                         |
 | `category.ts`                        | 分类名对应的配色键（`data-cat`）                                                                                                              |
 | `motion.ts`                          | 动效 token：fast 120ms、base 200ms、slow 320ms                                                                                                |
+| `ticket-flight.ts`                   | 手机上点票根打开详情时票根飞到头部：`useTicketFlight()` 给票根起视图过渡名，详情头部用同名；不支持或减少动态效果时直接切换                    |
 | `hooks.ts`                           | `useDebounced`、`useHotkey`                                                                                                                   |

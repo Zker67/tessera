@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chargePlan } from "@/lib/charge";
 import { compactMoney, daysUntil, localDate } from "@/lib/format";
+import { useTicketFlight } from "@/lib/ticket-flight";
 import type { SubscriptionView, UpcomingEvent } from "@/lib/types";
 import { EventTicket } from "./event-ticket";
 import { groupByDate, stampCaption } from "./reminder-rows";
@@ -20,6 +21,7 @@ export function Timeline({
   subs: Map<string, SubscriptionView>;
 }) {
   const navigate = useNavigate();
+  const fly = useTicketFlight();
   if (!events) {
     return (
       <div className="grid gap-3" aria-busy>
@@ -80,12 +82,13 @@ export function Timeline({
                         ? ev.title.slice(sub.title.length).replace(/^[\s·]+/, "") || null
                         : null
                     }
-                    onOpen={() =>
+                    onOpen={(event) =>
                       void navigate({
                         to: "/subscriptions/$id",
                         params: { id: ev.subscription_id },
                         search:
                           ev.target_type === "credit_batches" ? { tab: "balances" } : undefined,
+                        viewTransition: fly(event.currentTarget, sub),
                       })
                     }
                   />

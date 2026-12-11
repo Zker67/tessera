@@ -24,6 +24,7 @@ import { useSubscriptionDetail } from "@/lib/charge";
 import { motionTokens } from "@/lib/motion";
 import { useOverlay } from "@/lib/overlay";
 import { hasTitleBar, useDesktopLayout } from "@/lib/platform";
+import { flightTarget, ticketFlightSeed } from "@/lib/ticket-flight";
 import { errorMessage } from "@/lib/queries";
 import type { DetailTab } from "@/lib/search-params";
 import { DetailActions, DetailBadges, DetailMenu } from "./detail-header";
@@ -37,6 +38,7 @@ import { SubscriptionForm } from "./subscription-form";
 // + 分段：概况 / 权益与余额 / 付款 / 更多（用途、入口、子服务、提醒、历史）。
 // 桌面在订阅页右栏，分段是页签；手机是盖住底部导航的二级页面，左上角返回（与系统返回键相同），分段是分段控件。
 // 选中的分段写在地址 ?tab= 里（替换历史）；编辑是 ?overlay=edit 的弹层。
+// 手机上从票根点进来时，票根飞到头部（lib/ticket-flight.ts）；数据还没到时先用点中的那条订阅画头部票根。
 
 const route = getRouteApi("/app/subscriptions/$id");
 
@@ -63,6 +65,8 @@ export function SubscriptionDetailPage() {
     () => (sub?.credit_based === "yes" && data ? ticketMeter(data.entitlements) : undefined),
     [sub, data],
   );
+  const seed = desktop ? null : ticketFlightSeed(id);
+  const seedTicket = useMemo(() => (seed ? toTicket(seed) : null), [seed]);
 
   function back() {
     if (router.history.canGoBack()) router.history.back();
@@ -106,7 +110,13 @@ export function SubscriptionDetailPage() {
       {detail.isPending ? (
         <div className="grid gap-4">
           <LoadingLabel />
-          <TicketSkeleton />
+          <div style={flightTarget(desktop)}>
+            {seedTicket ? (
+              <TicketView ticket={seedTicket} meterLoading={seed?.credit_based === "yes"} />
+            ) : (
+              <TicketSkeleton />
+            )}
+          </div>
           <Skeleton className="h-12 w-full rounded-[14px]" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-64 w-full rounded-[16px]" />
@@ -142,7 +152,7 @@ export function SubscriptionDetailPage() {
             transition={motionTokens.base}
             className="grid gap-4"
           >
-            <div className="relative">
+            <div className="relative" style={flightTarget(desktop)}>
               <TicketView ticket={ticket} meter={meter} />
             </div>
             <div className="flex flex-wrap items-center gap-1.5">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { getRouteApi, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
@@ -28,6 +28,7 @@ import { useDebounced } from "@/lib/hooks";
 import { motionTokens } from "@/lib/motion";
 import { useOverlay } from "@/lib/overlay";
 import { useDesktopLayout } from "@/lib/platform";
+import { useTicketFlight } from "@/lib/ticket-flight";
 import { errorMessage } from "@/lib/queries";
 import {
   DEFAULT_DIR,
@@ -239,6 +240,7 @@ function TicketList({ list, selectedId }: { list: ListState; selectedId?: string
   const navigate = useNavigate();
   const { query, visible } = list;
   const desktop = useDesktopLayout();
+  const fly = useTicketFlight();
 
   // 从搜索、近期等处打开某个订阅时，桌面列表滚到这一项
   useEffect(() => {
@@ -308,13 +310,15 @@ function TicketList({ list, selectedId }: { list: ListState; selectedId?: string
               sub={sub}
               today={list.today}
               selected={sub.id === selectedId}
-              onOpen={() =>
+              onOpen={(event) =>
                 void navigate({
                   to: "/subscriptions/$id",
                   params: { id: sub.id },
                   search: (prev) => listSearchOf(prev),
                   // 桌面上切换选中项不新增历史；手机进入二级页要能返回
                   replace: desktop && Boolean(selectedId),
+                  // 手机上票根飞到详情头部
+                  viewTransition: fly(event.currentTarget, sub),
                 })
               }
             />
@@ -349,7 +353,7 @@ function TicketRow({
   sub: SubscriptionView;
   today: string;
   selected: boolean;
-  onOpen: () => void;
+  onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const ticket = useMemo(() => toTicket(sub, today), [sub, today]);
   const { meter, loading } = useTicketMeter(sub);
