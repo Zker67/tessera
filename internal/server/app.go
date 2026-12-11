@@ -412,9 +412,12 @@ func whatwgHost(origin string) (string, bool) {
 // ---------- 登录限速 ----------
 
 // loginLimiter：同一来源每 10 分钟最多 10 次（登录和换取 App 令牌合计，成功的也计数）。
+// 只在核心锁内调用（login、appToken 经 respond），不需要自己的锁。
 type loginLimiter struct {
 	attempts map[string]*limitEntry
 	now      func() time.Time
+	// nextSweep 是下次清理过期条目的时刻（毫秒）：每个窗口最多扫一遍，表里只留最近一两个窗口的来源
+	nextSweep int64
 }
 
 type limitEntry struct {
@@ -422,15 +425,25 @@ type limitEntry struct {
 	reset int64 // 毫秒
 }
 
+const limitWindowMs = 10 * 60_000
+
 func newLoginLimiter() *loginLimiter {
 	return &loginLimiter{attempts: map[string]*limitEntry{}, now: time.Now}
 }
 
 func (l *loginLimiter) hit(key string) error {
 	now := l.now().UnixMilli()
+	if now >= l.nextSweep {
+		for k, e := range l.attempts {
+			if e.reset < now {
+				delete(l.attempts, k)
+			}
+		}
+		l.nextSweep = now + limitWindowMs
+	}
 	entry := l.attempts[key]
 	if entry == nil || entry.reset < now {
-		l.attempts[key] = &limitEntry{count: 1, reset: now + 10*60_000}
+		l.attempts[key] = &limitEntry{count: 1, reset: now + limitWindowMs}
 		return nil
 	}
 	entry.count++
