@@ -15,6 +15,7 @@ import {
   canConfirmAtOnce,
   chargePlan,
   confirmPayment,
+  unacknowledgeAll,
   useSubscriptionDetail,
 } from "@/lib/charge";
 import { compactMoney, localDate } from "@/lib/format";
@@ -51,9 +52,11 @@ export function ReminderList({ rows, subs }: ReminderListProps) {
   const reduced = useReducedMotion();
   const [held, setHeld] = useState<Map<string, Held>>(new Map());
   const [gone, setGone] = useState<Set<string>>(new Set());
+  const latestRows = useRef(rows);
 
   // 数据里已经没有的行，不必再记着「已收起」
   useEffect(() => {
+    latestRows.current = rows;
     if (!rows) return;
     setGone((prev) => {
       const keys = new Set(rows.map((r) => r.key));
@@ -100,7 +103,10 @@ export function ReminderList({ rows, subs }: ReminderListProps) {
       });
       setTimeout(
         () => {
-          setGone((prev) => new Set(prev).add(key));
+          // 数据已经刷新、这一行已经不在了就不用记：否则撤销「已处理」后它回来也会被藏住
+          if (latestRows.current?.some((r) => r.key === key)) {
+            setGone((prev) => new Set(prev).add(key));
+          }
           settle.release(key);
         },
         reduced ? 0 : 160,
@@ -293,7 +299,13 @@ function AckButton({ row, settle }: { row: ReminderRow; settle: Settle }) {
     }
     settle.punch(row.key);
     await invalidateData();
-    notify.success("已标记为已处理");
+    const jobIds = row.ackJobIds;
+    notify.undo("已标记为已处理", async () => {
+      const undoFailed = await unacknowledgeAll(jobIds);
+      await invalidateData();
+      if (undoFailed) notify.error("撤销失败，请重试");
+      else notify.info("已撤销，提醒回到待处理");
+    });
   }
   return (
     <Button size="sm" icon={Check} pending={pending} onClick={() => void ack()}>

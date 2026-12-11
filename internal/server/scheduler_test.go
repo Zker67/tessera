@@ -122,6 +122,22 @@ func TestScheduler(t *testing.T) {
 		if !jscompat.Truthy(get(ack.body, "acknowledged_at")) {
 			t.Fatal("acknowledged_at 应有值")
 		}
+		pendingURL := "/api/reminder-jobs?subscription_id=" + sub + "&channel=in_app&unacknowledged_only=true"
+		if n := len(items(s.api(pendingURL, callInit{}).body, "items")); n != 0 {
+			t.Fatalf("已处理后待处理还有 %d 条", n)
+		}
+
+		// 撤销「已处理」：回到待处理；重复撤销不报错
+		jobURL := "/api/reminder-jobs/" + get(r.body, "items.0.id").(string)
+		for range 2 {
+			un := s.api(jobURL+"/unacknowledge", callInit{method: "POST"})
+			expectEqual(t, "unacknowledge", []any{un.status, get(un.body, "acknowledged_at"), get(un.body, "status")}, []any{200, nil, "sent"})
+		}
+		if n := len(items(s.api(pendingURL, callInit{}).body, "items")); n != 1 {
+			t.Fatalf("撤销后待处理有 %d 条", n)
+		}
+		missing := s.api("/api/reminder-jobs/rjb_missing/unacknowledge", callInit{method: "POST"})
+		expectEqual(t, "不存在的任务", missing.status, 404)
 	})
 
 	t.Run("渠道停用后待发送的任务取消，不再发送", func(t *testing.T) {

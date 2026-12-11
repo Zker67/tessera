@@ -25,7 +25,7 @@
 | SV11 | 新建表单的下次扣费日预览     | core、REST                              | SF3                | `[done]`    |
 | SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP                 | C12                | `[planned]` |
 | SV13 | 预测按已付款覆盖期去重       | core                                    | 02 §5              | `[done]`    |
-| SV14 | 提醒确认可撤销               | core、REST、MCP                         | G5 客户端          | `[planned]` |
+| SV14 | 提醒确认可撤销               | core、REST、MCP                         | G5 客户端          | `[done]`    |
 | SV15 | 备份历史存服务端             | server、表结构、REST                    | G5 客户端          | `[partial]` |
 | SV16 | 使用次数由服务端返回         | core、REST、MCP                         | G5 客户端          | `[planned]` |
 | SV17 | MCP 客户端配置片段           | REST（或只改客户端）                    | G5 客户端          | `[planned]` |
@@ -129,7 +129,9 @@
 - **建议**：已有付款的覆盖期包含某次扣费日时，这次扣费不再计入预测。
 - **影响面**：只改 core 预测逻辑和测试；REST / MCP 形状不变；docs/api.md 的预测口径补一句。
 
-## SV14 提醒确认可撤销 `[planned]`
+## SV14 提醒确认可撤销 `[done]`
+
+- **结论（2026-12-11）**：新增 `POST /api/reminder-jobs/:id/unacknowledge`（`core.UnacknowledgeReminderJob`）。近期页「已处理」、订阅详情的「已处理」提示里可以撤销；「已付款」「这期没扣」撤销时一并恢复提醒；订阅详情的提醒任务对已处理的给「取消已处理」。和建议的差别：与「已处理」一样不写操作历史（提醒任务不是记录类型）；MCP 没有处理提醒的工具，不加。
 
 - **现状**：`POST /api/reminder-jobs/:id/acknowledge` 没有反向操作。`app/src/lib/charge.ts` 的「已付款」「这期没扣」撤销时只删付款、改回下次扣费日，已经确认的提醒恢复不了；近期页单独点「已处理」（`pages/upcoming/reminder-list.tsx`）也不给撤销。
 - **建议**：新增 `POST /api/reminder-jobs/:id/unacknowledge`（清空 `acknowledged_at`，写操作历史）；SV2 落地后，确认付款端点的撤销一并恢复提醒。MCP 视需要加参数或工具。

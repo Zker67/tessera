@@ -147,8 +147,11 @@ export async function confirmPayment(input: ConfirmInput): Promise<void> {
           next_charge_at: previousNext,
         });
       }
+      const unackFailed = await unacknowledgeAll(input.jobIds);
       await invalidateData();
-      notify.info(moved ? `已撤销，下次扣费日改回 ${localDate(previousNext)}` : "已撤销付款记录");
+      if (unackFailed) notify.error("付款已撤销，但有提醒没回到待处理");
+      else
+        notify.info(moved ? `已撤销，下次扣费日改回 ${localDate(previousNext)}` : "已撤销付款记录");
     } catch (error) {
       await invalidateData();
       if (isConflict(error)) notifyConflict();
@@ -181,8 +184,11 @@ export async function skipCharge(input: {
       await api.update("subscriptions", input.sub.id, res.version ?? 0, {
         next_charge_at: previous,
       });
+      const unackFailed = await unacknowledgeAll(input.jobIds);
       await invalidateData();
+      if (unackFailed) notify.error("下次扣费日已改回，但有提醒没回到待处理");
     } catch (error) {
+      await invalidateData();
       notifyError(error, "撤销失败");
     }
   });
@@ -215,5 +221,11 @@ export async function turnOffRenewal(sub: {
 /** 标记提醒已处理；返回是否有失败。 */
 export async function acknowledgeAll(jobIds: string[]): Promise<boolean> {
   const results = await Promise.allSettled(jobIds.map((id) => api.acknowledgeJob(id)));
+  return results.some((r) => r.status === "rejected");
+}
+
+/** 撤销「已处理」，提醒回到待处理；返回是否有失败。没处理过的任务不受影响。 */
+export async function unacknowledgeAll(jobIds: string[]): Promise<boolean> {
+  const results = await Promise.allSettled(jobIds.map((id) => api.unacknowledgeJob(id)));
   return results.some((r) => r.status === "rejected");
 }

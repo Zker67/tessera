@@ -272,6 +272,8 @@ export const api = {
     request<ReminderJob>(`/api/reminder-jobs/${id}/retry`, { method: "POST" }),
   acknowledgeJob: (id: string) =>
     request<ReminderJob>(`/api/reminder-jobs/${id}/acknowledge`, { method: "POST" }),
+  unacknowledgeJob: (id: string) =>
+    request<ReminderJob>(`/api/reminder-jobs/${id}/unacknowledge`, { method: "POST" }),
 
   settings: () => request<Settings>("/api/settings"),
   updateSettings: (patch: Partial<Settings>) =>

@@ -513,6 +513,23 @@ func AcknowledgeReminderJob(c *Ctx, id string) (*ReminderJob, error) {
 	return loadJob(c, id)
 }
 
+// UnacknowledgeReminderJob 取消「已处理」：清空 acknowledged_at，任务回到待处理（点错了或撤销付款时用）。
+// 本来就没处理过的任务保持不变。
+func UnacknowledgeReminderJob(c *Ctx, id string) (*ReminderJob, error) {
+	job, err := loadJob(c, id)
+	if err != nil {
+		return nil, err
+	}
+	if job.AcknowledgedAt == nil {
+		return job, nil
+	}
+	if _, err := c.exec(`UPDATE "reminder_jobs" SET "acknowledged_at" = NULL, "updated_at" = ? WHERE "reminder_jobs"."id" = ?`,
+		c.nowString(), id); err != nil {
+		return nil, err
+	}
+	return loadJob(c, id)
+}
+
 // ReminderJobQuery 是提醒任务的筛选条件。Limit 为 nil 时取 200，最多 500。
 type ReminderJobQuery struct {
 	Status             []string

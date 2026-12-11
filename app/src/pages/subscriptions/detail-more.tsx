@@ -14,6 +14,7 @@ import {
   Plus,
   RotateCw,
   Trash2,
+  Undo2,
 } from "lucide-react";
 import { DeleteRecordDialog, RecordDialog } from "@/components/form/record-dialog";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -317,13 +318,22 @@ const JOB_TONE: Record<string, BadgeTone> = {
 function JobsPanel({ detail }: { detail: SubscriptionDetail }) {
   const channelName = useChannelLabel();
   const [busy, setBusy] = useState<string | null>(null);
-  async function run(job: ReminderJob, action: "retry" | "ack") {
+  async function run(job: ReminderJob, action: "retry" | "ack" | "unack") {
     setBusy(job.id);
     try {
-      if (action === "retry") await api.retryJob(job.id);
-      else await api.acknowledgeJob(job.id);
-      await invalidateData();
-      notify.success(action === "retry" ? "已重新排队" : "已标记为已处理");
+      if (action === "retry") {
+        await api.retryJob(job.id);
+        await invalidateData();
+        notify.success("已重新排队");
+      } else if (action === "ack") {
+        await api.acknowledgeJob(job.id);
+        await invalidateData();
+        notify.undo("已标记为已处理", () => run(job, "unack"));
+      } else {
+        await api.unacknowledgeJob(job.id);
+        await invalidateData();
+        notify.info("已取消，提醒回到待处理");
+      }
     } catch (error) {
       notifyError(error);
     } finally {
@@ -385,6 +395,17 @@ function JobsPanel({ detail }: { detail: SubscriptionDetail }) {
                   onClick={() => void run(j, "ack")}
                 >
                   已处理
+                </Button>
+              )}
+              {j.status === "sent" && j.channel === "in_app" && j.acknowledged_at && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={Undo2}
+                  pending={busy === j.id}
+                  onClick={() => void run(j, "unack")}
+                >
+                  取消已处理
                 </Button>
               )}
             </li>

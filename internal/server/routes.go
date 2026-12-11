@@ -346,6 +346,13 @@ var apiRoutes = []apiRoute{
 		}
 		return c.rp.json(200, res)
 	}),
+	route("POST", "/reminder-jobs/:id/unacknowledge", func(s *Server, c *apiCall) error {
+		res, err := core.UnacknowledgeReminderJob(c.ctx, c.param("id"))
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
 
 	// ---------- 设置、令牌、历史、导出 ----------
 	route("GET", "/settings", func(s *Server, c *apiCall) error {
