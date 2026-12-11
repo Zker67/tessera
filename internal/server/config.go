@@ -16,12 +16,6 @@ import (
 	"github.com/Zker67/tessera/internal/jscompat"
 )
 
-// NtfyConfig 是 ntfy 推送配置。Token 为空表示不带 Authorization 头。
-type NtfyConfig struct {
-	URL   string
-	Token string
-}
-
 // Config 是服务配置，对应 Node 版 config.ts 的 ServerConfig（去掉了 webDist：不再托管前端）。
 type Config struct {
 	Port         int
@@ -29,8 +23,7 @@ type Config struct {
 	Password     string // 访问密码：界面登录和换取 App 令牌用，只放在环境变量里，不入库
 	DatabaseFile string
 	BackupDir    string
-	CookieSecure bool        // 部署在 HTTPS 反向代理后面时为 true，会话 Cookie 带 Secure
-	Ntfy         *NtfyConfig // 未设置 NTFY_URL 时为 nil
+	CookieSecure bool // 部署在 HTTPS 反向代理后面时为 true，会话 Cookie 带 Secure
 	// SchedulerInterval 是提醒调度间隔（按 Node 的 setInterval 规则：不是 1–2147483647 毫秒时取 1 毫秒）
 	SchedulerInterval float64 // 毫秒
 	// Warnings 是启动时要打印的提示（例如设置了已经不再支持的 TESSERA_WEB_DIST）
@@ -130,7 +123,7 @@ var ErrPassword = errors.New("请设置环境变量 TESSERA_PASSWORD（访问密
 //   - PORT：默认 3000，按 Number() 转换，必须是 0–65535 的整数（0 表示随机端口）
 //   - HOST：默认 127.0.0.1
 //   - COOKIE_SECURE：等于 "true" 时 Cookie 带 Secure
-//   - NTFY_URL、NTFY_TOKEN：ntfy 推送地址和令牌
+//   - NTFY_URL、NTFY_TOKEN：已不再支持（2026-12-11 删除 ntfy），设置了只打印一条提示
 //   - TESSERA_SCHEDULER_INTERVAL_MS：提醒调度间隔，默认 60000
 //   - TESSERA_RATES_AUTO_SYNC：等于 "false" 时关闭自动拉取汇率，默认开启
 //   - TESSERA_RATES_URL：汇率接口地址，默认 DefaultRatesURL
@@ -192,8 +185,8 @@ func LoadConfig(lookup func(string) (string, bool)) (*Config, error) {
 	if cfg.TrustedProxies, err = parseTrustedProxies(get("TESSERA_TRUSTED_PROXIES", "")); err != nil {
 		return nil, err
 	}
-	if url := get("NTFY_URL", ""); url != "" {
-		cfg.Ntfy = &NtfyConfig{URL: url, Token: get("NTFY_TOKEN", "")}
+	if get("NTFY_URL", "") != "" || get("NTFY_TOKEN", "") != "" {
+		cfg.Warnings = append(cfg.Warnings, "NTFY_URL、NTFY_TOKEN 已不再支持：ntfy 已删除，请在客户端「设置 → 通知渠道」添加 Telegram、企业微信、飞书或 Webhook，已忽略这两个变量")
 	}
 	if v, ok := lookup("TESSERA_WEB_DIST"); ok && v != "" {
 		cfg.Warnings = append(cfg.Warnings, "TESSERA_WEB_DIST 已不再支持：Go 版服务端只提供 /api 和 /mcp，不托管前端，已忽略该变量")

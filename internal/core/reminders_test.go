@@ -108,13 +108,13 @@ func TestReminders(t *testing.T) {
 	t.Run("订阅级规则覆盖全局规则；停用的订阅级规则表示这一项不提醒", func(t *testing.T) {
 		env := setup(t, start)
 		sub := createSubscription(t, env.ctx, createService(t, env.ctx).ID, "usage_status", "active", "end_at", "2027-12-31")
-		create(t, env.ctx, "reminder_rules", "subscription_id", sub.ID, "event_type", "expiry", "lead_days", 14, "channel", "ntfy")
+		create(t, env.ctx, "reminder_rules", "subscription_id", sub.ID, "event_type", "expiry", "lead_days", 14)
 		pending := must(ListReminderJobs(env.ctx, ReminderJobQuery{SubscriptionID: sub.ID, Status: []string{"pending"}}))(t)
 		var got [][]string
 		for _, j := range pending {
 			got = append(got, []string{j.Channel, j.FireAt})
 		}
-		jsEqual(t, got, [][]string{{"ntfy", "2027-12-17T01:00:00Z"}})
+		jsEqual(t, got, [][]string{{"in_app", "2027-12-17T01:00:00Z"}})
 		rule := val(t, must(queryFirst[ReminderRule](env.ctx, tblReminderRules, `WHERE "reminder_rules"."subscription_id" = ?`, sub.ID))(t))
 		update(t, env.ctx, "reminder_rules", rule.ID, 1, "enabled", false)
 		pending = must(ListReminderJobs(env.ctx, ReminderJobQuery{SubscriptionID: sub.ID, Status: []string{"pending"}}))(t)
@@ -151,7 +151,9 @@ func TestReminders(t *testing.T) {
 		for _, endAt := range []string{"2027-12-20", "2027-12-25", "2027-12-31"} {
 			createSubscription(t, env.ctx, svc, "usage_status", "active", "end_at", endAt)
 		}
-		create(t, env.ctx, "reminder_rules", "event_type", "expiry", "lead_days", 1, "channel", "ntfy")
+		// 默认规则给每个到期日生成一个站内任务；渠道订阅全部事件，再各生成一个渠道任务
+		ch := must(CreateNotificationChannel(env.ctx, jscompat.Obj("name", "群", "type", "wecom_robot",
+			"config", jscompat.Obj("webhook_url", "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=k"))))(t)
 		must(SyncReminderJobs(env.ctx))(t)
 
 		var seen []string
@@ -179,7 +181,7 @@ func TestReminders(t *testing.T) {
 			unique[s] = true
 		}
 		eq(t, len(unique), 3)
-		eq(t, must(ListReminderJobPage(env.ctx, jscompat.Obj("channel", "ntfy")))(t).Total, 3)
+		eq(t, must(ListReminderJobPage(env.ctx, jscompat.Obj("channel", ch.ID)))(t).Total, 3)
 		if _, err := ListReminderJobPage(env.ctx, jscompat.Obj("status", []any{"done"})); err == nil {
 			t.Fatalf("status 为 done 时应当报错")
 		}

@@ -15,7 +15,7 @@ tessera/
 ├── internal/                           # 服务端内部包
 │   ├── core/                           # 业务核心（领域函数、表结构、校验、视图）；testdata/ 是行为基准
 │   ├── store/                          # SQLite 连接、嵌入的迁移（migrations/）、在线备份
-│   ├── server/                         # REST、/mcp、提醒调度与 ntfy、环境变量
+│   ├── server/                         # REST、/mcp、提醒调度与通知渠道发送、环境变量
 │   ├── demo/                           # 演示数据
 │   └── jscompat/                       # 与首版保持一致所需的 JavaScript 语义（有序 JSON、字符串、数字）
 ├── app/                                # MyGo 客户端：独立的 Go module github.com/Zker67/tessera/app

@@ -110,7 +110,10 @@ func TestAPI(t *testing.T) {
 		expectEqual(t, "window_days", get(s.api("/api/upcoming?days=30", callInit{}).body, "window_days"), 30)
 		settings := s.api("/api/settings", callInit{method: "PATCH", json: jscompat.Obj("display_currency", "CNY")})
 		expectEqual(t, "display_currency", get(settings.body, "display_currency"), "CNY")
-		expectEqual(t, "ntfy_configured", get(settings.body, "ntfy_configured"), false)
+		// 2026-12-11 删除 ntfy：设置里不再有 ntfy_configured
+		if _, has := settings.body.(*jscompat.Object).Get("ntfy_configured"); has {
+			t.Fatal("设置里不应再有 ntfy_configured")
+		}
 	})
 
 	t.Run("导出不包含访问令牌和会话", func(t *testing.T) {

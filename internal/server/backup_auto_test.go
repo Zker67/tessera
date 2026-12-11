@@ -127,7 +127,7 @@ func TestAutoBackup(t *testing.T) {
 
 	t.Run("调度器启动后立即做一次定时备份", func(t *testing.T) {
 		s := startServer(t, map[string]string{"TESSERA_BACKUP_INTERVAL_HOURS": "24"})
-		sc := s.srv.StartScheduler(func(context.Context, core.ReminderJob) error { return nil })
+		sc := s.srv.StartScheduler(func(context.Context, *core.DeliveryChannel, core.ReminderMessage) error { return nil })
 		defer sc.Stop()
 		deadline := time.Now().Add(10 * time.Second)
 		for {

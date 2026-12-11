@@ -60,6 +60,8 @@ bearer_token_env_var = "TESSERA_MCP_TOKEN"
 | `record_balance`              | 写   | 追加一次余额观测，可带 `request_id`                                                             |
 | `set_renewal_status`          | 写   | 更新本系统的续费记录（不会向服务商取消）                                                        |
 
+通知渠道（含机器人 Token 等密钥）不开放给 MCP，只能在客户端里配置；`list_reminders` 的 `channel` 是 `in_app` 或通知渠道 ID。
+
 可以通过 `create_record` / `update_record` 写入的对象类型：`categories`、`tags`、`services`、`accounts`、`subscriptions`、`entitlements`、`balance_observations`、`credit_batches`、`payments`、`links`、`use_cases`、`reminder_rules`、`exchange_rates`。
 
 ## 4. 行为约定

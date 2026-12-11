@@ -22132,49 +22132,37 @@
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": null },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": true },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": 1 },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": "x" },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": [] },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": {} },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
@@ -22185,32 +22173,26 @@
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": "ntfy" },
-    "ok": true,
-    "data": { "event_type": "charge", "lead_days": 1, "channel": "ntfy" }
+    "ok": false,
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": "not_a_value" },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": "IN_APP" },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
     "input": { "event_type": "charge", "lead_days": 1, "channel": " in_app" },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "create:reminder_rules",
@@ -22300,7 +22282,7 @@
         "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       },
       { "field": "lead_days", "message": "Invalid input: expected number, received object" },
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" },
+      { "field": "channel", "message": "Invalid input: expected \"in_app\"" },
       { "field": "enabled", "message": "Invalid input: expected boolean, received object" },
       { "field": "(root)", "message": "提醒规则没有这些字段：extra_field" }
     ]
@@ -22463,49 +22445,37 @@
     "schema": "update:reminder_rules",
     "input": { "channel": null },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "update:reminder_rules",
     "input": { "channel": true },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "update:reminder_rules",
     "input": { "channel": 1 },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "update:reminder_rules",
     "input": { "channel": "x" },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "update:reminder_rules",
     "input": { "channel": [] },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "update:reminder_rules",
     "input": { "channel": {} },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected \"in_app\"" }]
   },
   {
     "schema": "update:reminder_rules",
@@ -22565,7 +22535,7 @@
         "message": "Invalid option: expected one of \"charge\"|\"expiry\"|\"claim_deadline\"|\"activation_deadline\"|\"cancel_deadline\"|\"credit_expiry\"|\"promo_end\""
       },
       { "field": "lead_days", "message": "Invalid input: expected number, received object" },
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" },
+      { "field": "channel", "message": "Invalid input: expected \"in_app\"" },
       { "field": "enabled", "message": "Invalid input: expected boolean, received object" },
       { "field": "(root)", "message": "提醒规则没有这些字段：extra_field" }
     ]
@@ -26768,49 +26738,39 @@
     "schema": "reminder_job_query",
     "input": { "channel": null },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected string, received null" }]
   },
   {
     "schema": "reminder_job_query",
     "input": { "channel": true },
     "ok": false,
     "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
+      { "field": "channel", "message": "Invalid input: expected string, received boolean" }
     ]
   },
   {
     "schema": "reminder_job_query",
     "input": { "channel": 1 },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected string, received number" }]
   },
   {
     "schema": "reminder_job_query",
     "input": { "channel": "x" },
-    "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "ok": true,
+    "data": { "channel": "x" }
   },
   {
     "schema": "reminder_job_query",
     "input": { "channel": [] },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected string, received array" }]
   },
   {
     "schema": "reminder_job_query",
     "input": { "channel": {} },
     "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "issues": [{ "field": "channel", "message": "Invalid input: expected string, received object" }]
   },
   {
     "schema": "reminder_job_query",
@@ -26827,26 +26787,20 @@
   {
     "schema": "reminder_job_query",
     "input": { "channel": "not_a_value" },
-    "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "ok": true,
+    "data": { "channel": "not_a_value" }
   },
   {
     "schema": "reminder_job_query",
     "input": { "channel": "IN_APP" },
-    "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "ok": true,
+    "data": { "channel": "IN_APP" }
   },
   {
     "schema": "reminder_job_query",
     "input": { "channel": " in_app" },
-    "ok": false,
-    "issues": [
-      { "field": "channel", "message": "Invalid option: expected one of \"in_app\"|\"ntfy\"" }
-    ]
+    "ok": true,
+    "data": { "channel": " in_app" }
   },
   {
     "schema": "reminder_job_query",
@@ -27161,13 +27115,17 @@
     "schema": "reminder_job_query",
     "input": { "cursor": { "$rep": "a", "n": 200 } },
     "ok": true,
-    "data": { "cursor": { "$rep": "a", "n": 200 } }
+    "data": {
+      "cursor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
   },
   {
     "schema": "reminder_job_query",
     "input": { "cursor": { "$rep": "a", "n": 201 } },
     "ok": true,
-    "data": { "cursor": { "$rep": "a", "n": 201 } }
+    "data": {
+      "cursor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
   },
   {
     "schema": "reminder_job_query",

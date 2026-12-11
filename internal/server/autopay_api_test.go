@@ -46,7 +46,7 @@ func TestAutoPaymentsAPI(t *testing.T) {
 	oldest := payments[2]
 	del := s.api("/api/records/payments/"+get(oldest, "id").(string)+"?version=1&mode=delete", callInit{method: "DELETE"})
 	expectEqual(t, "delete", del.status, 200)
-	if _, err := s.srv.RunSchedulerTick(context.Background(), NtfyDeliver(s.cfg, nil)); err != nil {
+	if _, err := s.srv.RunSchedulerTick(context.Background(), s.srv.SendToChannel); err != nil {
 		t.Fatal(err)
 	}
 	detail = s.api("/api/subscriptions/"+subID, callInit{})

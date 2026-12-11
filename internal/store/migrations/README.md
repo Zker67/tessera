@@ -4,6 +4,7 @@
 
 - `0000_init.sql`、`0001_app_devices.sql` 是 Node 版用 drizzle 生成的（提交 bf6b048），现有数据库的 `__drizzle_migrations` 里记着它们的 hash。**已发布的迁移不能修改**，`.gitattributes` 禁止换行符转换，`TestReleasedMigrationsUnchanged` 会检查内容。
 - `0002_auto_payment_skips.sql`（2026-12-09，手写）：自动记账的「这一期不补」记录。
+- `0005_notification_channels.sql`（2026-12-11，手写）：通知渠道表；渠道为 `ntfy` 的提醒规则改为 `in_app`（删除 ntfy）。
 
 ## 修改数据库结构
 

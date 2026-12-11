@@ -769,7 +769,8 @@ func containsString(list []string, s string) bool {
 
 var reminderJobQuerySchema = zobject(
 	field("status", zopt(zarray(zenum(ReminderJobStatusValues)))),
-	field("channel", zopt(zenum(ReminderChannelValues))),
+	// in_app 或通知渠道 ID
+	field("channel", zopt(zstr())),
 	field("subscription_id", zopt(zstr())),
 	field("unacknowledged_only", zopt(zbool())),
 	field("order", zopt(zenum([]string{"asc", "desc"}))),

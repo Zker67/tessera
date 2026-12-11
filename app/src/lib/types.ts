@@ -559,7 +559,31 @@ export interface Settings {
   time_zone: string;
   display_currency: string | null;
   balance_stale_days: number;
-  ntfy_configured: boolean;
+}
+
+/** 通知渠道（SV18）：config 只有非密钥字段，secrets 说明哪些密钥已设置（明文不回传）。 */
+export type ChannelType = "telegram" | "wecom_robot" | "feishu_app" | "webhook";
+
+export interface NotificationChannel {
+  id: string;
+  name: string;
+  type: ChannelType;
+  enabled: boolean;
+  events: string[];
+  config: Record<string, string>;
+  secrets: Record<string, boolean>;
+  active_since: string;
+  last_sent_at: string | null;
+  last_error_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChannelTestResult {
+  ok: boolean;
+  error: string | null;
+  channel: NotificationChannel;
 }
 
 export interface TokenInfo {

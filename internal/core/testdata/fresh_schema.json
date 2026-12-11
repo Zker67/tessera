@@ -134,6 +134,12 @@
     },
     {
       "type": "index",
+      "name": "sqlite_autoindex_notification_channels_1",
+      "tbl_name": "notification_channels",
+      "sql": null
+    },
+    {
+      "type": "index",
       "name": "sqlite_autoindex_payments_1",
       "tbl_name": "payments",
       "sql": null
@@ -284,6 +290,12 @@
     },
     {
       "type": "table",
+      "name": "notification_channels",
+      "tbl_name": "notification_channels",
+      "sql": "CREATE TABLE `notification_channels` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`name` text NOT NULL,\n\t`type` text NOT NULL,\n\t`enabled` integer DEFAULT true NOT NULL,\n\t`config` text NOT NULL,\n\t`events` text NOT NULL,\n\t`active_since` text NOT NULL,\n\t`last_sent_at` text,\n\t`last_error_at` text,\n\t`last_error` text\n)"
+    },
+    {
+      "type": "table",
       "name": "payments",
       "tbl_name": "payments",
       "sql": "CREATE TABLE `payments` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\t`subscription_id` text NOT NULL,\n\t`kind` text DEFAULT 'payment' NOT NULL,\n\t`amount` text NOT NULL,\n\t`currency` text,\n\t`paid_at` text,\n\t`coverage_start` text,\n\t`coverage_end` text,\n\t`confirmation` text DEFAULT 'user_confirmed' NOT NULL,\n\t`refund_of_payment_id` text,\n\t`notes` text,\n\tFOREIGN KEY (`subscription_id`) REFERENCES `subscriptions`(`id`) ON UPDATE no action ON DELETE cascade\n)"
@@ -372,6 +384,12 @@
       "id": null,
       "hash": "842ee3d3fc08e58b342a82d875b59691a61acd8ef5aadb4219635f7089079af6",
       "created_at": 1796813400000,
+      "created_at_type": "integer"
+    },
+    {
+      "id": null,
+      "hash": "846ee9d9fdb6e53cf8270f4f5026508a9b5f13e977cdd6c9ab27b1f0220e116e",
+      "created_at": 1796962831670,
       "created_at_type": "integer"
     }
   ]

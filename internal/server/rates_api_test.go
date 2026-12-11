@@ -94,7 +94,7 @@ func TestRatesAPI(t *testing.T) {
 	// 自动拉取：开启时调度器启动后按间隔拉取
 	mode.Store("ok")
 	s2 := startServer(t, map[string]string{"TESSERA_RATES_URL": upstream.URL})
-	sc := s2.srv.StartScheduler(func(context.Context, core.ReminderJob) error { return nil })
+	sc := s2.srv.StartScheduler(func(context.Context, *core.DeliveryChannel, core.ReminderMessage) error { return nil })
 	deadline := time.Now().Add(10 * time.Second)
 	for {
 		st := s2.api("/api/exchange-rates/status", callInit{})

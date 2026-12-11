@@ -196,7 +196,6 @@ export function reminderRuleFields(subscriptions?: Option[]): FieldSpec[] {
         ]
       : []),
     { name: "event_type", kind: "enum", enumGroup: "reminder_event", required: true },
-    { name: "channel", kind: "enum", enumGroup: "reminder_channel", required: true },
     {
       name: "lead_days",
       kind: "int",

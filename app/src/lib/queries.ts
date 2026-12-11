@@ -51,6 +51,7 @@ export const keys = {
   jobs: (query: Record<string, unknown>) => ["reminder-jobs", query] as const,
   settings: ["settings"] as const,
   tokens: ["tokens"] as const,
+  channels: ["notification-channels"] as const,
   devices: ["app-devices"] as const,
   audit: (query: Record<string, unknown>) => ["audit", query] as const,
 };

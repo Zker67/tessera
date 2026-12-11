@@ -103,7 +103,7 @@ export const LABELS: Record<string, Record<string, string>> = {
     credit_expiry: "额度失效",
     promo_end: "优惠结束",
   },
-  reminder_channel: { in_app: "站内", ntfy: "ntfy" },
+  reminder_channel: { in_app: "站内" },
   job_status: { pending: "待发送", sent: "已发送", failed: "失败", cancelled: "已取消" },
   token_scope: { read: "只读", write: "读写" },
   availability: {

@@ -293,7 +293,9 @@ type SyncResult struct {
 }
 
 // SyncReminderJobs 按当前数据重算待发送任务（RULE-018）：
-//   - 去重键 = 事件类型 + 对象 + 事件日期 + 提前量 + 渠道，日期变化会产生新键
+//   - 每条生效的规则生成一个站内任务，另给每个启用且订阅了该事件的通知渠道各生成一个任务（notify.go）；
+//     计划时间早于渠道 active_since 的不生成（新建、重新启用渠道时不补发旧提醒）
+//   - 去重键 = 事件类型 + 对象 + 事件日期 + 提前量 + 渠道（站内为 in_app，外部为渠道 ID），日期变化会产生新键
 //   - 不再需要的待发送任务标记为 cancelled；已发送、失败的历史保留
 func SyncReminderJobs(c *Ctx) (SyncResult, error) {
 	return inTxValue(c, func() (SyncResult, error) { return syncReminderJobs(c) })
@@ -315,6 +317,10 @@ func syncReminderJobs(c *Ctx) (SyncResult, error) {
 		if r.SubscriptionID == nil {
 			globalRules = append(globalRules, r)
 		}
+	}
+	channels, err := activeChannels(c)
+	if err != nil {
+		return SyncResult{}, err
 	}
 	// desired 保持首次出现的顺序（与 JavaScript Map 相同：覆盖已有键不改变位置）
 	var desiredKeys []string
@@ -350,16 +356,24 @@ func syncReminderJobs(c *Ctx) (SyncResult, error) {
 			if !rule.Enabled {
 				continue
 			}
-			key := strings.Join([]string{event.EventType, event.TargetID, event.EventAt,
-				strconv.FormatInt(rule.LeadDays, 10), rule.Channel}, "|")
 			fire, err := FireInstant(event.EventAt, rule.LeadDays, tz)
 			if err != nil {
 				return SyncResult{}, err
 			}
-			if _, ok := desired[key]; !ok {
-				desiredKeys = append(desiredKeys, key)
+			want := func(channel string) {
+				key := strings.Join([]string{event.EventType, event.TargetID, event.EventAt,
+					strconv.FormatInt(rule.LeadDays, 10), channel}, "|")
+				if _, ok := desired[key]; !ok {
+					desiredKeys = append(desiredKeys, key)
+				}
+				desired[key] = desiredJob{dedupeKey: key, ruleID: rule.ID, event: event, fireAt: FormatInstant(fire), channel: channel}
 			}
-			desired[key] = desiredJob{dedupeKey: key, ruleID: rule.ID, event: event, fireAt: FormatInstant(fire), channel: rule.Channel}
+			want(rule.Channel)
+			for _, ch := range channels {
+				if ch.events[event.EventType] && !fire.Before(ch.activeSince) {
+					want(ch.id)
+				}
+			}
 		}
 	}
 	existing, err := queryRows[ReminderJob](c, tblReminderJobs, "")

@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -33,7 +34,7 @@ func TestLoadConfig(t *testing.T) {
 			t.Fatal(err)
 		}
 		data, _ := filepath.Abs("data")
-		if cfg.Port != 3000 || cfg.Host != "127.0.0.1" || cfg.CookieSecure || cfg.Ntfy != nil ||
+		if cfg.Port != 3000 || cfg.Host != "127.0.0.1" || cfg.CookieSecure ||
 			cfg.SchedulerInterval != 60000 || cfg.DatabaseFile != filepath.Join(data, "tessera.db") ||
 			cfg.BackupDir != filepath.Join(data, "backups") || len(cfg.Warnings) != 0 {
 			t.Fatalf("默认配置 %+v", cfg)
@@ -47,8 +48,9 @@ func TestLoadConfig(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if cfg.Port != 16 || cfg.Host != "0.0.0.0" || !cfg.CookieSecure || cfg.Ntfy == nil ||
-			cfg.Ntfy.Token != "tk" || len(cfg.Warnings) != 1 {
+		// TESSERA_WEB_DIST 和已删除的 NTFY_URL / NTFY_TOKEN 各一条提示
+		if cfg.Port != 16 || cfg.Host != "0.0.0.0" || !cfg.CookieSecure || len(cfg.Warnings) != 2 ||
+			!strings.Contains(strings.Join(cfg.Warnings, " | "), "NTFY_URL、NTFY_TOKEN 已不再支持") {
 			t.Fatalf("配置 %+v", cfg)
 		}
 		// 间隔不是数字时与 setInterval 相同，按 1 毫秒执行
@@ -59,8 +61,8 @@ func TestLoadConfig(t *testing.T) {
 			t.Fatalf("间隔 %v", got)
 		}
 		cfg, _ = LoadConfig(env(map[string]string{"TESSERA_PASSWORD": "12345678", "COOKIE_SECURE": "TRUE", "NTFY_URL": ""}))
-		if cfg.CookieSecure || cfg.Ntfy != nil {
-			t.Fatalf("COOKIE_SECURE 只认 true，空的 NTFY_URL 视为未配置：%+v", cfg)
+		if cfg.CookieSecure || len(cfg.Warnings) != 0 {
+			t.Fatalf("COOKIE_SECURE 只认 true，空的 NTFY_URL 不提示：%+v", cfg)
 		}
 	})
 
@@ -93,19 +95,5 @@ func TestRatesConfig(t *testing.T) {
 		if _, err := LoadConfig(env(map[string]string{"TESSERA_PASSWORD": "12345678", "TESSERA_RATES_INTERVAL_HOURS": h})); err == nil {
 			t.Errorf("TESSERA_RATES_INTERVAL_HOURS=%q 应报错", h)
 		}
-	}
-}
-
-func TestNtfyURL(t *testing.T) {
-	got, err := ntfyURL("https://ntfy.example/topic?b=1&title=old&title=x&a=%E4%BD%A0#f", "Tessera · 服务到期")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := "https://ntfy.example/topic?b=1&title=Tessera+%C2%B7+%E6%9C%8D%E5%8A%A1%E5%88%B0%E6%9C%9F&a=%E4%BD%A0&tags=calendar#f"
-	if got != want {
-		t.Fatalf("ntfyURL =\n%s\n期望\n%s", got, want)
-	}
-	if _, err := ntfyURL("not a url", "x"); err == nil || err.Error() != "Invalid URL" {
-		t.Fatalf("无效地址应报 Invalid URL，实际 %v", err)
 	}
 }

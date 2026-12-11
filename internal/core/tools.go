@@ -57,7 +57,7 @@ var toolSchemas = map[string]*zObject{
 	),
 	"list_reminders": zstripObject(
 		field("status", zopt(zarray(zenum(ReminderJobStatusValues)))),
-		field("channel", zopt(zenum(ReminderChannelValues))),
+		field("channel", zdescribe(zopt(zstr()), "in_app（站内）或通知渠道 ID")),
 		field("subscription_id", zopt(zstr())),
 		field("order", zopt(zenum([]string{"asc", "desc"}))),
 		field("cursor", toolCursorSchema),

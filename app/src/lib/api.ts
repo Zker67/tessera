@@ -8,6 +8,7 @@ import type {
   AuditEntry,
   BalanceView,
   BillingCalendar,
+  ChannelTestResult,
   CyclePreviewResult,
   PresetCatalog,
   RatesSyncStatus,
@@ -16,6 +17,7 @@ import type {
   Link,
   Meta,
   MetaSchema,
+  NotificationChannel,
   Page,
   ReminderJob,
   Row,
@@ -272,8 +274,17 @@ export const api = {
     request<ReminderJob>(`/api/reminder-jobs/${id}/acknowledge`, { method: "POST" }),
 
   settings: () => request<Settings>("/api/settings"),
-  updateSettings: (patch: Partial<Omit<Settings, "ntfy_configured">>) =>
+  updateSettings: (patch: Partial<Settings>) =>
     request<Settings>("/api/settings", { method: "PATCH", body: patch }),
+  channels: () => request<NotificationChannel[]>("/api/notification-channels"),
+  createChannel: (body: Record<string, unknown>) =>
+    request<NotificationChannel>("/api/notification-channels", { method: "POST", body }),
+  updateChannel: (id: string, body: Record<string, unknown>) =>
+    request<NotificationChannel>(`/api/notification-channels/${id}`, { method: "PATCH", body }),
+  deleteChannel: (id: string) =>
+    request<{ deleted: boolean }>(`/api/notification-channels/${id}`, { method: "DELETE" }),
+  testChannel: (id: string) =>
+    request<ChannelTestResult>(`/api/notification-channels/${id}/test`, { method: "POST" }),
   tokens: () => request<TokenInfo[]>("/api/tokens"),
   createToken: (name: string, scope: "read" | "write") =>
     request<TokenInfo & { token: string }>("/api/tokens", {

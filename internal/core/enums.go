@@ -23,7 +23,7 @@ var (
 	PaymentConfirmationValues = []string{"user_confirmed", "trusted_record", "api_confirmed", "pending", "auto"}
 	LinkKindValues            = []string{"feature", "manage", "cancel", "pricing", "website", "legacy", "other"}
 	ReminderEventValues       = []string{"charge", "expiry", "claim_deadline", "activation_deadline", "cancel_deadline", "credit_expiry", "promo_end"}
-	ReminderChannelValues     = []string{"in_app", "ntfy"}
+	ReminderChannelValues     = []string{"in_app"} // 规则只生成站内任务；外部渠道见 notify.go（2026-12-11 删除 ntfy）
 	ReminderJobStatusValues   = []string{"pending", "sent", "failed", "cancelled"}
 	TokenScopeValues          = []string{"read", "write"}
 	AppPlatformValues         = []string{"android", "windows", "other"}

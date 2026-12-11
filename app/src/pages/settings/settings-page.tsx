@@ -12,6 +12,7 @@ import {
   KeyRound,
   MonitorSmartphone,
   Palette,
+  Send,
   Server,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -23,12 +24,12 @@ import { useConnection } from "@/lib/connection";
 import { useDesktopLayout } from "@/lib/platform";
 import { useSettings } from "@/lib/queries";
 import type { SettingsSection } from "@/lib/search-params";
+import { useChannels } from "@/lib/channels";
+import { Group } from "./group";
 import { backupStatusText, useBackupStatus } from "./settings-data";
 import {
   ConnectionSection,
   DataSection,
-  Group,
-  NtfyStatus,
   PreferencesSection,
   RemindersSection,
   SignOutRow,
@@ -144,6 +145,7 @@ function MePage({ open }: { open: (section: SettingsSection) => void }) {
   const devices = useDevices();
   const tokens = useTokens();
   const rules = useGlobalRules();
+  const channels = useChannels();
   const backup = useBackupStatus();
   const host = connection.data?.serverUrl.replace(/^https?:\/\//, "") ?? "";
   const library = (tab: "services" | "categories" | "rates") =>
@@ -164,9 +166,11 @@ function MePage({ open }: { open: (section: SettingsSection) => void }) {
           onClick={() => open("reminders")}
         />
         <ListRow
-          icon={Bell}
-          title="ntfy 通知"
-          trailing={<NtfyStatus settings={settings.data} tip={false} />}
+          icon={Send}
+          title="通知渠道"
+          status={
+            channels.data ? `${channels.data.filter((c) => c.enabled).length} 个启用` : undefined
+          }
           onClick={() => open("reminders")}
         />
         <ListRow

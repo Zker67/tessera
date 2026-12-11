@@ -59,8 +59,6 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 | `PORT`                          | `3000`                                        | 监听端口                                                                    |
 | `HOST`                          | `127.0.0.1`                                   | 监听地址；容器内为 `0.0.0.0`，手机直连电脑调试时也用它                      |
 | `COOKIE_SECURE`                 | `false`                                       | 部署在 HTTPS 反向代理后面时设为 `true`                                      |
-| `NTFY_URL`                      | 无                                            | ntfy topic 完整地址；不设置时 ntfy 渠道的提醒会失败并记录原因               |
-| `NTFY_TOKEN`                    | 无                                            | 私有 ntfy 服务的访问令牌                                                    |
 | `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`                                       | 提醒调度间隔                                                                |
 | `TESSERA_RATES_AUTO_SYNC`       | `true`                                        | 设为 `false` 关闭自动拉取汇率（仍可在资料页「立即更新」）                   |
 | `TESSERA_RATES_URL`             | open.er-api.com 的 USD 接口                   | 以 USD 为基准的汇率接口（open.er-api.com 格式）                             |
@@ -68,6 +66,8 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 | `TESSERA_BACKUP_INTERVAL_HOURS` | `0`（关闭）                                   | 定时备份间隔（0–720 小时），大于 0 时开启，见[备份与恢复](#备份与恢复)      |
 | `TESSERA_BACKUP_KEEP`           | `14`                                          | 保留的自动备份份数（0–1000），0 表示不清理；手动备份不受影响                |
 | `TESSERA_TRUSTED_PROXIES`       | `loopback`（compose 里是 `loopback,private`） | 登录限速取来源地址时跳过的代理：`loopback`、`private`、IP 或 CIDR，逗号分隔 |
+
+外部通知（Telegram、企业微信群机器人、飞书应用机器人、通用 Webhook）不用环境变量，在客户端「设置 → 提醒 → 通知渠道」里添加；密钥存在数据库里，所以数据库文件和备份要按密钥保管（导出的 JSON 不含通知渠道）。2026-12-11 起 `NTFY_URL`、`NTFY_TOKEN` 不再读取，设置了启动时只打印一条提示。
 
 部署用的模板是 `deploy/.env.example`。逐项的校验规则见 [internal/server/README.md](../internal/server/README.md#环境变量)。
 
@@ -207,15 +207,15 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 
 ## 故障排查
 
-| 现象                                                                | 原因与处理                                                                                                                                                              |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 启动报"请设置环境变量 TESSERA_PASSWORD"                             | 缺少访问密码，或少于 8 个字符。服务端不读 `.env`，要先导出变量                                                                                                          |
-| `gofmt -l .` 列出一堆文件                                           | 文件被转成了 CRLF。确认仓库根 `.gitattributes` 存在，然后 `git add --renormalize .` 或重新检出                                                                          |
-| `app/` 下 `go test` 第一次很慢                                      | 测试服务端用 `go run ./cmd/tessera-server` 启动，第一次要编译；之后走构建缓存                                                                                           |
-| `vp check` 报 "Expected at least one target file"                   | 仓库不是独立的 git 仓库时，会继承上级目录的 `.gitignore`。确认 `tessera/.git` 存在                                                                                      |
-| pnpm 报 "node_modules was installed with a different major version" | 用了非 12.x 的全局 pnpm，按上文"关于 pnpm 版本"重新安装                                                                                                                 |
-| 安装报 `ERR_PNPM_IGNORED_BUILDS`                                    | pnpm 12 默认拒绝未审核的依赖安装脚本。新依赖确实需要运行脚本时，在 `pnpm-workspace.yaml` 的 `allowBuilds` 里设为 `true`，不需要时设为 `false`（esbuild 已设为 `false`） |
-| Android 包是调试签名                                                | 打包前没有导出 `MYGO_ANDROID_KEYSTORE_PASSWORD`，见上文"Android 正式签名"                                                                                               |
-| `mygo build` 报找不到 `vp`                                          | 直接运行了 `mygo build`。用 `vp run mygo:build`，它会把 `node_modules/.bin` 加进 PATH                                                                                   |
-| ntfy 提醒状态为"失败"                                               | 查看提醒的失败原因；常见原因是没有设置 `NTFY_URL`，或 ntfy 服务不可达。恢复后可以手动重试                                                                               |
-| 登录提示"尝试次数过多"                                              | 同一来源 10 分钟内失败超过 10 次，等待后再试                                                                                                                            |
+| 现象                                                                | 原因与处理                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 启动报"请设置环境变量 TESSERA_PASSWORD"                             | 缺少访问密码，或少于 8 个字符。服务端不读 `.env`，要先导出变量                                                                                                                                                                               |
+| `gofmt -l .` 列出一堆文件                                           | 文件被转成了 CRLF。确认仓库根 `.gitattributes` 存在，然后 `git add --renormalize .` 或重新检出                                                                                                                                               |
+| `app/` 下 `go test` 第一次很慢                                      | 测试服务端用 `go run ./cmd/tessera-server` 启动，第一次要编译；之后走构建缓存                                                                                                                                                                |
+| `vp check` 报 "Expected at least one target file"                   | 仓库不是独立的 git 仓库时，会继承上级目录的 `.gitignore`。确认 `tessera/.git` 存在                                                                                                                                                           |
+| pnpm 报 "node_modules was installed with a different major version" | 用了非 12.x 的全局 pnpm，按上文"关于 pnpm 版本"重新安装                                                                                                                                                                                      |
+| 安装报 `ERR_PNPM_IGNORED_BUILDS`                                    | pnpm 12 默认拒绝未审核的依赖安装脚本。新依赖确实需要运行脚本时，在 `pnpm-workspace.yaml` 的 `allowBuilds` 里设为 `true`，不需要时设为 `false`（esbuild 已设为 `false`）                                                                      |
+| Android 包是调试签名                                                | 打包前没有导出 `MYGO_ANDROID_KEYSTORE_PASSWORD`，见上文"Android 正式签名"                                                                                                                                                                    |
+| `mygo build` 报找不到 `vp`                                          | 直接运行了 `mygo build`。用 `vp run mygo:build`，它会把 `node_modules/.bin` 加进 PATH                                                                                                                                                        |
+| 通知渠道的提醒状态为"失败"                                          | 设置里该渠道的第二行写着最近一次失败原因，点「发送测试消息」复现。常见原因：Telegram 没先给机器人发过消息、Chat ID 不对；企业微信 Webhook 地址失效；飞书应用没开机器人能力或接收者不在可用范围；服务器连不上对方接口。修好后在提醒上手动重试 |
+| 登录提示"尝试次数过多"                                              | 同一来源 10 分钟内失败超过 10 次，等待后再试                                                                                                                                                                                                 |

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -252,5 +253,61 @@ func TestReleasedMigrationsUnchanged(t *testing.T) {
 		if !seen[tag] {
 			t.Errorf("找不到已发布的迁移 %s", tag)
 		}
+	}
+}
+
+// 0005（2026-12-11）删除 ntfy：执行到 0004 的旧库里渠道为 ntfy 的提醒规则，打开后改为站内。
+func TestNtfyRulesBecomeInApp(t *testing.T) {
+	migrations, err := Migrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "ntfy.db")
+	raw, err := sql.Open("sqlite", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec(createMigrationsTableSQL); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range migrations {
+		if m.Tag == "0005_notification_channels" {
+			break
+		}
+		for _, stmt := range m.Statements {
+			if _, err := raw.Exec(stmt); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := raw.Exec(`INSERT INTO "__drizzle_migrations" ("hash", "created_at") VALUES(?, ?)`, m.Hash, m.FolderMillis); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := raw.Exec(`INSERT INTO "reminder_rules" ("id", "version", "created_at", "updated_at", "subscription_id", "event_type", "lead_days", "channel", "enabled") VALUES
+		('rmr_1', 1, 'x', 'x', NULL, 'charge', 3, 'ntfy', 1), ('rmr_2', 1, 'x', 'x', NULL, 'expiry', 7, 'in_app', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	raw.Close()
+
+	db, err := Open(file)
+	if err != nil {
+		t.Fatalf("打开旧库失败: %v", err)
+	}
+	defer db.Close()
+	rows, err := db.SQL().Query(`SELECT id, channel FROM reminder_rules ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var got []string
+	for rows.Next() {
+		var id, channel string
+		if err := rows.Scan(&id, &channel); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, id+"="+channel)
+	}
+	if strings.Join(got, ",") != "rmr_1=in_app,rmr_2=in_app" {
+		t.Fatalf("迁移后的规则渠道：%v", got)
 	}
 }

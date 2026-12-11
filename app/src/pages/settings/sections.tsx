@@ -1,8 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  Bell,
   BellRing,
   Copy,
   DatabaseBackup,
@@ -15,7 +14,6 @@ import {
   Pencil,
   Plug,
   Plus,
-  RotateCw,
   Save,
   Server,
   ShieldOff,
@@ -31,11 +29,9 @@ import { Combobox } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
-import { InfoTip } from "@/components/ui/info-tip";
 import { Input } from "@/components/ui/input";
 import { ListRow } from "@/components/ui/list-row";
 import { Segmented } from "@/components/ui/segmented";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { api, ApiError, useReachable } from "@/lib/api";
 import { callErrorMessage, useConnection, useSignOut } from "@/lib/connection";
@@ -63,48 +59,12 @@ import {
   useBackupStatus,
   writeBackupStatus,
 } from "./settings-data";
+import { ChannelsGroup } from "./channels";
+import { Group, LoadFailed, RowsSkeleton } from "./group";
 import { TokenCreateDialog } from "./token-dialog";
 
 // 设置的各个分组。每一行：图标块 + 标题 + 第二行只写状态 + 右侧操作（components/ui/list-row.tsx）。
 // 桌面按页签分开，手机「我的」点进去是同样的内容。
-
-/** 一组设置行：卡片底，组标题在上方。 */
-export function Group({
-  title,
-  actions,
-  children,
-}: {
-  title: string;
-  actions?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="grid gap-1.5">
-      <div className="flex min-h-8 items-center gap-2 px-1">
-        <h2 className="text-[13px] font-medium text-ink-3">{title}</h2>
-        <span className="flex-1" />
-        {actions}
-      </div>
-      <div className="grid rounded-[16px] bg-card p-1">{children}</div>
-    </section>
-  );
-}
-
-function RowsSkeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <div aria-busy className="grid">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex min-h-[60px] items-center gap-3 px-3 desk:min-h-[52px]">
-          <Skeleton className="size-9 rounded-[10px]" />
-          <div className="grid flex-1 gap-1.5">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-3 w-24" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 const PLATFORM_ICONS: Record<string, typeof Monitor> = {
   windows: Monitor,
@@ -261,57 +221,15 @@ export function useGlobalRules() {
   const rules = useRecords<ReminderRule>("reminder_rules");
   const global = (rules.data ?? [])
     .filter((r) => r.subscription_id === null)
-    .sort(
-      (a, b) =>
-        a.event_type.localeCompare(b.event_type) ||
-        a.lead_days - b.lead_days ||
-        a.channel.localeCompare(b.channel),
-    );
+    .sort((a, b) => a.event_type.localeCompare(b.event_type) || a.lead_days - b.lead_days);
   return { ...rules, global };
 }
 
-/** 列表没加载到：说明原因并给重试，不显示成「还没有……」。 */
-function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  return (
-    <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-[14px] text-ink-2">
-      {errorMessage(error)}
-      <Button icon={RotateCw} onClick={onRetry}>
-        重试
-      </Button>
-    </div>
-  );
-}
-
-/** tip=false：放在整行可点的 ListRow 里时不带说明按钮（按钮不能嵌套）。 */
-export function NtfyStatus({
-  settings,
-  tip = true,
-}: {
-  settings: Settings | undefined;
-  tip?: boolean;
-}) {
-  if (!settings) return <Skeleton className="h-6 w-16" />;
-  return (
-    <span className="flex items-center gap-1">
-      {settings.ntfy_configured ? (
-        <Badge tone="ok">已配置</Badge>
-      ) : (
-        <Badge tone="warn">未配置</Badge>
-      )}
-      {tip && (
-        <InfoTip content="在服务器环境变量 NTFY_URL 中配置；界面里不能修改" label="ntfy 的说明" />
-      )}
-    </span>
-  );
-}
-
 export function RemindersSection() {
-  const settings = useSettings();
   const rules = useGlobalRules();
   const [editing, setEditing] = useState<{ record: ReminderRule | null } | null>(null);
   const [deleting, setDeleting] = useState<ReminderRule | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
-  const ntfy = settings.data?.ntfy_configured;
 
   async function toggle(rule: ReminderRule, enabled: boolean) {
     setToggling(rule.id);
@@ -328,14 +246,7 @@ export function RemindersSection() {
 
   return (
     <div className="grid gap-5">
-      <Group title="通知渠道">
-        <ListRow
-          icon={Bell}
-          title="ntfy 通知"
-          status={ntfy === undefined ? undefined : ntfy ? "已配置" : "未配置"}
-          trailing={<NtfyStatus settings={settings.data} />}
-        />
-      </Group>
+      <ChannelsGroup />
       <Group
         title="全局提醒规则"
         actions={
@@ -367,14 +278,6 @@ export function RemindersSection() {
               icon={BellRing}
               title={ruleTitle(r)}
               className={r.enabled ? undefined : "opacity-60"}
-              status={
-                <span className="inline-flex items-center gap-1.5">
-                  {label("reminder_channel", r.channel)}
-                  {r.channel === "ntfy" && ntfy === false && (
-                    <span className="text-red">ntfy 未配置，会发送失败</span>
-                  )}
-                </span>
-              }
               trailing={
                 <span className="flex items-center gap-0.5">
                   {toggling === r.id && (
@@ -408,7 +311,6 @@ export function RemindersSection() {
         record={editing?.record ?? null}
         defaults={{
           event_type: "charge",
-          channel: "in_app",
           lead_days: DEFAULT_LEAD.charge,
           enabled: true,
         }}
@@ -623,7 +525,7 @@ function PreferencesForm({ settings }: { settings: Settings }) {
   }
 
   async function save() {
-    const patch: Partial<Omit<Settings, "ntfy_configured">> = {};
+    const patch: Partial<Settings> = {};
     if (values.time_zone !== initial.time_zone) {
       if (!values.time_zone) return setErrors({ time_zone: "必填" });
       patch.time_zone = values.time_zone;

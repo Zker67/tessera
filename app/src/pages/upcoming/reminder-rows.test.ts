@@ -55,14 +55,14 @@ describe("未处理提醒的行", () => {
     ]);
   });
 
-  test("发送失败的提醒挂到对应的行上，ntfy 失败的另起一行只能重试", () => {
+  test("发送失败的提醒挂到对应的行上，通知渠道失败的另起一行只能重试", () => {
     const rows = reminderRows(
       [job({ id: "a", status: "failed", last_error: "超时" })],
       [
         job({ id: "a", status: "failed" }),
         job({
           id: "n",
-          channel: "ntfy",
+          channel: "ch_telegram",
           status: "failed",
           event_type: "expiry",
           event_at: "2026-12-09",

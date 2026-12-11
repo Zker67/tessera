@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tip } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
+import { useChannelLabel } from "@/lib/channels";
 import {
   acknowledgeAll,
   canConfirmAtOnce,
@@ -237,9 +238,8 @@ function creditNote(title: string, sub: SubscriptionView | undefined): string | 
 
 function FailedTag({ row }: { row: ReminderRow }) {
   const [pending, setPending] = useState(false);
-  const errors = row.failed.map(
-    (j) => `${label("reminder_channel", j.channel)}：${j.last_error ?? "原因未知"}`,
-  );
+  const channelName = useChannelLabel();
+  const errors = row.failed.map((j) => `${channelName(j.channel)}：${j.last_error ?? "原因未知"}`);
   async function retry() {
     setPending(true);
     try {

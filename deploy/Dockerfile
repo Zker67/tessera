@@ -17,7 +17,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -tags timetzdata -ldflags "-s -w
 
 # ---------- 运行镜像：只有二进制和 CA 证书 ----------
 FROM scratch
-# ntfy 走 HTTPS 时需要 CA 证书
+# 通知渠道和汇率接口走 HTTPS，需要 CA 证书
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/tessera-server /tessera-server
 # 数据目录属于 uid 1000（与早先 Node 版镜像的用户相同），原有数据卷可以直接沿用

@@ -33,11 +33,16 @@ type Server struct {
 	logger  *log.Logger
 	// ratesClient 是拉取汇率用的 HTTP 客户端，nil 时用 http.DefaultClient
 	ratesClient *http.Client
+	// 通知渠道（notify_send.go）：发送用的 HTTP 客户端（nil 时用 http.DefaultClient）和两家固定接口的地址，测试里换成本地服务
+	notifyClient *http.Client
+	telegramBase string
+	feishuBase   string
 }
 
 // New 创建服务。db 由调用方打开和关闭。
 func New(db *store.DB, cfg *Config) *Server {
-	s := &Server{cfg: cfg, db: db, limiter: newLoginLimiter(), logger: log.Default()}
+	s := &Server{cfg: cfg, db: db, limiter: newLoginLimiter(), logger: log.Default(),
+		telegramBase: defaultTelegramBase, feishuBase: defaultFeishuBase}
 	s.mcp = s.mcpHandler()
 	return s
 }

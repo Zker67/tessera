@@ -25,6 +25,7 @@ import { Faint, Panel } from "@/components/ui/panel";
 import { Switch } from "@/components/ui/switch";
 import { Tip } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
+import { useChannelLabel } from "@/lib/channels";
 import { leadLabel, linkFields, reminderRuleFields, useCaseFields } from "@/lib/fields";
 import { formatFlexDate, formatInstant } from "@/lib/format";
 import { fieldLabel, label } from "@/lib/labels";
@@ -267,7 +268,6 @@ function RulesPanel({ detail }: { detail: SubscriptionDetail }) {
                 {label("reminder_event", r.event_type)}
                 <span className="ml-1.5 text-ink-2">提前 {leadLabel(r.lead_days)}</span>
               </span>
-              <Badge>{label("reminder_channel", r.channel)}</Badge>
               <Switch
                 aria-label={`${r.enabled ? "停用" : "启用"}这条规则`}
                 checked={r.enabled}
@@ -288,7 +288,7 @@ function RulesPanel({ detail }: { detail: SubscriptionDetail }) {
         size="sm"
         fields={reminderRuleFields()}
         record={editing === "new" ? null : editing}
-        defaults={{ event_type: "charge", lead_days: 3, channel: "in_app", enabled: true }}
+        defaults={{ event_type: "charge", lead_days: 3, enabled: true }}
         hidden={{ subscription_id: sub.id }}
       />
       <DeleteRecordDialog
@@ -315,6 +315,7 @@ const JOB_TONE: Record<string, BadgeTone> = {
 };
 
 function JobsPanel({ detail }: { detail: SubscriptionDetail }) {
+  const channelName = useChannelLabel();
   const [busy, setBusy] = useState<string | null>(null);
   async function run(job: ReminderJob, action: "retry" | "ack") {
     setBusy(job.id);
@@ -349,7 +350,7 @@ function JobsPanel({ detail }: { detail: SubscriptionDetail }) {
                   </span>
                 </span>
                 <span className="block text-[12px] text-ink-3">
-                  {label("reminder_channel", j.channel)} 计划{" "}
+                  {channelName(j.channel)} 计划{" "}
                   <span className="num text-[13px]">{formatInstant(j.fire_at)}</span>
                 </span>
               </span>

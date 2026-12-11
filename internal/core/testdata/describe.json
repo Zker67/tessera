@@ -130,7 +130,7 @@
         "credit_expiry",
         "promo_end"
       ],
-      "reminder_channel": ["in_app", "ntfy"],
+      "reminder_channel": ["in_app"],
       "token_scope": ["read", "write"]
     },
     "conventions": {
@@ -1733,7 +1733,7 @@
           },
           "channel": {
             "type": "string",
-            "enum": ["in_app", "ntfy"]
+            "enum": ["in_app"]
           },
           "enabled": {
             "type": "boolean"
@@ -1765,7 +1765,7 @@
           },
           "channel": {
             "type": "string",
-            "enum": ["in_app", "ntfy"]
+            "enum": ["in_app"]
           },
           "enabled": {
             "type": "boolean"
@@ -1914,8 +1914,7 @@
           }
         },
         "channel": {
-          "type": "string",
-          "enum": ["in_app", "ntfy"]
+          "type": "string"
         },
         "subscription_id": {
           "type": "string"

@@ -29,7 +29,7 @@
 | SV15 | 备份历史存服务端             | server、表结构、REST                    | G5 客户端          | `[partial]` |
 | SV16 | 使用次数由服务端返回         | core、REST、MCP                         | G5 客户端          | `[planned]` |
 | SV17 | MCP 客户端配置片段           | REST（或只改客户端）                    | G5 客户端          | `[planned]` |
-| SV18 | 多渠道通知                   | core、server、表结构、REST、MCP、客户端 | 用户（2026-12-11） | `[planned]` |
+| SV18 | 多渠道通知                   | core、server、表结构、REST、MCP、客户端 | 用户（2026-12-11） | `[done]`    |
 
 ## SV1 「扣费日已过，待确认」提示 `[dropped]`
 
@@ -87,7 +87,7 @@
 
 ## SV8 ntfy 消息带链接、按订阅替换 `[dropped]`
 
-- **结论（2026-12-11）**：并入 [SV18 多渠道通知](#sv18-多渠道通知-planned)。跳转链接和「同一订阅同一事件更新原消息」改为所有渠道共用的规则，按各渠道能力实现，不再只针对 ntfy。
+- **结论（2026-12-11）**：并入 [SV18 多渠道通知](#sv18-多渠道通知-planned)。跳转链接和「同一订阅同一事件更新原消息」改为所有渠道共用的规则，按各渠道能力实现；ntfy 本身已决定删除。
 
 - **现状**：ntfy 消息只有文字，点开不能定位到订阅；同一订阅的多条提醒会堆积。
 - **建议**：消息带打开 App 的链接（依赖 App 深链，MyGo `App.OnOpenURL`）；用 ntfy 的消息替换（同一订阅同一事件用固定的 `X-Sequence-ID` 或等价机制）；标题写「谁、什么时候、做什么」。
@@ -155,14 +155,16 @@
 - **建议**：创建令牌的对话框直接给出可复制的配置片段（Claude Code 的 `claude mcp add --transport http ...` 命令、Codex 的配置写法），地址取服务端的对外地址。服务端对外地址可能和客户端填的不同（反向代理），可以在 `GET /api/meta` 或设置里提供 `public_url`；不需要时只改客户端。
 - **影响面**：客户端令牌对话框；可选的 REST 字段或设置项；docs/mcp.md 的接入示例保持一致。不改 MCP 工具。
 
-## SV18 多渠道通知 `[planned]`
+## SV18 多渠道通知 `[done]`
+
+- **结论（2026-12-11）**：已实现，首批 Telegram、企业微信群机器人、飞书应用机器人、通用 Webhook，ntfy 已删除。深链和编辑原消息暂缓。执行见 [2026-12-11-notification-channels](../2026-12-11-notification-channels/00-overview.md)。
 
 - **现状**：外部通知只有 ntfy，地址和令牌写在环境变量 `NTFY_URL`、`NTFY_TOKEN` 里（`internal/server/scheduler.go`）；提醒规则和提醒任务的 `channel` 只有 `in_app` / `ntfy` 两个值；客户端看不到也改不了通知配置，只能从 `GET /api/settings` 的 `ntfy_configured` 知道有没有配。
 - **建议**：按 [产品范围「多渠道通知」](../../docs/product-scope.md) 实现：
   1. 新表 `notification_channels`（ID、名称、类型、启用、配置 JSON、订阅的事件、最近一次结果），新增迁移；密钥字段只写不读。
-  2. core：渠道的增删改、事件订阅、按渠道生成提醒任务（去重键用渠道 ID）；站内提醒照旧。旧的 `ntfy` 规则和任务在迁移里转成对应渠道或改为站内。
+  2. core：渠道的增删改、事件订阅、按渠道生成提醒任务（去重键用渠道 ID）；站内提醒照旧。ntfy 删除：渠道为 `ntfy` 的规则改为站内，未发送的 `ntfy` 任务取消，历史保留；删除 ntfy 推送代码和 `NTFY_URL` / `NTFY_TOKEN`。
   3. server：发送层改成「统一消息结构 → 各渠道适配器」，每种渠道一个适配器（格式、签名、能否更新原消息）；新增「发送测试消息」。
-  4. REST：`/api/notification-channels` 增删改查和 `POST .../:id/test`；`GET /api/reminder-jobs` 的 `channel` 筛选改为渠道 ID；`ntfy_configured` 改为渠道摘要。
+  4. REST：`/api/notification-channels` 增删改查和 `POST .../:id/test`；`GET /api/reminder-jobs` 的 `channel` 筛选改为渠道 ID；`ntfy_configured` 删除，改为渠道摘要（启用了几个渠道、最近一次失败）。
   5. MCP：`list_reminders` 的渠道筛选同步；渠道配置不开放给 MCP（含密钥）。
   6. 客户端：「设置 → 通知渠道」页，按类型显示要填的字段、测试按钮、状态点；深链打开订阅详情（MyGo `App.OnOpenURL`）。
-- **影响面**：表结构；core 提醒；server 调度与发送；REST、MCP 合同；客户端设置页与深链；docs/api.md、docs/mcp.md、docs/operations.md（环境变量与排障）、docs/architecture/overview.md 的提醒一节。改动大，产品范围里的 4 项已于 2026-12-11 确定（首批飞书应用机器人、通用 Webhook、ntfy；密钥存数据库；废弃 ntfy 环境变量；每日摘要放到首批之后），按此拆阶段。
+- **影响面**：表结构；core 提醒；server 调度与发送；REST、MCP 合同；客户端设置页与深链；docs/api.md、docs/mcp.md、docs/operations.md（环境变量与排障）、docs/architecture/overview.md 的提醒一节。改动大，产品范围里的 4 项已于 2026-12-11 确定（首批 Telegram、企业微信群机器人、飞书应用机器人、通用 Webhook；密钥存数据库；删除 ntfy；不做每日摘要），按此拆阶段。

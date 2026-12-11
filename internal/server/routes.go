@@ -67,21 +67,6 @@ func str(v any) string {
 	return s
 }
 
-// withNtfy 对应 { ...settings, ntfy_configured }。
-func (s *Server) withNtfy(settings core.AppSettings) (*jscompat.Object, error) {
-	b, err := jscompat.Marshal(settings)
-	if err != nil {
-		return nil, err
-	}
-	v, err := jscompat.Decode(b)
-	if err != nil {
-		return nil, err
-	}
-	obj := v.(*jscompat.Object)
-	obj.Set("ntfy_configured", s.cfg.Ntfy != nil)
-	return obj, nil
-}
-
 var subscriptionQueryTypes = map[string]queryType{"needs_attention": qBoolean, "include_archived": qBoolean, "limit": qNumber}
 
 func unlockedRoute(method, path string, h func(s *Server, c *apiCall) error) apiRoute {
@@ -368,11 +353,7 @@ var apiRoutes = []apiRoute{
 		if err != nil {
 			return err
 		}
-		out, err := s.withNtfy(settings)
-		if err != nil {
-			return err
-		}
-		return c.rp.json(200, out)
+		return c.rp.json(200, settings)
 	}),
 	route("PATCH", "/settings", func(s *Server, c *apiCall) error {
 		b, err := c.body()
@@ -383,11 +364,79 @@ var apiRoutes = []apiRoute{
 		if err != nil {
 			return err
 		}
-		out, err := s.withNtfy(settings)
+		return c.rp.json(200, settings)
+	}),
+
+	// ---------- 通知渠道（SV18）：密钥只写不读，响应里没有明文 ----------
+	route("GET", "/notification-channels", func(s *Server, c *apiCall) error {
+		res, err := core.ListNotificationChannels(c.ctx)
 		if err != nil {
 			return err
 		}
-		return c.rp.json(200, out)
+		return c.rp.json(200, res)
+	}),
+	route("POST", "/notification-channels", func(s *Server, c *apiCall) error {
+		b, err := c.body()
+		if err != nil {
+			return err
+		}
+		res, err := core.CreateNotificationChannel(c.ctx, b)
+		if err != nil {
+			return err
+		}
+		return c.rp.json(201, res)
+	}),
+	route("GET", "/notification-channels/:id", func(s *Server, c *apiCall) error {
+		res, err := core.GetNotificationChannel(c.ctx, c.param("id"))
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
+	route("PATCH", "/notification-channels/:id", func(s *Server, c *apiCall) error {
+		b, err := c.body()
+		if err != nil {
+			return err
+		}
+		res, err := core.UpdateNotificationChannel(c.ctx, c.param("id"), b)
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, res)
+	}),
+	route("DELETE", "/notification-channels/:id", func(s *Server, c *apiCall) error {
+		if err := core.DeleteNotificationChannel(c.ctx, c.param("id")); err != nil {
+			return err
+		}
+		return c.rp.json(200, jscompat.Obj("deleted", true))
+	}),
+	unlockedRoute("POST", "/notification-channels/:id/test", func(s *Server, c *apiCall) error {
+		// 发送在锁外进行；失败也回 200，结果在 ok / error 里，同时记到渠道的最近结果
+		var ch *core.DeliveryChannel
+		if err := s.locked(func() error {
+			var err error
+			ch, err = core.ChannelForDelivery(c.ctx, c.param("id"))
+			return err
+		}); err != nil {
+			return err
+		}
+		sendErr := s.SendToChannel(c.r.Context(), ch, core.TestMessage(ch.Name, ch.Type))
+		var view *core.NotificationChannel
+		if err := s.locked(func() error {
+			if err := core.RecordChannelResult(c.ctx, ch.ID, sendErr); err != nil {
+				return err
+			}
+			var err error
+			view, err = core.GetNotificationChannel(c.ctx, ch.ID)
+			return err
+		}); err != nil {
+			return err
+		}
+		var message any
+		if sendErr != nil {
+			message = sendErr.Error()
+		}
+		return c.rp.json(200, jscompat.Obj("ok", sendErr == nil, "error", message, "channel", view))
 	}),
 	route("GET", "/tokens", func(s *Server, c *apiCall) error {
 		res, err := core.ListAccessTokens(c.ctx)
