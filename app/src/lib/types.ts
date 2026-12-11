@@ -47,6 +47,25 @@ export interface StatusCounts {
   needs_attention: number;
 }
 
+/** 一次在线备份的记录（SV15）：手动或定时，成功或失败都有。 */
+export interface BackupRecord {
+  id: string;
+  created_at: string;
+  kind: "manual" | "auto";
+  /** 服务器上的备份文件路径 */
+  file: string;
+  size_bytes: number | null;
+  ok: boolean;
+  error: string | null;
+  /** 定时备份超出保留份数、文件被删除的时间 */
+  removed_at: string | null;
+}
+
+export interface BackupHistory {
+  items: BackupRecord[];
+  last_success: BackupRecord | null;
+}
+
 export interface SubscriptionPage extends Page<SubscriptionView> {
   status_counts: StatusCounts;
 }

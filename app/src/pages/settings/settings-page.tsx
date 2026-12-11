@@ -26,7 +26,7 @@ import { useSettings } from "@/lib/queries";
 import type { SettingsSection } from "@/lib/search-params";
 import { useChannels } from "@/lib/channels";
 import { Group } from "./group";
-import { backupStatusText, useBackupStatus } from "./settings-data";
+import { backupStatusText, useBackups } from "./settings-data";
 import {
   ConnectionSection,
   DataSection,
@@ -146,7 +146,7 @@ function MePage({ open }: { open: (section: SettingsSection) => void }) {
   const tokens = useTokens();
   const rules = useGlobalRules();
   const channels = useChannels();
-  const backup = useBackupStatus();
+  const backups = useBackups();
   const host = connection.data?.serverUrl.replace(/^https?:\/\//, "") ?? "";
   const library = (tab: "services" | "categories" | "rates") =>
     void navigate({ to: "/library", search: { tab } });
@@ -218,7 +218,7 @@ function MePage({ open }: { open: (section: SettingsSection) => void }) {
         <ListRow
           icon={DatabaseBackup}
           title="导出与备份"
-          status={backupStatusText(backup)}
+          status={backupStatusText(backups.data)}
           onClick={() => open("data")}
         />
       </Group>

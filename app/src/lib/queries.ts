@@ -55,6 +55,7 @@ export const keys = {
   tokens: ["tokens"] as const,
   channels: ["notification-channels"] as const,
   devices: ["app-devices"] as const,
+  backups: ["backups"] as const,
   audit: (query: Record<string, unknown>) => ["audit", query] as const,
 };
 

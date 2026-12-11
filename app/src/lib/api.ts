@@ -6,6 +6,8 @@ import { normalizePresetCatalog } from "./preset-catalog";
 import type {
   AppDevice,
   AuditEntry,
+  BackupHistory,
+  BackupRecord,
   BalanceView,
   BillingCalendar,
   ChannelTestResult,
@@ -303,5 +305,9 @@ export const api = {
   links: (query: { service_id?: string; subscription_id?: string }) =>
     request<Link[]>("/api/links", { query }),
   metaSchema: (type: EntityType) => request<MetaSchema>(`/api/meta/${type}`),
-  backup: () => request<{ file: string; note: string }>("/api/backup", { method: "POST" }),
+  backup: () =>
+    request<{ file: string; record: BackupRecord; note: string }>("/api/backup", {
+      method: "POST",
+    }),
+  backups: (limit?: number) => request<BackupHistory>("/api/backups", { query: { limit } }),
 };

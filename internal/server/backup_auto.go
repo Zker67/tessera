@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Zker67/tessera/internal/core"
 )
 
 // 定时备份（2026-12-10）：TESSERA_BACKUP_INTERVAL_HOURS 大于 0 时开启，默认关闭。
@@ -71,7 +73,18 @@ func (s *Server) AutoBackupIfDue(ctx context.Context, now time.Time) (string, er
 		return "", nil
 	}
 	file := filepath.Join(dir, autoBackupPrefix+now.UTC().Format(autoBackupLayout)+autoBackupSuffix)
-	if err := s.locked(func() error { return s.db.Backup(ctx, file) }); err != nil {
+	c := core.NewCtx(s.db, core.System, core.WithContext(ctx))
+	// 不论成败都记进备份历史（SV15）
+	if err := s.locked(func() error {
+		backupErr := s.db.Backup(ctx, file)
+		if _, err := core.RecordBackup(c, core.BackupAttempt{Kind: "auto", File: file, SizeBytes: backupSize(file, backupErr), Err: backupErr}); err != nil {
+			if backupErr != nil {
+				return fmt.Errorf("%w（记录备份历史也失败: %v）", backupErr, err)
+			}
+			return fmt.Errorf("已备份到 %s，但记录备份历史失败: %w", file, err)
+		}
+		return backupErr
+	}); err != nil {
 		return "", err
 	}
 	if s.cfg.BackupKeep <= 0 {
@@ -81,12 +94,34 @@ func (s *Server) AutoBackupIfDue(ctx context.Context, now time.Time) (string, er
 	if err != nil {
 		return file, fmt.Errorf("已备份到 %s，但清理旧备份失败: %w", file, err)
 	}
+	var removed []string
+	defer func() {
+		// 已删掉的文件在历史里标记 removed_at；标记失败只影响历史显示，写日志
+		if err := s.locked(func() error { return core.MarkBackupsRemoved(c, removed) }); err != nil {
+			s.logger.Printf("标记已清理的备份失败: %v", err)
+		}
+	}()
 	for i := 0; i < len(all)-s.cfg.BackupKeep; i++ {
-		if err := os.Remove(filepath.Join(dir, all[i].name)); err != nil {
+		path := filepath.Join(dir, all[i].name)
+		if err := os.Remove(path); err != nil {
 			return file, fmt.Errorf("已备份到 %s，但清理旧备份失败: %w", file, err)
 		}
+		removed = append(removed, path)
 	}
 	return file, nil
+}
+
+// backupSize 返回备份成功后文件的字节数；备份失败或读不到大小时为 nil。
+func backupSize(file string, backupErr error) *int64 {
+	if backupErr != nil {
+		return nil
+	}
+	info, err := os.Stat(file)
+	if err != nil {
+		return nil
+	}
+	size := info.Size()
+	return &size
 }
 
 // startBackupLoop 在开启定时备份时启动后检查一次，之后每 30 分钟检查是否到了备份间隔。

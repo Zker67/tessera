@@ -1,5 +1,13 @@
 import { expect, test } from "vite-plus/test";
-import { backupStatusText, dateTimeText, reminderTimeOptions, ruleTitle } from "./settings-data";
+import type { BackupRecord } from "@/lib/types";
+import {
+  backupRecordText,
+  backupStatusText,
+  dateTimeText,
+  reminderTimeOptions,
+  ruleTitle,
+  sizeText,
+} from "./settings-data";
 
 test("时间写成年月日加 24 小时制", () => {
   const local = new Date(2026, 11, 2, 9, 5).toISOString();
@@ -8,11 +16,40 @@ test("时间写成年月日加 24 小时制", () => {
   expect(dateTimeText("不是时间")).toBe("不是时间");
 });
 
-test("备份状态只写状态", () => {
-  const at = new Date(2026, 11, 2, 21, 30).toISOString();
-  expect(backupStatusText({ at, ok: true })).toBe("上次备份 2026-12-02 21:30");
-  expect(backupStatusText({ at, ok: false, error: "磁盘已满" })).toBe("上次失败：磁盘已满");
-  expect(backupStatusText(null)).toBe("还没有在这台设备上备份过");
+function record(over: Partial<BackupRecord>): BackupRecord {
+  return {
+    id: "bak_1",
+    created_at: new Date(2026, 11, 2, 21, 30).toISOString(),
+    kind: "manual",
+    file: "/data/backups/tessera-2026-12-02.db",
+    size_bytes: 1536,
+    ok: true,
+    error: null,
+    removed_at: null,
+    ...over,
+  };
+}
+
+test("备份状态只写最近一次的结果", () => {
+  const ok = record({});
+  const failed = record({ ok: false, error: "磁盘已满", size_bytes: null });
+  expect(backupStatusText({ items: [ok], last_success: ok })).toBe("上次备份 2026-12-02 21:30");
+  expect(backupStatusText({ items: [failed, ok], last_success: ok })).toBe("上次失败：磁盘已满");
+  expect(backupStatusText({ items: [], last_success: null })).toBe("还没有备份过");
+  expect(backupStatusText(undefined)).toBeUndefined();
+});
+
+test("备份记录：大小、文件名、已清理；失败写原因", () => {
+  expect(backupRecordText(record({}))).toBe("1.5 KB · tessera-2026-12-02.db");
+  expect(
+    backupRecordText(record({ file: "C:\\data\\backups\\a.db", size_bytes: 52_428_800 })),
+  ).toBe("50 MB · a.db");
+  expect(backupRecordText(record({ removed_at: "2026-12-03T00:00:00Z" }))).toBe(
+    "1.5 KB · tessera-2026-12-02.db · 文件已清理",
+  );
+  expect(backupRecordText(record({ ok: false, error: null }))).toBe("失败：原因未知");
+  expect(sizeText(512)).toBe("512 B");
+  expect(sizeText(null)).toBeNull();
 });
 
 test("提醒规则标题", () => {

@@ -1,9 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { leadLabel } from "@/lib/fields";
 import { label } from "@/lib/labels";
-import type { ReminderRule } from "@/lib/types";
+import { keys } from "@/lib/queries";
+import type { BackupHistory, BackupRecord, ReminderRule } from "@/lib/types";
 
-// 设置页的小工具：时间写法、在线备份的上次结果（只存在本机）、提醒规则的标题、提醒时间的选项。
+// 设置页的小工具：时间写法、在线备份的记录（服务端）、提醒规则的标题、提醒时间的选项。
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
@@ -25,59 +27,55 @@ export function dateTimeText(iso: string | null | undefined): string | null {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-// ---------- 在线备份的上次结果 ----------
-// 服务端不记录备份历史，客户端把本机最近一次操作的结果存在 localStorage，设置行第二行显示状态。
+// ---------- 在线备份的记录（服务端记录，SV15） ----------
 
-export interface BackupStatus {
-  /** 操作时间（ISO） */
-  at: string;
-  ok: boolean;
-  /** 失败原因 */
-  error?: string;
+// 以前「上次备份」只存在本机 localStorage，改由服务端记录后清掉这个旧键
+try {
+  localStorage.removeItem("tessera.backup-status");
+} catch {
+  // 拿不到 localStorage（例如测试环境）时不用清
 }
 
-const BACKUP_KEY = "tessera.backup-status";
-const listeners = new Set<() => void>();
+/** 设置页显示的备份记录条数。 */
+export const BACKUP_LIST_LIMIT = 10;
 
-export function readBackupStatus(): BackupStatus | null {
-  try {
-    const raw = localStorage.getItem(BACKUP_KEY);
-    if (!raw) return null;
-    const v = JSON.parse(raw) as Partial<BackupStatus>;
-    return typeof v.at === "string" && typeof v.ok === "boolean"
-      ? { at: v.at, ok: v.ok, error: typeof v.error === "string" ? v.error : undefined }
-      : null;
-  } catch {
-    return null;
+export function useBackups() {
+  return useQuery<BackupHistory>({
+    queryKey: keys.backups,
+    queryFn: () => api.backups(BACKUP_LIST_LIMIT),
+  });
+}
+
+/** 设置行第二行：最近一次是成功还是失败。 */
+export function backupStatusText(history: BackupHistory | undefined): string | undefined {
+  if (!history) return undefined;
+  const latest = history.items[0];
+  if (!latest) return "还没有备份过";
+  if (latest.ok) return `上次备份 ${dateTimeText(latest.created_at)}`;
+  return `上次失败：${latest.error ?? "原因未知"}`;
+}
+
+/** 1536 → 「1.5 KB」；不知道大小时为 null。 */
+export function sizeText(bytes: number | null): string | null {
+  if (bytes == null) return null;
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i++;
   }
+  return `${value >= 100 ? Math.round(value) : Number(value.toFixed(1))} ${units[i]}`;
 }
 
-let cached: BackupStatus | null | undefined;
-
-export function writeBackupStatus(status: BackupStatus) {
-  localStorage.setItem(BACKUP_KEY, JSON.stringify(status));
-  cached = status;
-  for (const l of listeners) l();
-}
-
-export function useBackupStatus(): BackupStatus | null {
-  return useSyncExternalStore(
-    (onChange) => {
-      listeners.add(onChange);
-      return () => listeners.delete(onChange);
-    },
-    () => {
-      if (cached === undefined) cached = readBackupStatus();
-      return cached;
-    },
-  );
-}
-
-/** 设置行第二行：「上次备份 2026-12-02 09:00」或「上次失败：原因」。 */
-export function backupStatusText(status: BackupStatus | null): string {
-  if (!status) return "还没有在这台设备上备份过";
-  if (status.ok) return `上次备份 ${dateTimeText(status.at)}`;
-  return `上次失败：${status.error ?? "原因未知"}`;
+/** 备份记录的第二行：成功写大小和文件名（被清理的标出来），失败写原因。 */
+export function backupRecordText(r: BackupRecord): string {
+  if (!r.ok) return `失败：${r.error ?? "原因未知"}`;
+  const name = r.file.split(/[\\/]/).pop() ?? r.file;
+  return [sizeText(r.size_bytes), name, r.removed_at ? "文件已清理" : null]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 // ---------- 提醒规则 ----------

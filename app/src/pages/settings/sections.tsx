@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   BellRing,
+  CircleAlert,
   Clock,
   Copy,
   DatabaseBackup,
@@ -47,6 +48,7 @@ import {
   invalidateData,
   keys,
   notifyError,
+  queryClient,
   useRecords,
   useSettings,
 } from "@/lib/queries";
@@ -55,13 +57,13 @@ import { THEMES, useSetTheme, useTheme } from "@/lib/theme";
 import { notify } from "@/lib/toast";
 import type { AppDevice, ReminderRule, Settings, TokenInfo } from "@/lib/types";
 import {
+  backupRecordText,
   backupStatusText,
   dateTimeText,
   DEFAULT_LEAD,
   reminderTimeOptions,
   ruleTitle,
-  useBackupStatus,
-  writeBackupStatus,
+  useBackups,
 } from "./settings-data";
 import { ChannelsGroup } from "./channels";
 import { Group, LoadFailed, RowsSkeleton } from "./group";
@@ -686,7 +688,7 @@ function PreferencesForm({ settings }: { settings: Settings }) {
 // ---------- 数据：导出与在线备份 ----------
 
 export function DataSection() {
-  const backup = useBackupStatus();
+  const backups = useBackups();
   const [busy, setBusy] = useState<"export" | "backup" | null>(null);
 
   async function doExport() {
@@ -705,15 +707,14 @@ export function DataSection() {
 
   async function doBackup() {
     setBusy("backup");
-    const at = new Date().toISOString();
     try {
       await api.backup();
-      writeBackupStatus({ at, ok: true });
       notify.success("已在服务器上完成在线备份");
     } catch (error) {
-      writeBackupStatus({ at, ok: false, error: errorMessage(error) });
       notifyError(error, "在线备份失败");
     } finally {
+      // 成功和失败服务端都记了一条，刷新记录
+      void queryClient.invalidateQueries({ queryKey: keys.backups });
       setBusy(null);
     }
   }
@@ -733,13 +734,35 @@ export function DataSection() {
           icon={DatabaseBackup}
           title="在线备份"
           status={
-            <span className={backup && !backup.ok ? "text-red" : undefined}>
-              {backupStatusText(backup)}
+            <span className={backups.data?.items[0]?.ok === false ? "text-red" : undefined}>
+              {backupStatusText(backups.data)}
             </span>
           }
           onClick={busy ? undefined : () => void doBackup()}
           trailing={busy === "backup" ? spinner : undefined}
         />
+      </Group>
+      <Group title="最近的备份">
+        {backups.isPending ? (
+          <RowsSkeleton />
+        ) : backups.isError ? (
+          <LoadFailed error={backups.error} onRetry={() => void backups.refetch()} />
+        ) : backups.data.items.length === 0 ? (
+          <p className="px-3 py-2 text-[14px] text-ink-3">还没有备份过</p>
+        ) : (
+          backups.data.items.map((r) => (
+            <ListRow
+              key={r.id}
+              icon={r.ok ? DatabaseBackup : CircleAlert}
+              title={`${dateTimeText(r.created_at)} · ${r.kind === "auto" ? "定时" : "手动"}`}
+              status={
+                <span className={r.ok ? (r.removed_at ? "text-ink-3" : undefined) : "text-red"}>
+                  {backupRecordText(r)}
+                </span>
+              }
+            />
+          ))
+        )}
       </Group>
     </div>
   );

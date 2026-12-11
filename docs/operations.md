@@ -201,7 +201,9 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 | JSON 导出（客户端"设置 → 数据"或 `GET /api/export`）  | 全部业务数据，不含令牌、会话                        | 自己留存、查看或迁移 |
 | 定时备份（`TESSERA_BACKUP_INTERVAL_HOURS`，默认关闭） | 与在线备份相同，文件名 `tessera-auto-<UTC 时间>.db` | 不用记着手动点       |
 
-定时备份开启后，服务端启动时检查一次，之后每 30 分钟检查一次：距离最新一份自动备份满一个间隔就备份（按文件名里的时间判断，重启不会重复备份）。超过 `TESSERA_BACKUP_KEEP` 份时删除最旧的自动备份，手动备份不动。备份只写在服务器的数据目录里，异地保存要自己定期取回，例如 `docker compose cp tessera:/data/backups ./backups`。
+定时备份开启后，服务端启动时检查一次，之后每 30 分钟检查一次：距离最新一份自动备份满一个间隔就备份（按文件名里的时间判断，重启不会重复备份）。超过 `TESSERA_BACKUP_KEEP` 份时删除最旧的自动备份，手动备份不动。
+
+每次在线备份和定时备份，不论成败都记进服务端的备份历史（`backups` 表，保留最近 200 条），客户端「设置 → 数据」显示上次备份或失败原因和最近 10 条记录，换设备也能看到；被定时清理的文件在记录里标「文件已清理」。定时备份失败时也会写服务端日志。备份只写在服务器的数据目录里，异地保存要自己定期取回，例如 `docker compose cp tessera:/data/backups ./backups`。
 
 从备份恢复：停止服务 → 用备份文件替换数据目录里的 `tessera.db`，并删除 `tessera.db-wal`、`tessera.db-shm` → 启动。容器里的做法见 [deploy/README.md](../deploy/README.md#常用操作)。
 

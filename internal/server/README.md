@@ -43,7 +43,7 @@ http.ListenAndServe(addr, srv)
 | `scheduler.go`   | `scheduler.ts`              | 调度、按渠道发送、优雅停止                                                                                                                      |
 | `notify_send.go` | 无（Go 版新增，2026-12-11） | 通知渠道的发送：Telegram sendMessage、企业微信 markdown、飞书 tenant_access_token + 卡片、通用 Webhook；10 秒超时，错误里不带请求地址并抹掉密钥 |
 | `rates_sync.go`  | 无（Go 版新增，2026-12-09） | 自动汇率：拉取 open.er-api.com 格式的接口（锁外请求、持锁写库）、按间隔检查、手动刷新                                                           |
-| `backup_auto.go` | 无（Go 版新增，2026-12-10） | 定时备份（默认关闭）：按最新自动备份文件名里的时间判断是否到期，持锁备份，只清理自动备份                                                        |
+| `backup_auto.go` | 无（Go 版新增，2026-12-10） | 定时备份（默认关闭）：按最新自动备份文件名里的时间判断是否到期，持锁备份并记进备份历史，只清理自动备份（清掉的在历史里标 `removed_at`）         |
 
 并发：Node 版单线程，一个请求的领域操作做完才处理下一个。这里用一把锁串行化所有领域操作（REST、MCP、调度器共用），等待外部渠道响应时释放。
 

@@ -26,7 +26,7 @@
 | SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP                 | C12                | `[done]`    |
 | SV13 | 预测按已付款覆盖期去重       | core                                    | 02 §5              | `[done]`    |
 | SV14 | 提醒确认可撤销               | core、REST、MCP                         | G5 客户端          | `[done]`    |
-| SV15 | 备份历史存服务端             | server、表结构、REST                    | G5 客户端          | `[partial]` |
+| SV15 | 备份历史存服务端             | server、表结构、REST                    | G5 客户端          | `[done]`    |
 | SV16 | 使用次数由服务端返回         | core、REST、MCP                         | G5 客户端          | `[done]`    |
 | SV17 | MCP 客户端配置片段           | REST（或只改客户端）                    | G5 客户端          | `[planned]` |
 | SV18 | 多渠道通知                   | core、server、表结构、REST、MCP、客户端 | 用户（2026-12-11） | `[done]`    |
@@ -143,7 +143,9 @@
 - **建议**：新增 `POST /api/reminder-jobs/:id/unacknowledge`（清空 `acknowledged_at`，写操作历史）；SV2 落地后，确认付款端点的撤销一并恢复提醒。MCP 视需要加参数或工具。
 - **影响面**：core 提醒；REST 新路由；客户端近期页、`lib/charge.ts` 的撤销；docs/api.md。不改表结构。
 
-## SV15 备份历史存服务端 `[partial]`
+## SV15 备份历史存服务端 `[done]`
+
+- **结论（2026-12-11）**：新表 `backups`（迁移 `0007_backups.sql`），手动备份（`POST /api/backup`）和定时备份不论成败都记一条：时间、`manual` / `auto`、文件、大小、失败原因；定时清理删掉的文件记 `removed_at`。新增 `GET /api/backups`（`{ items, last_success }`），服务端只保留最近 200 条。实现在 `internal/core/backups.go`，备份本身仍在 server 层。客户端「设置 → 数据」改读服务端：上次备份 / 失败原因和最近 10 条记录，删除本机 localStorage 的记录并清掉旧键。和建议的差别：不加 MCP 工具（备份是运维操作，按原建议只做 REST）。
 
 - **进展（2026-12-10）**：可选部分「保留份数和定时备份」已做：`TESSERA_BACKUP_INTERVAL_HOURS`（默认 0 即关闭）、`TESSERA_BACKUP_KEEP`（默认 14），实现在 `internal/server/backup_auto.go`，见 [docs/operations.md](../../docs/operations.md#备份与恢复)。备份历史记录与 `GET /api/backups` 仍未做。
 

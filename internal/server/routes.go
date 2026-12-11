@@ -515,11 +515,28 @@ var apiRoutes = []apiRoute{
 		stamp := strings.NewReplacer(":", "-", ".", "-").Replace(core.FormatInstant(c.ctx.Now()))
 		// 与 Node 版相同，用 "/" 拼接备份目录和文件名
 		file := s.cfg.BackupDir + "/tessera-" + stamp + ".db"
-		if err := s.db.Backup(c.ctx.Context(), file); err != nil {
+		backupErr := s.db.Backup(c.ctx.Context(), file)
+		// 不论成败都记进备份历史（SV15）；备份失败时返回备份的错误，记录失败只写日志
+		rec, err := core.RecordBackup(c.ctx, core.BackupAttempt{Kind: "manual", File: file, SizeBytes: backupSize(file, backupErr), Err: backupErr})
+		if backupErr != nil {
+			if err != nil {
+				s.logger.Printf("记录备份历史失败: %v", err)
+			}
+			return backupErr
+		}
+		if err != nil {
 			return err
 		}
-		return c.rp.json(201, jscompat.Obj("file", file,
+		return c.rp.json(201, jscompat.Obj("file", file, "record", rec,
 			"note", "已在服务器数据目录生成完整的数据库副本；访问令牌和会话也包含在副本中，请妥善保管"))
+	}),
+	route("GET", "/backups", func(s *Server, c *apiCall) error {
+		q := parseQuery(c.query, map[string]queryType{"limit": qNumber})
+		history, err := core.ListBackups(c.ctx, optional(q.Value("limit")))
+		if err != nil {
+			return err
+		}
+		return c.rp.json(200, history)
 	}),
 }
 
