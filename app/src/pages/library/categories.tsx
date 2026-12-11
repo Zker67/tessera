@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { FolderTree, Pencil, Plus, Tag as TagIcon, Trash2 } from "lucide-react";
 import { DeleteRecordDialog, RecordDialog } from "@/components/form/record-dialog";
 import { CategorySeal } from "@/components/ticket/category-seal";
@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { api } from "@/lib/api";
 import { categoryFields, tagFields } from "@/lib/fields";
-import { invalidateData, notifyError, useCategories, useServices, useTags } from "@/lib/queries";
+import { invalidateData, notifyError } from "@/lib/queries";
 import { looseMatch, normalizeText } from "@/lib/search";
 import type { Category, Tag } from "@/lib/types";
-import { countBy, tagUsage } from "./library-data";
+import { useCountedRecords } from "./library-data";
 import {
   CountCell,
   DetailSection,
@@ -31,14 +31,11 @@ type Editing =
 type Deleting = { kind: "category"; record: Category } | { kind: "tag"; record: Tag } | null;
 
 export function CategoriesTab({ state }: { state: LibraryState }) {
-  const categories = useCategories();
-  const tags = useTags();
-  const services = useServices(true);
+  const categories = useCountedRecords<Category>("categories");
+  const tags = useCountedRecords<Tag>("tags");
   const [editing, setEditing] = useState<Editing>(null);
   const [deleting, setDeleting] = useState<Deleting>(null);
 
-  const serviceCount = useMemo(() => countBy(services.data, (s) => s.category_id), [services.data]);
-  const tagCount = useMemo(() => tagUsage(services.data), [services.data]);
   const cats = (categories.data ?? [])
     .filter((c) => looseMatch([c.name, c.description], state.q))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -99,7 +96,7 @@ export function CategoriesTab({ state }: { state: LibraryState }) {
             sub={c.description ?? undefined}
             trailing={
               <>
-                <CountCell value={services.data ? (serviceCount.get(c.id) ?? 0) : undefined} />
+                <CountCell value={c.usage_counts.services} />
                 <span className="mr-1 text-[12.5px] text-ink-3">个服务</span>
                 <IconButton
                   icon={Pencil}
@@ -133,7 +130,7 @@ export function CategoriesTab({ state }: { state: LibraryState }) {
             title={t.name}
             trailing={
               <>
-                <CountCell value={services.data ? (tagCount.get(t.name) ?? 0) : undefined} />
+                <CountCell value={t.usage_counts.services} />
                 <span className="mr-1 text-[12.5px] text-ink-3">个服务</span>
                 <IconButton
                   icon={Pencil}

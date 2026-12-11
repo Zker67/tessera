@@ -1891,8 +1891,14 @@
           "type": "boolean"
         },
         "sort": {
+          "description": "排序依据，默认 title。monthly 按月均金额：同一币种内比较，展示币种一组在前，未知排最后",
           "type": "string",
-          "enum": ["title", "next_event", "updated"]
+          "enum": ["title", "next_event", "updated", "monthly"]
+        },
+        "order": {
+          "description": "排序方向；默认 title、next_event 为 asc，updated、monthly 为 desc。分组（未知、已到期、已归档排最后）不随方向翻转",
+          "type": "string",
+          "enum": ["asc", "desc"]
         },
         "cursor": {
           "type": ["string", "null"]

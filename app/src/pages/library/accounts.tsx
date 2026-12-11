@@ -24,14 +24,7 @@ import { accountFields } from "@/lib/fields";
 import { notifyError, useServices } from "@/lib/queries";
 import { archiveRecord, restoreRecord } from "@/lib/records";
 import type { Account } from "@/lib/types";
-import {
-  byId,
-  countBy,
-  filterAccounts,
-  useAllAccounts,
-  useServiceSubscriptions,
-  useSubscriptionRecords,
-} from "./library-data";
+import { byId, filterAccounts, useCountedRecords, useServiceSubscriptions } from "./library-data";
 import {
   CountCell,
   DetailHeader,
@@ -53,14 +46,12 @@ type Editing = { record: Account | null; defaults?: Record<string, unknown> } | 
 
 export function AccountsTab({ state }: { state: LibraryState }) {
   const [archived, setArchived] = useState(false);
-  const accounts = useAllAccounts(archived);
+  const accounts = useCountedRecords<Account>("accounts", archived);
   const services = useServices(true);
-  const subs = useSubscriptionRecords();
   const [editing, setEditing] = useState<Editing>(null);
   const [deleting, setDeleting] = useState<Account | null>(null);
 
   const serviceMap = useMemo(() => byId(services.data), [services.data]);
-  const subCount = useMemo(() => countBy(subs.data, (s) => s.account_id), [subs.data]);
   const all = accounts.data ?? [];
   const rows = useMemo(
     () =>
@@ -175,7 +166,7 @@ export function AccountsTab({ state }: { state: LibraryState }) {
           key: "subs",
           header: "订阅",
           align: "end",
-          render: (a) => <CountCell value={subs.data ? (subCount.get(a.id) ?? 0) : undefined} />,
+          render: (a) => <CountCell value={a.usage_counts.subscriptions} />,
         },
       ]}
       actions={(a) => (
@@ -205,10 +196,7 @@ export function AccountsTab({ state }: { state: LibraryState }) {
             sub={
               <span className="inline-flex items-center gap-3">
                 {svc?.name ?? "未知服务"}
-                <CountCell
-                  icon={Ticket}
-                  value={subs.data ? (subCount.get(a.id) ?? 0) : undefined}
-                />
+                <CountCell icon={Ticket} value={a.usage_counts.subscriptions} />
               </span>
             }
             onClick={() => state.select(a.id)}

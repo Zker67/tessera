@@ -62,7 +62,7 @@ var toolDefs = []toolDef{
 		}},
 	{name: "search_services", description: "按用途关键词、标签或分类寻找已有服务。返回匹配的用途场景、相关订阅的可用状态、余额及观测时间、功能入口。默认只返回当前可用的服务（available_only=true）",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) { return core.SearchServices(c.ctx, a) }},
-	{name: "list_subscriptions", description: "筛选订阅，返回派生的可用性（availability）、待核对项（attention）、下一个事件和月均折算。支持分类、标签、账号、来源、使用状态、续费方式（renewal_mode）等筛选和游标分页",
+	{name: "list_subscriptions", description: "筛选订阅，返回派生的可用性（availability）、待核对项（attention）、下一个事件和月均折算。支持分类、标签、账号、来源、使用状态、续费方式（renewal_mode）等筛选，按名称、下一个事件、最近修改或月均金额（sort + order）排序，游标分页",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) { return core.ListSubscriptions(c.ctx, a) }},
 	{name: "get_subscription", description: "订阅详情：套餐、来源、各类日期（含精度）、账号、费用与付款、权益与余额、入口、用途、子服务、提醒和最近修改历史",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
@@ -113,12 +113,13 @@ var toolDefs = []toolDef{
 		}},
 	{name: "list_reminders", description: "查看提醒任务：待发送、已发送、失败（含失败原因）或已取消；按计划时间排序，游标分页",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) { return core.ListReminderJobPage(c.ctx, a) }},
-	{name: "list_records", description: "按对象类型列出原始记录（游标分页）。filters 只支持各类型声明的等值字段，见 describe_schema",
+	{name: "list_records", description: "按对象类型列出原始记录（游标分页）。filters 只支持各类型声明的等值字段，见 describe_schema。分类、标签、服务、账号可带 with_counts 返回被引用次数（usage_counts）",
 		fn: func(c *mcpCaller, a *jscompat.Object) (any, error) {
 			filters, _ := a.Value("filters").(*jscompat.Object)
 			return core.ListRecords(c.ctx, str(a.Value("type")), core.ListOptions{
 				Filters: filters, IncludeArchived: optional(a.Value("include_archived")),
 				Cursor: optional(a.Value("cursor")), Limit: optional(a.Value("limit")),
+				WithCounts: optional(a.Value("with_counts")),
 			})
 		}},
 	{name: "get_record", description: "按 ID 读取一条原始记录，返回当前 version",

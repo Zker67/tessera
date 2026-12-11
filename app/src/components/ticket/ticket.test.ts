@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import { compactMoney, daysUntil, plainAmount, shortDate } from "@/lib/format";
 import type { BalanceView, SubscriptionView } from "@/lib/types";
-import { sortTickets, ticketMeter, toTicket } from "./ticket";
+import { ticketMeter, toTicket } from "./ticket";
 
 const TODAY = "2026-12-02";
 
@@ -153,33 +153,6 @@ describe("手动续费", () => {
     expect(t.stub).toEqual({ kind: "days", days: 10, event: "付款" });
     expect(t.event).toEqual({ label: "付款", date: "12-12" });
     expect(t.renew).toBe("manual");
-  });
-});
-
-describe("sortTickets", () => {
-  test("按剩余天数排，没有日期其次，已结束和已归档最后", () => {
-    const list = [
-      sub({ id: "archived", archived_at: "2026-01-01", title: "A" }),
-      sub({ id: "ended", usage_status: "expired", next_event: null, title: "B" }),
-      sub({ id: "none", next_event: null, title: "C" }),
-      sub({
-        id: "late",
-        next_event: { event_type: "expiry", label: "", at: "2027-03-01" },
-        title: "D",
-      }),
-      sub({
-        id: "soon",
-        next_event: { event_type: "charge", label: "", at: "2026-12-03" },
-        title: "E",
-      }),
-    ];
-    expect(sortTickets(list, TODAY).map((s) => s.id)).toEqual([
-      "soon",
-      "late",
-      "none",
-      "ended",
-      "archived",
-    ]);
   });
 });
 

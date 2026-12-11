@@ -2,13 +2,11 @@ import { expect, test } from "vite-plus/test";
 import type { Account, Category, ExchangeRate, Service } from "@/lib/types";
 import {
   byId,
-  countBy,
   filterAccounts,
   filterRates,
   filterServices,
   parseRateDraft,
   sortRates,
-  tagUsage,
 } from "./library-data";
 
 const row = { version: 1, created_at: "", updated_at: "" };
@@ -52,13 +50,6 @@ test("服务搜索宽松匹配名称、分类、标签、简介", () => {
   expect(filterServices(services, "ai工具", categories).map((s) => s.id)).toEqual(["svc_a"]);
   expect(filterServices(services, "写作", categories).map((s) => s.id)).toEqual(["svc_a", "svc_b"]);
   expect(filterServices(services, "代码助手", categories).map((s) => s.id)).toEqual(["svc_a"]);
-});
-
-test("计数按外键和标签名", () => {
-  expect(countBy([{ s: "a" }, { s: "a" }, { s: null }], (r) => r.s).get("a")).toBe(2);
-  const usage = tagUsage(services);
-  expect(usage.get("写作")).toBe(2);
-  expect(usage.get("存储")).toBe(1);
 });
 
 test("账号按服务名也能搜到", () => {

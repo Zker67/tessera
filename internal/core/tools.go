@@ -67,6 +67,8 @@ var toolSchemas = map[string]*zObject{
 		field("type", toolTypeSchema),
 		field("filters", zopt(zrecord(zstr()))),
 		field("include_archived", zopt(zbool())),
+		field("with_counts", zdescribe(zopt(zbool()),
+			"附带 usage_counts：分类 / 标签被几个服务用到，服务下有几个账号和订阅，账号下有几个订阅（含已归档）")),
 		field("cursor", toolCursorSchema),
 		field("limit", toolLimitSchema),
 	),

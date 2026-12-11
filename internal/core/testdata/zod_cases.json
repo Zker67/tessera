@@ -25724,7 +25724,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },
@@ -25735,7 +25735,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },
@@ -25746,7 +25746,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },
@@ -25757,7 +25757,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },
@@ -25768,7 +25768,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },
@@ -25779,7 +25779,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },
@@ -25802,7 +25802,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },
@@ -25813,7 +25813,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },
@@ -25824,7 +25824,7 @@
     "issues": [
       {
         "field": "sort",
-        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\""
+        "message": "Invalid option: expected one of \"title\"|\"next_event\"|\"updated\"|\"monthly\""
       }
     ]
   },

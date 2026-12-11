@@ -83,6 +83,15 @@ export interface Tag extends Row {
   name: string;
 }
 
+/** 列表带 with_counts=true 时每条记录附带的使用次数（SV16）：被几个服务、账号、订阅引用，含已归档。 */
+export interface UsageCounts {
+  services?: number;
+  accounts?: number;
+  subscriptions?: number;
+}
+
+export type WithUsage<T> = T & { usage_counts: UsageCounts };
+
 export interface Service extends Row {
   name: string;
   category_id: string | null;

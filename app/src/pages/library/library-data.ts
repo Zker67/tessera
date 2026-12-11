@@ -8,17 +8,23 @@ import type {
   ExchangeRate,
   Link,
   Service,
-  Subscription,
   SubscriptionView,
   UseCase,
+  WithUsage,
 } from "@/lib/types";
 
 // 资料页的数据：服务、账号、分类、标签、汇率都是个人台账里的小表，一次取完，在本地宽松搜索。
-// 数量（账号数、订阅数、服务数）只是按外键计数，不推导任何业务状态。
+// 数量（账号数、订阅数、服务数）由服务端按外键计数后随记录返回（SV16），不推导任何业务状态。
 
-/** 订阅原始记录（含已归档），用来数每个服务、账号下有几个订阅。 */
-export const useSubscriptionRecords = () =>
-  useRecords<Subscription>("subscriptions", { include_archived: true });
+/** 带使用次数的记录：每条附带 usage_counts（含已归档的引用），不用再取订阅全量来数。 */
+export const useCountedRecords = <T>(
+  type: "categories" | "tags" | "services" | "accounts",
+  includeArchived = false,
+) =>
+  useRecords<WithUsage<T>>(type, {
+    with_counts: true,
+    include_archived: includeArchived || undefined,
+  });
 
 export const useAllAccounts = (includeArchived: boolean) =>
   useRecords<Account>("accounts", includeArchived ? { include_archived: true } : {});
@@ -53,33 +59,11 @@ export const useServiceLinks = (serviceId: string | undefined) =>
 export const useServiceUseCases = (serviceId: string | undefined) =>
   useRecords<UseCase>("use_cases", { service_id: serviceId }, Boolean(serviceId));
 
-/** 按某个外键计数：例如每个服务有几个订阅。 */
-export function countBy<T>(
-  rows: T[] | undefined,
-  key: (row: T) => string | null,
-): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const row of rows ?? []) {
-    const k = key(row);
-    if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
-  }
-  return counts;
-}
-
-/** 每个标签被几个服务用到（服务记录里存的是标签名）。 */
-export function tagUsage(services: Service[] | undefined): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const s of services ?? []) {
-    for (const t of s.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-  }
-  return counts;
-}
-
-export function filterServices(
-  services: Service[],
+export function filterServices<T extends Service>(
+  services: T[],
   q: string,
   categories: Map<string, Category>,
-): Service[] {
+): T[] {
   return services.filter((s) =>
     looseMatch(
       [
@@ -94,11 +78,11 @@ export function filterServices(
   );
 }
 
-export function filterAccounts(
-  accounts: Account[],
+export function filterAccounts<T extends Account>(
+  accounts: T[],
   q: string,
   services: Map<string, Service>,
-): Account[] {
+): T[] {
   return accounts.filter((a) =>
     looseMatch(
       [a.alias, a.identifier_hint, a.workspace_name, services.get(a.service_id)?.name, a.notes],

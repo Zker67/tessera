@@ -29,20 +29,19 @@ import { Faint, PropList } from "@/components/ui/panel";
 import { api } from "@/lib/api";
 import { accountFields, linkFields, serviceFields, useCaseFields } from "@/lib/fields";
 import { useOverlay } from "@/lib/overlay";
-import { invalidateData, notifyError, useCategories, useServices, useTags } from "@/lib/queries";
+import { invalidateData, notifyError, useCategories, useTags } from "@/lib/queries";
 import { archiveRecord, restoreRecord } from "@/lib/records";
 import { label } from "@/lib/labels";
 import { openExternal } from "@/lib/system";
 import type { Account, Availability, Link, Service, UseCase } from "@/lib/types";
 import {
   byId,
-  countBy,
   filterServices,
   useAllAccounts,
+  useCountedRecords,
   useServiceLinks,
   useServiceSubscriptions,
   useServiceUseCases,
-  useSubscriptionRecords,
 } from "./library-data";
 import {
   CountCell,
@@ -89,17 +88,13 @@ type Editing = { record: Service | null; defaults?: Record<string, unknown> } | 
 
 export function ServicesTab({ state }: { state: LibraryState }) {
   const [archived, setArchived] = useState(false);
-  const services = useServices(archived);
+  const services = useCountedRecords<Service>("services", archived);
   const categories = useCategories();
   const tags = useTags();
-  const accounts = useAllAccounts(true);
-  const subs = useSubscriptionRecords();
   const [editing, setEditing] = useState<Editing>(null);
   const [deleting, setDeleting] = useState<Service | null>(null);
 
   const categoryMap = useMemo(() => byId(categories.data), [categories.data]);
-  const accountCount = useMemo(() => countBy(accounts.data, (a) => a.service_id), [accounts.data]);
-  const subCount = useMemo(() => countBy(subs.data, (s) => s.service_id), [subs.data]);
   const all = services.data ?? [];
   const rows = useMemo(
     () => filterServices(all, state.q, categoryMap).sort((a, b) => a.name.localeCompare(b.name)),
@@ -231,15 +226,13 @@ export function ServicesTab({ state }: { state: LibraryState }) {
           key: "accounts",
           header: "账号",
           align: "end",
-          render: (s) => (
-            <CountCell value={accounts.data ? (accountCount.get(s.id) ?? 0) : undefined} />
-          ),
+          render: (s) => <CountCell value={s.usage_counts.accounts} />,
         },
         {
           key: "subs",
           header: "订阅",
           align: "end",
-          render: (s) => <CountCell value={subs.data ? (subCount.get(s.id) ?? 0) : undefined} />,
+          render: (s) => <CountCell value={s.usage_counts.subscriptions} />,
         },
       ]}
       actions={(s) => (
@@ -267,14 +260,8 @@ export function ServicesTab({ state }: { state: LibraryState }) {
                   <CategorySeal category={c ?? null} />
                   {c ?? "未分类"}
                 </span>
-                <CountCell
-                  icon={UserRound}
-                  value={accounts.data ? (accountCount.get(s.id) ?? 0) : undefined}
-                />
-                <CountCell
-                  icon={Ticket}
-                  value={subs.data ? (subCount.get(s.id) ?? 0) : undefined}
-                />
+                <CountCell icon={UserRound} value={s.usage_counts.accounts} />
+                <CountCell icon={Ticket} value={s.usage_counts.subscriptions} />
               </span>
             }
             onClick={() => state.select(s.id)}

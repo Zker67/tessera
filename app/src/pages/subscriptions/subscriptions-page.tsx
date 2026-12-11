@@ -39,7 +39,6 @@ import {
 import {
   dirLabel,
   SORT_OPTIONS,
-  sortSubscriptions,
   STATUS_FILTERS,
   useSubscriptionList,
   useTicketMeter,
@@ -126,14 +125,12 @@ function useListState() {
   const update = (patch: Partial<SubscriptionsSearch>) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
 
-  const query = useSubscriptionList(q, filtersOf(search));
+  const query = useSubscriptionList(q, filtersOf(search), { sort, dir });
   const all = useMemo(() => query.data ?? [], [query.data]);
   const today = todayIso();
   const match = (STATUS_FILTERS.find((f) => f.value === status) ?? STATUS_FILTERS[0]!).match;
-  const visible = useMemo(
-    () => sortSubscriptions(all.filter(match), sort, dir, today),
-    [all, match, sort, dir, today],
-  );
+  // 顺序由服务端排好（SV5），这里只按状态筛选
+  const visible = useMemo(() => all.filter(match), [all, match]);
   const extra = activeFilterCount(search);
 
   return {

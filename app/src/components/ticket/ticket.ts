@@ -152,24 +152,6 @@ export function toTicket(sub: SubscriptionView, today = todayIso()): TicketModel
   };
 }
 
-/**
- * 票根列表的顺序：按下一个事件的剩余天数排，没有日期的其次，已结束的再次，已归档的最后；
- * 同一档里按事件时间、再按标题。
- */
-export function sortTickets(subs: SubscriptionView[], today = todayIso()): SubscriptionView[] {
-  const rank = (s: SubscriptionView) =>
-    s.archived_at ? 3 : ENDED.has(s.usage_status) ? 2 : s.next_event ? 0 : 1;
-  const days = (s: SubscriptionView) =>
-    s.next_event ? (daysUntil(s.next_event.at, today) ?? 1e9) : 1e9;
-  return [...subs].sort(
-    (a, b) =>
-      rank(a) - rank(b) ||
-      days(a) - days(b) ||
-      (a.next_event?.at ?? "").localeCompare(b.next_event?.at ?? "") ||
-      a.title.localeCompare(b.title, "zh-CN"),
-  );
-}
-
 // ---------- 余额条（积分制订阅） ----------
 
 export type TicketMeter =

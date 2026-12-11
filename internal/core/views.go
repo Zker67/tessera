@@ -596,7 +596,10 @@ var subscriptionQuerySchema = zobject(
 	field("availability", zopt(zenum(AvailabilityValues))),
 	field("needs_attention", zopt(zbool())),
 	field("include_archived", zopt(zbool())),
-	field("sort", zopt(zenum([]string{"title", "next_event", "updated"}))),
+	field("sort", zdescribe(zopt(zenum(SubscriptionSortValues)),
+		"排序依据，默认 title。monthly 按月均金额：同一币种内比较，展示币种一组在前，未知排最后")),
+	field("order", zdescribe(zopt(zenum(SortOrderValues)),
+		"排序方向；默认 title、next_event 为 asc，updated、monthly 为 desc。分组（未知、已到期、已归档排最后）不随方向翻转")),
 	field("cursor", zopt(znull(zstr()))),
 	field("limit", zopt(znum().int())),
 )
@@ -656,19 +659,6 @@ func useCaseText(c *Ctx) (func(serviceID string) []string, error) {
 	return func(serviceID string) []string {
 		return append(append([]string(nil), byService[serviceID]...), svc[serviceID]...)
 	}, nil
-}
-
-func sortKey(view *SubscriptionView, sortBy string) string {
-	switch sortBy {
-	case "next_event":
-		if view.NextEvent != nil {
-			return "0" + view.NextEvent.At
-		}
-		return "1"
-	case "updated":
-		return view.UpdatedAt
-	}
-	return jscompat.ToLower(view.Title)
 }
 
 // ListSubscriptions 筛选订阅并分页。rawQuery 是查询参数对象（nil 视为 {}），字段见 subscriptionQuerySchema。
@@ -750,10 +740,11 @@ func ListSubscriptions(c *Ctx, rawQuery any) (*Page[SubscriptionView], error) {
 	if sortBy == "" {
 		sortBy = "title"
 	}
-	return paginate(filtered,
-		func(v *SubscriptionView) string { return sortKey(v, sortBy) },
-		func(v *SubscriptionView) string { return v.ID },
-		qString(q, "cursor"), limit, sortBy == "updated")
+	order := qString(q, "order")
+	if order == "" {
+		order = defaultSortOrder[sortBy]
+	}
+	return paginateSubscriptions(filtered, subscriptionSort(lk, sortBy), order == "desc", qString(q, "cursor"), limit)
 }
 
 func containsString(list []string, s string) bool {

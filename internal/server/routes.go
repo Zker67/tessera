@@ -93,14 +93,15 @@ var apiRoutes = []apiRoute{
 
 	// ---------- 通用记录 ----------
 	route("GET", "/records/:type", func(s *Server, c *apiCall) error {
-		q := parseQuery(c.query, map[string]queryType{"include_archived": qBoolean, "limit": qNumber})
+		q := parseQuery(c.query, map[string]queryType{"include_archived": qBoolean, "with_counts": qBoolean, "limit": qNumber})
 		filters := q.Clone()
-		for _, k := range []string{"include_archived", "cursor", "limit"} {
+		for _, k := range []string{"include_archived", "with_counts", "cursor", "limit"} {
 			filters.Delete(k)
 		}
 		page, err := core.ListRecords(c.ctx, c.param("type"), core.ListOptions{
 			Filters: filters, IncludeArchived: optional(q.Value("include_archived")),
 			Cursor: optional(q.Value("cursor")), Limit: optional(q.Value("limit")),
+			WithCounts: optional(q.Value("with_counts")),
 		})
 		if err != nil {
 			return err

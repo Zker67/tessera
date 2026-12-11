@@ -775,6 +775,8 @@ type ListOptions struct {
 	IncludeArchived any
 	Cursor          any
 	Limit           any
+	// WithCounts 为真时，每条记录附带 usage_counts（只支持 UsageCountTypes 里的类型）
+	WithCounts any
 }
 
 // ListRecords 按记录 ID（时间有序）做游标分页：数据不变时不漏项、不重复；
@@ -787,6 +789,10 @@ func ListRecords(c *Ctx, typ string, opts ListOptions) (*Page[*jscompat.Object],
 	limit, err := clampLimit(opts.Limit, 50)
 	if err != nil {
 		return nil, err
+	}
+	withCounts := jscompat.Truthy(opts.WithCounts)
+	if withCounts && usageCounters[def.Type] == nil {
+		return nil, validation("with_counts", def.Label+"没有使用次数；支持："+strings.Join(UsageCountTypes, "、"))
 	}
 	t := def.table
 	var conds []string
@@ -836,6 +842,11 @@ func ListRecords(c *Ctx, typ string, opts ListOptions) (*Page[*jscompat.Object],
 	items, err := serialize(c, def, rows)
 	if err != nil {
 		return nil, err
+	}
+	if withCounts {
+		if err := attachUsageCounts(c, def.Type, items); err != nil {
+			return nil, err
+		}
 	}
 	page := &Page[*jscompat.Object]{Items: items, Total: total, HasMore: hasMore}
 	if hasMore {

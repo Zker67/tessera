@@ -13,15 +13,16 @@ function oneOf<T extends string>(v: unknown, list: readonly T[]): T | undefined 
 
 // ---------- 订阅 ----------
 
-export const SORT_KEYS = ["next_event", "title", "updated"] as const;
+export const SORT_KEYS = ["next_event", "title", "updated", "monthly"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortDir = "asc" | "desc";
 
-/** 每种排序依据的默认方向：下一个事件近到远，名称 A 到 Z，更新时间新到旧（Subnook SL2）。 */
+/** 每种排序依据的默认方向：下一个事件近到远，名称 A 到 Z，更新时间新到旧，月均高到低（Subnook SL2）。 */
 export const DEFAULT_DIR: Record<SortKey, SortDir> = {
   next_event: "asc",
   title: "asc",
   updated: "desc",
+  monthly: "desc",
 };
 
 export interface SubscriptionsSearch {

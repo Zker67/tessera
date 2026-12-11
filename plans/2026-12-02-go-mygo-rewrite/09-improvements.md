@@ -16,7 +16,7 @@
 | SV2  | 原子且幂等的确认付款端点     | core、REST、MCP                         | UP1、C6            | `[dropped]` |
 | SV3  | 修正 `same_day` 锚点漂移     | core                                    | 02 §2              | `[done]`    |
 | SV4  | 预测展开窗口内的多次扣费     | core、REST、MCP                         | SP4                | `[done]`    |
-| SV5  | 列表排序方向与按月均排序     | core、REST、MCP                         | SL1                | `[planned]` |
+| SV5  | 列表排序方向与按月均排序     | core、REST、MCP                         | SL1                | `[done]`    |
 | SV6  | 列表视图给出换算后的价格     | core、REST、MCP                         | SL7                | `[done]`    |
 | SV7  | 汇率自动拉取                 | server、表结构                          | LB8                | `[done]`    |
 | SV8  | ntfy 消息带链接、按订阅替换  | server                                  | NT1–NT3、UP4       | `[dropped]` |
@@ -27,7 +27,7 @@
 | SV13 | 预测按已付款覆盖期去重       | core                                    | 02 §5              | `[done]`    |
 | SV14 | 提醒确认可撤销               | core、REST、MCP                         | G5 客户端          | `[done]`    |
 | SV15 | 备份历史存服务端             | server、表结构、REST                    | G5 客户端          | `[partial]` |
-| SV16 | 使用次数由服务端返回         | core、REST、MCP                         | G5 客户端          | `[planned]` |
+| SV16 | 使用次数由服务端返回         | core、REST、MCP                         | G5 客户端          | `[done]`    |
 | SV17 | MCP 客户端配置片段           | REST（或只改客户端）                    | G5 客户端          | `[planned]` |
 | SV18 | 多渠道通知                   | core、server、表结构、REST、MCP、客户端 | 用户（2026-12-11） | `[done]`    |
 
@@ -63,7 +63,9 @@
 - **建议**：预测在窗口内按周期展开多次扣费，每条标注为推算（如 `projected: true`）。
 - **影响面**：core 花费汇总；REST `/api/spending`、MCP `get_spending_summary` 的预测项；客户端花费页（`app/src/pages/spending/`）；docs/api.md、docs/mcp.md。优先级低。
 
-## SV5 列表排序方向与按月均排序 `[planned]`
+## SV5 列表排序方向与按月均排序 `[done]`
+
+- **结论（2026-12-11）**：`GET /api/subscriptions` 和 MCP `list_subscriptions` 新增 `order`（`asc` / `desc`），`sort` 新增 `monthly`；实现在 `internal/core/list_sort.go`，规则见 [docs/api.md「订阅列表排序」](../../docs/api.md#订阅列表排序)。和建议的差别：方向用单独的 `order` 参数（与 `/api/reminder-jobs` 一致），不用 `-monthly` 前缀；`next_event` 改为与客户端原来的规则一致（没有事件、已到期、已归档依次排后，方向只在组内生效），名称改按拼音排。月均的币种组顺序：展示币种在前，其余按代码。客户端订阅页改为服务端排序，删除 `sortSubscriptions` / `sortTickets`，排序依据加上「月均金额」；状态胶囊的数量仍在本地算，所以列表仍取完整结果，真正分页要等状态数量也由服务端给。
 
 - **现状**：订阅页的「排序依据和方向」在客户端本地排序（`app/src/lib/subscriptions.ts`、`pages/subscriptions/subscriptions-page.tsx`），分页大时要先取完整列表。
 - **建议**：`GET /api/subscriptions` 的 `sort` 支持方向（如 `sort=-monthly`）和按月均金额排序（同币种内比较，未知排最后，不跨币种换算）。
@@ -149,7 +151,9 @@
 - **建议**：`POST /api/backup` 的结果（时间、文件名、大小、成功或失败原因）由服务端记录，新增 `GET /api/backups` 列出最近若干次；可选：保留份数和定时备份。
 - **影响面**：server 备份；新表或设置项（新增迁移）；REST 新路由；客户端设置「数据」分区改读服务端；docs/api.md、docs/operations.md 的备份一节。
 
-## SV16 使用次数由服务端返回 `[planned]`
+## SV16 使用次数由服务端返回 `[done]`
+
+- **结论（2026-12-11）**：`GET /api/records/:type?with_counts=true` 和 MCP `list_records` 的 `with_counts`，分类、标签返回 `usage_counts.services`，服务返回 `accounts`、`subscriptions`，账号返回 `subscriptions`；含已归档的引用（与客户端原来的口径相同）；其他类型返回校验错误。实现在 `internal/core/usage_counts.go`。客户端资料页改用它，删除 `countBy`、`tagUsage`、`useSubscriptionRecords`，分类 / 服务 / 账号页签不再为了计数取服务、账号和订阅全量。
 
 - **现状**：资料页的「每个标签被几个服务用到」「每个服务 / 账号有几个订阅」在客户端按外键计数（`app/src/pages/library/library-data.ts` 的 `tagUsage`、`countBy`），要先把服务和订阅列表全部取回；数据多了以后会变慢，也和分页冲突。
 - **建议**：通用列表 `GET /api/records/:type`（categories、tags、services、accounts）可选返回使用次数（如 `with_counts=true` 时附 `usage_count`），或新增一个汇总端点。
