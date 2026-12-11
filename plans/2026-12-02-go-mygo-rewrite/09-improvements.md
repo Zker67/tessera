@@ -20,7 +20,7 @@
 | SV6  | 列表视图给出换算后的价格     | core、REST、MCP                         | SL7                | `[done]`    |
 | SV7  | 汇率自动拉取                 | server、表结构                          | LB8                | `[done]`    |
 | SV8  | ntfy 消息带链接、按订阅替换  | server                                  | NT1–NT3、UP4       | `[dropped]` |
-| SV9  | 提醒发送时间可设置           | core、设置                              | ST6                | `[planned]` |
+| SV9  | 提醒发送时间可设置           | core、设置                              | ST6                | `[done]`    |
 | SV10 | 花费按月份 × 分类 / 服务拆分 | core、REST、MCP                         | SP1                | `[done]`    |
 | SV11 | 新建表单的下次扣费日预览     | core、REST                              | SF3                | `[done]`    |
 | SV12 | 表达「手动续费计划」         | core、表结构、REST、MCP                 | C12                | `[planned]` |
@@ -93,7 +93,9 @@
 - **建议**：消息带打开 App 的链接（依赖 App 深链，MyGo `App.OnOpenURL`）；用 ntfy 的消息替换（同一订阅同一事件用固定的 `X-Sequence-ID` 或等价机制）；标题写「谁、什么时候、做什么」。
 - **影响面**：`internal/server/scheduler.go`；客户端要注册深链（`app/mygo.config.ts`、`main.go`）；docs/operations.md 的 ntfy 说明。不改 REST / MCP。
 
-## SV9 提醒发送时间可设置 `[planned]`
+## SV9 提醒发送时间可设置 `[done]`
+
+- **结论（2026-12-11）**：设置新增 `reminder_time`（24 小时制 `HH:MM`，默认 `09:00`，存在 `settings` 键值表，不加迁移）。改提醒时间或时区时在同一事务里重算，还没发出的任务的计划时间跟着改（以前改时区也不会改已排好的任务，一并修正）；已发送、失败的不动。客户端在「设置 → 提醒 → 发送时间」选择，每半小时一档。
 
 - **现状**：只有日期的提醒固定在当地 09:00 触发；设置页「偏好」只有时区、展示币种、余额过期天数和外观（`app/src/pages/settings/sections.tsx`）。
 - **建议**：设置里新增提醒时间（如 `reminder_time`，默认 `09:00`），提醒任务按它计算触发时刻；修改后重算未发送的任务。

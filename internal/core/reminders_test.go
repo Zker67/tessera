@@ -187,3 +187,57 @@ func TestReminders(t *testing.T) {
 		}
 	})
 }
+
+// 提醒时间（2026-12-11）：只有日期的提醒在设置里的时间发出；改了之后还没发出的任务跟着改，已发送的不动。
+func TestReminderTime(t *testing.T) {
+	const start = "2027-12-01T00:00:00Z"
+
+	t.Run("默认 09:00；格式不对时拒绝", func(t *testing.T) {
+		env := setup(t, start)
+		eq(t, must(GetSettings(env.ctx))(t).ReminderTime, "09:00")
+		for _, bad := range []any{"9:00", "24:00", "09:60", "0900", "", 900, nil} {
+			_, err := UpdateSettings(env.ctx, jscompat.Obj("reminder_time", bad))
+			expectError(t, err, CodeValidationFailed)
+		}
+		eq(t, must(UpdateSettings(env.ctx, jscompat.Obj("reminder_time", "23:59")))(t).ReminderTime, "23:59")
+	})
+
+	t.Run("改提醒时间：待发送任务的计划时间跟着改，已发送的不动；有具体时间的事件不受影响", func(t *testing.T) {
+		env := setup(t, start)
+		svc := createService(t, env.ctx).ID
+		// 到期提醒提前 7 天：12-24 09:00（上海）= 01:00Z
+		later := createSubscription(t, env.ctx, svc, "usage_status", "active", "end_at", "2027-12-31")
+		// 有具体时间的到期：提前 7×24 小时，与提醒时间无关
+		timed := createSubscription(t, env.ctx, svc, "usage_status", "active", "end_at", "2027-12-31T15:30:00+08:00")
+		// 12-03 的到期提醒（11-26）已过；改用扣费提前 3 天 = 12-02，并让它先发出
+		sent := createSubscription(t, env.ctx, svc, "usage_status", "active", "auto_renew", "on", "next_charge_at", "2027-12-05")
+		must(SyncReminderJobs(env.ctx))(t)
+		env.setNow("2027-12-02T02:00:00Z")
+		var sentJob *ReminderJob
+		for _, j := range must(DueReminderJobs(env.ctx))(t) {
+			if deref(j.SubscriptionID) == sent.ID && j.EventType == "charge" {
+				sentJob = &j
+			}
+		}
+		if sentJob == nil {
+			t.Fatal("扣费提醒应已到期")
+		}
+		mustOK(t, MarkJobSent(env.ctx, sentJob.ID))
+		timedBefore := must(ListReminderJobs(env.ctx, ReminderJobQuery{SubscriptionID: timed.ID, Channel: "in_app"}))(t)
+		eq(t, len(timedBefore), 1)
+
+		must(UpdateSettings(env.ctx, jscompat.Obj("reminder_time", "20:30")))(t)
+
+		jobs := must(ListReminderJobs(env.ctx, ReminderJobQuery{SubscriptionID: later.ID, Channel: "in_app"}))(t)
+		eq(t, len(jobs), 1)
+		eq(t, jobs[0].Status, "pending")
+		eq(t, jobs[0].FireAt, "2027-12-24T12:30:00Z")
+		eq(t, jobByID(t, env.ctx, sentJob.ID).FireAt, sentJob.FireAt)
+		eq(t, jobByID(t, env.ctx, sentJob.ID).Status, "sent")
+		eq(t, jobByID(t, env.ctx, timedBefore[0].ID).FireAt, timedBefore[0].FireAt)
+
+		// 时区改了也一样跟着改：东京 20:30 = 11:30Z
+		must(UpdateSettings(env.ctx, jscompat.Obj("time_zone", "Asia/Tokyo")))(t)
+		eq(t, jobByID(t, env.ctx, jobs[0].ID).FireAt, "2027-12-24T11:30:00Z")
+	})
+}

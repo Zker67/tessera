@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   BellRing,
+  Clock,
   Copy,
   DatabaseBackup,
   Download,
@@ -32,6 +33,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { ListRow } from "@/components/ui/list-row";
 import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { api, ApiError, useReachable } from "@/lib/api";
 import { callErrorMessage, useConnection, useSignOut } from "@/lib/connection";
@@ -55,6 +58,7 @@ import {
   backupStatusText,
   dateTimeText,
   DEFAULT_LEAD,
+  reminderTimeOptions,
   ruleTitle,
   useBackupStatus,
   writeBackupStatus,
@@ -225,6 +229,55 @@ export function useGlobalRules() {
   return { ...rules, global };
 }
 
+/** 提醒时间：只写了日期的提醒在这个时间发出；改了之后服务端重排还没发出的提醒。 */
+function ReminderTimeGroup() {
+  const settings = useSettings();
+  const [saving, setSaving] = useState(false);
+  const current = settings.data?.reminder_time;
+
+  async function change(value: string) {
+    if (value === current) return;
+    setSaving(true);
+    try {
+      await api.updateSettings({ reminder_time: value });
+      await invalidateData();
+      notify.success(`提醒时间改为 ${value}，还没发出的提醒已按新时间重排`);
+    } catch (error) {
+      notifyError(error, "提醒时间没有保存");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Group title="发送时间">
+      <ListRow
+        icon={Clock}
+        title="提醒时间"
+        status="只写了日期的提醒在这个时间发出"
+        trailing={
+          current === undefined ? (
+            <Skeleton className="h-8 w-24" />
+          ) : (
+            <span className="flex items-center gap-1.5">
+              {saving && <LoaderCircle aria-hidden className="size-4 animate-spin text-ink-3" />}
+              <Select
+                size="compact"
+                aria-label="提醒时间"
+                value={current}
+                disabled={saving}
+                onValueChange={(v) => void change(v)}
+                options={reminderTimeOptions(current)}
+                className="num w-24"
+              />
+            </span>
+          )
+        }
+      />
+    </Group>
+  );
+}
+
 export function RemindersSection() {
   const rules = useGlobalRules();
   const [editing, setEditing] = useState<{ record: ReminderRule | null } | null>(null);
@@ -246,6 +299,7 @@ export function RemindersSection() {
 
   return (
     <div className="grid gap-5">
+      <ReminderTimeGroup />
       <ChannelsGroup />
       <Group
         title="全局提醒规则"

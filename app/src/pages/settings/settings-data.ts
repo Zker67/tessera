@@ -3,10 +3,18 @@ import { leadLabel } from "@/lib/fields";
 import { label } from "@/lib/labels";
 import type { ReminderRule } from "@/lib/types";
 
-// 设置页的小工具：时间写法、在线备份的上次结果（只存在本机）、提醒规则的标题。
+// 设置页的小工具：时间写法、在线备份的上次结果（只存在本机）、提醒规则的标题、提醒时间的选项。
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
+}
+
+/** 提醒时间的选项：每半小时一个；当前值不在整点 / 半点上（例如经 API 改过）时也列出来。 */
+export function reminderTimeOptions(current: string): { value: string; label: string }[] {
+  const values: string[] = [];
+  for (let h = 0; h < 24; h++) values.push(`${pad(h)}:00`, `${pad(h)}:30`);
+  if (current && !values.includes(current)) values.push(current);
+  return values.sort().map((value) => ({ value, label: value }));
 }
 
 /** 年月日加 24 小时制：2026-12-02 09:00（本机时区）；无效时原样返回。 */

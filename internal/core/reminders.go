@@ -259,12 +259,17 @@ func CollectEvents(c *Ctx) ([]DomainEvent, error) {
 // FireInstant 计算提醒时间：只有日期的事件在提前 N 天当天上午 9 点（默认时区）提醒；
 // 有时间的事件提前 N×24 小时。对应 fireInstant。
 func FireInstant(eventAt string, leadDays int64, timeZone string) (time.Time, error) {
+	return FireInstantAt(eventAt, leadDays, timeZone, 9, 0)
+}
+
+// FireInstantAt 同 FireInstant，只有日期的事件改在提前 N 天当天的 hour:minute 提醒（设置里的提醒时间）。
+func FireInstantAt(eventAt string, leadDays int64, timeZone string, hour, minute int) (time.Time, error) {
 	if p, _ := DatePrecisionOf(eventAt); p == PrecisionDate {
 		d, err := ParsePlainDate(eventAt)
 		if err != nil {
 			return time.Time{}, err
 		}
-		return zonedAt(timeZone, d.AddDays(-int(leadDays)), 9, 0)
+		return zonedAt(timeZone, d.AddDays(-int(leadDays)), hour, minute)
 	}
 	t, err := FlexToInstant(eventAt, timeZone, EdgeStart)
 	if err != nil {
@@ -297,6 +302,7 @@ type SyncResult struct {
 //     计划时间早于渠道 active_since 的不生成（新建、重新启用渠道时不补发旧提醒）
 //   - 去重键 = 事件类型 + 对象 + 事件日期 + 提前量 + 渠道（站内为 in_app，外部为渠道 ID），日期变化会产生新键
 //   - 不再需要的待发送任务标记为 cancelled；已发送、失败的历史保留
+//   - 还没发出的任务，计划时间跟着设置里的提醒时间和时区变
 func SyncReminderJobs(c *Ctx) (SyncResult, error) {
 	return inTxValue(c, func() (SyncResult, error) { return syncReminderJobs(c) })
 }
@@ -307,6 +313,10 @@ func syncReminderJobs(c *Ctx) (SyncResult, error) {
 		return SyncResult{}, err
 	}
 	tz := settings.TimeZone
+	hour, minute, ok := ParseClock(settings.ReminderTime)
+	if !ok {
+		hour, minute, _ = ParseClock(DefaultReminderTime)
+	}
 	now := c.Now()
 	rules, err := queryRows[ReminderRule](c, tblReminderRules, "")
 	if err != nil {
@@ -356,7 +366,7 @@ func syncReminderJobs(c *Ctx) (SyncResult, error) {
 			if !rule.Enabled {
 				continue
 			}
-			fire, err := FireInstant(event.EventAt, rule.LeadDays, tz)
+			fire, err := FireInstantAt(event.EventAt, rule.LeadDays, tz, hour, minute)
 			if err != nil {
 				return SyncResult{}, err
 			}
@@ -404,9 +414,10 @@ func syncReminderJobs(c *Ctx) (SyncResult, error) {
 					return SyncResult{}, err
 				}
 				result.Created++
-			} else if found.Status == "pending" && found.Title != job.event.Title {
-				if _, err := c.exec(`UPDATE "reminder_jobs" SET "title" = ?, "updated_at" = ? WHERE "reminder_jobs"."id" = ?`,
-					job.event.Title, at, found.ID); err != nil {
+			} else if found.Status == "pending" && (found.Title != job.event.Title || found.FireAt != job.fireAt) {
+				// 标题变了，或者提醒时间 / 时区改了：还没发出的任务跟着改
+				if _, err := c.exec(`UPDATE "reminder_jobs" SET "title" = ?, "fire_at" = ?, "updated_at" = ? WHERE "reminder_jobs"."id" = ?`,
+					job.event.Title, job.fireAt, at, found.ID); err != nil {
 					return SyncResult{}, err
 				}
 			}

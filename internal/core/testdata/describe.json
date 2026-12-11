@@ -2046,6 +2046,9 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 3650
+        },
+        "reminder_time": {
+          "type": "string"
         }
       },
       "additionalProperties": false

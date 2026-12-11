@@ -114,6 +114,12 @@ func TestAPI(t *testing.T) {
 		if _, has := settings.body.(*jscompat.Object).Get("ntfy_configured"); has {
 			t.Fatal("设置里不应再有 ntfy_configured")
 		}
+		// 提醒时间（2026-12-11）：默认 09:00，可改，格式不对 400
+		expectEqual(t, "reminder_time", get(settings.body, "reminder_time"), "09:00")
+		changed := s.api("/api/settings", callInit{method: "PATCH", json: jscompat.Obj("reminder_time", "21:30")})
+		expectEqual(t, "reminder_time", get(changed.body, "reminder_time"), "21:30")
+		bad := s.api("/api/settings", callInit{method: "PATCH", json: jscompat.Obj("reminder_time", "9:30")})
+		expectEqual(t, "bad reminder_time", []any{bad.status, get(bad.body, "error.details.issues.0.field")}, []any{400, "reminder_time"})
 	})
 
 	t.Run("导出不包含访问令牌和会话", func(t *testing.T) {

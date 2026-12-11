@@ -16,6 +16,34 @@ type AppSettings struct {
 	DisplayCurrency *string `json:"display_currency"`
 	// 余额观测超过此天数视为需要核对
 	BalanceStaleDays int64 `json:"balance_stale_days"`
+	// 只有日期的事件在提前 N 天当天的这个时间（上面的时区，24 小时制 HH:MM）提醒，默认 09:00（2026-12-11）
+	ReminderTime string `json:"reminder_time"`
+}
+
+// DefaultReminderTime 是没设置过提醒时间时的默认值。
+const DefaultReminderTime = "09:00"
+
+// ParseClock 解析 24 小时制的 HH:MM（两位小时、两位分钟）。
+func ParseClock(s string) (hour, minute int, ok bool) {
+	if len(s) != 5 || s[2] != ':' {
+		return 0, 0, false
+	}
+	for _, i := range []int{0, 1, 3, 4} {
+		if s[i] < '0' || s[i] > '9' {
+			return 0, 0, false
+		}
+	}
+	hour = int(s[0]-'0')*10 + int(s[1]-'0')
+	minute = int(s[3]-'0')*10 + int(s[4]-'0')
+	if hour > 23 || minute > 59 {
+		return 0, 0, false
+	}
+	return hour, minute, true
+}
+
+func isClock(s string) bool {
+	_, _, ok := ParseClock(s)
+	return ok
 }
 
 // DefaultDisplayCurrency 是没设置过展示币种时的默认值。
@@ -28,13 +56,14 @@ func defaultSettings() AppSettings {
 	if !ok {
 		tz = "Asia/Shanghai"
 	}
-	return AppSettings{TimeZone: tz, DisplayCurrency: strPtr(DefaultDisplayCurrency), BalanceStaleDays: 30}
+	return AppSettings{TimeZone: tz, DisplayCurrency: strPtr(DefaultDisplayCurrency), BalanceStaleDays: 30, ReminderTime: DefaultReminderTime}
 }
 
 var settingsPatchSchema = zobject(
 	field("time_zone", zstr().refine(IsValidTimeZone, "无效的 IANA 时区，例如 Asia/Shanghai")),
 	field("display_currency", znull(currency())),
 	field("balance_stale_days", znum().int().min(1).max(3650)),
+	field("reminder_time", zstr().refine(isClock, "应为 24 小时制的 HH:MM，例如 09:00")),
 ).partial()
 
 // GetSettings 读取设置：库里没有的项取默认值。对应 getSettings。
@@ -82,12 +111,19 @@ func applySetting(s *AppSettings, row settingRow) error {
 			return fmt.Errorf("设置项 balance_stale_days 的值无效")
 		}
 		s.BalanceStaleDays = int64(f)
+	case "reminder_time":
+		v, ok := value.(string)
+		if !ok || !isClock(v) {
+			return fmt.Errorf("设置项 reminder_time 的值无效")
+		}
+		s.ReminderTime = v
 	}
 	return nil
 }
 
 // UpdateSettings 部分更新设置并返回更新后的全部设置。对应 updateSettings：
 // 校验失败返回 validation_failed；updated_at 与 Node 版一样取真实时钟。
+// 改了时区或提醒时间时，在同一事务里重算还没发出的提醒（计划时间跟着变）。
 func UpdateSettings(c *Ctx, patch any) (AppSettings, error) {
 	data, err := parsePlain(settingsPatchSchema, patch)
 	if err != nil {
@@ -110,6 +146,11 @@ func UpdateSettings(c *Ctx, patch any) (AppSettings, error) {
 				_, err = c.exec(`INSERT INTO "settings" ("key", "value", "updated_at") VALUES (?, ?, ?)`, key, value, at)
 			}
 			if err != nil {
+				return err
+			}
+		}
+		if data.Has("time_zone") || data.Has("reminder_time") {
+			if _, err := syncReminderJobs(c); err != nil {
 				return err
 			}
 		}

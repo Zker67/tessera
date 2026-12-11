@@ -559,6 +559,8 @@ export interface Settings {
   time_zone: string;
   display_currency: string | null;
   balance_stale_days: number;
+  /** 只写了日期的提醒在这个时间发出（24 小时制 HH:MM），默认 09:00 */
+  reminder_time: string;
 }
 
 /** 通知渠道（SV18）：config 只有非密钥字段，secrets 说明哪些密钥已设置（明文不回传）。 */
