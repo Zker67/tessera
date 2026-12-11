@@ -17,19 +17,20 @@ http.ListenAndServe(addr, srv)
 
 ## 环境变量
 
-| 变量                            | 默认值      | 说明                                                                            |
-| ------------------------------- | ----------- | ------------------------------------------------------------------------------- |
-| `TESSERA_PASSWORD`              | （必填）    | 访问密码，少于 8 个字符（按 UTF-16 长度）拒绝启动                               |
-| `TESSERA_DATA_DIR`              | `data`      | 数据目录，数据库为 `tessera.db`，备份写到 `backups/`                            |
-| `PORT`                          | `3000`      | 按 `Number()` 转换，必须是 0–65535 的整数                                       |
-| `HOST`                          | `127.0.0.1` | 监听地址                                                                        |
-| `COOKIE_SECURE`                 | `false`     | 等于 `true` 时会话 Cookie 带 `Secure`                                           |
-| `NTFY_URL`、`NTFY_TOKEN`        | —           | 已移除（2026-12-11 删除 ntfy）：设置了只打印一条提示，通知渠道在客户端里配置    |
-| `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`     | 调度间隔；与 `setInterval` 相同，不是 1–2147483647 时按 1 毫秒                  |
-| `TESSERA_BACKUP_INTERVAL_HOURS` | `0`         | 定时备份间隔，0–720 的整数，0 表示关闭；超出范围拒绝启动                        |
-| `TESSERA_BACKUP_KEEP`           | `14`        | 保留的自动备份份数，0–1000 的整数，0 表示不清理；超出范围拒绝启动               |
-| `TESSERA_TRUSTED_PROXIES`       | `loopback`  | 逗号分隔的 `loopback`、`private`、IP、CIDR；有无效项拒绝启动；空串按 `loopback` |
-| `TESSERA_WEB_DIST`              | —           | 已移除：Go 版不托管前端，设置了只打印一条提示                                   |
+| 变量                            | 默认值      | 说明                                                                                                             |
+| ------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `TESSERA_PASSWORD`              | （必填）    | 访问密码，少于 8 个字符（按 UTF-16 长度）拒绝启动                                                                |
+| `TESSERA_DATA_DIR`              | `data`      | 数据目录，数据库为 `tessera.db`，备份写到 `backups/`                                                             |
+| `PORT`                          | `3000`      | 按 `Number()` 转换，必须是 0–65535 的整数                                                                        |
+| `HOST`                          | `127.0.0.1` | 监听地址                                                                                                         |
+| `COOKIE_SECURE`                 | `false`     | 等于 `true` 时会话 Cookie 带 `Secure`                                                                            |
+| `NTFY_URL`、`NTFY_TOKEN`        | —           | 已移除（2026-12-11 删除 ntfy）：设置了只打印一条提示，通知渠道在客户端里配置                                     |
+| `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`     | 调度间隔；与 `setInterval` 相同，不是 1–2147483647 时按 1 毫秒                                                   |
+| `TESSERA_BACKUP_INTERVAL_HOURS` | `0`         | 定时备份间隔，0–720 的整数，0 表示关闭；超出范围拒绝启动                                                         |
+| `TESSERA_BACKUP_KEEP`           | `14`        | 保留的自动备份份数，0–1000 的整数，0 表示不清理；超出范围拒绝启动                                                |
+| `TESSERA_TRUSTED_PROXIES`       | `loopback`  | 逗号分隔的 `loopback`、`private`、IP、CIDR；有无效项拒绝启动；空串按 `loopback`                                  |
+| `TESSERA_PUBLIC_URL`            | —           | 外部 Agent 访问本服务的地址，http / https、不带查询和账号，否则拒绝启动；经设置接口只读返回 `public_url`（SV17） |
+| `TESSERA_WEB_DIST`              | —           | 已移除：Go 版不托管前端，设置了只打印一条提示                                                                    |
 
 ## 文件
 

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,6 +39,8 @@ type Config struct {
 	BackupKeep     int
 	// TrustedProxies 决定登录限速取哪个来源地址：沿 X-Forwarded-For 从右往左跳过这些代理
 	TrustedProxies *TrustedProxies
+	// PublicURL 是外部 Agent 访问本服务的地址（不带结尾的 /），客户端生成 MCP 配置片段时优先用它；空表示没设置（SV17）
+	PublicURL string
 }
 
 // TrustedProxies 是可信代理的地址范围。Loopback / Private 对应关键字 loopback、private。
@@ -131,6 +134,7 @@ var ErrPassword = errors.New("请设置环境变量 TESSERA_PASSWORD（访问密
 //   - TESSERA_BACKUP_INTERVAL_HOURS：定时备份间隔（小时，0–720 的整数），默认 0 即关闭
 //   - TESSERA_BACKUP_KEEP：保留的自动备份份数（0–1000 的整数），默认 14，0 表示不清理
 //   - TESSERA_TRUSTED_PROXIES：可信代理，逗号分隔的 loopback、private、IP 或 CIDR，默认 loopback
+//   - TESSERA_PUBLIC_URL：外部 Agent 访问本服务的地址（http / https，不带路径以外的查询和片段），默认不设置
 func LoadConfig(lookup func(string) (string, bool)) (*Config, error) {
 	if lookup == nil {
 		lookup = os.LookupEnv
@@ -185,6 +189,9 @@ func LoadConfig(lookup func(string) (string, bool)) (*Config, error) {
 	if cfg.TrustedProxies, err = parseTrustedProxies(get("TESSERA_TRUSTED_PROXIES", "")); err != nil {
 		return nil, err
 	}
+	if cfg.PublicURL, err = parsePublicURL(get("TESSERA_PUBLIC_URL", "")); err != nil {
+		return nil, err
+	}
 	if get("NTFY_URL", "") != "" || get("NTFY_TOKEN", "") != "" {
 		cfg.Warnings = append(cfg.Warnings, "NTFY_URL、NTFY_TOKEN 已不再支持：ntfy 已删除，请在客户端「设置 → 通知渠道」添加 Telegram、企业微信、飞书或 Webhook，已忽略这两个变量")
 	}
@@ -192,4 +199,17 @@ func LoadConfig(lookup func(string) (string, bool)) (*Config, error) {
 		cfg.Warnings = append(cfg.Warnings, "TESSERA_WEB_DIST 已不再支持：Go 版服务端只提供 /api 和 /mcp，不托管前端，已忽略该变量")
 	}
 	return cfg, nil
+}
+
+// parsePublicURL 校验 TESSERA_PUBLIC_URL：http / https、有主机名、没有查询和片段；去掉结尾的 /。空串表示没设置。
+func parsePublicURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return "", fmt.Errorf("TESSERA_PUBLIC_URL 应为 http:// 或 https:// 开头的地址，不带查询参数和账号，实际为 %q", raw)
+	}
+	return strings.TrimRight(raw, "/"), nil
 }

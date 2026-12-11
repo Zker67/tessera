@@ -67,6 +67,7 @@ import {
 } from "./settings-data";
 import { ChannelsGroup } from "./channels";
 import { Group, LoadFailed, RowsSkeleton } from "./group";
+import { mcpEndpoint } from "./mcp-snippets";
 import { TokenCreateDialog } from "./token-dialog";
 
 // 设置的各个分组。每一行：图标块 + 标题 + 第二行只写状态 + 右侧操作（components/ui/list-row.tsx）。
@@ -391,10 +392,12 @@ export function useTokens() {
 
 export function TokensSection() {
   const connection = useConnection();
+  const settings = useSettings();
   const tokens = useTokens();
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<TokenInfo | null>(null);
-  const endpoint = connection.data?.serverUrl ? `${connection.data.serverUrl}/mcp` : "";
+  // 服务端配置了对外地址（TESSERA_PUBLIC_URL）时用它，否则用这台设备连接的地址（SV17）
+  const endpoint = mcpEndpoint(settings.data?.public_url, connection.data?.serverUrl);
   const list = [...(tokens.data ?? [])].sort(
     (a, b) =>
       Number(Boolean(a.revoked_at)) - Number(Boolean(b.revoked_at)) ||
@@ -493,7 +496,12 @@ export function TokensSection() {
           ))
         )}
       </Group>
-      <TokenCreateDialog open={creating} onOpenChange={setCreating} onCopy={copy} />
+      <TokenCreateDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCopy={copy}
+        endpoint={endpoint}
+      />
       <ConfirmDialog
         open={revoking !== null}
         onOpenChange={(open) => !open && setRevoking(null)}

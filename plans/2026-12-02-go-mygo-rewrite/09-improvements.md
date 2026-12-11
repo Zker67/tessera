@@ -28,7 +28,7 @@
 | SV14 | 提醒确认可撤销               | core、REST、MCP                         | G5 客户端          | `[done]`    |
 | SV15 | 备份历史存服务端             | server、表结构、REST                    | G5 客户端          | `[done]`    |
 | SV16 | 使用次数由服务端返回         | core、REST、MCP                         | G5 客户端          | `[done]`    |
-| SV17 | MCP 客户端配置片段           | REST（或只改客户端）                    | G5 客户端          | `[planned]` |
+| SV17 | MCP 客户端配置片段           | REST（或只改客户端）                    | G5 客户端          | `[done]`    |
 | SV18 | 多渠道通知                   | core、server、表结构、REST、MCP、客户端 | 用户（2026-12-11） | `[done]`    |
 
 ## SV1 「扣费日已过，待确认」提示 `[dropped]`
@@ -161,7 +161,9 @@
 - **建议**：通用列表 `GET /api/records/:type`（categories、tags、services、accounts）可选返回使用次数（如 `with_counts=true` 时附 `usage_count`），或新增一个汇总端点。
 - **影响面**：core 通用列表；REST 查询参数；MCP `list_records` 可同步；客户端资料页各页签；docs/api.md。不改表结构。
 
-## SV17 MCP 客户端配置片段 `[planned]`
+## SV17 MCP 客户端配置片段 `[done]`
+
+- **结论（2026-12-11）**：新建令牌的对话框在令牌下面给出「Claude Code / Codex」两个页签的接入配置，地址和令牌已填好，可一键复制（`app/src/pages/settings/mcp-snippets.ts`）。Claude Code 是一条 `claude mcp add --transport http --scope user …` 命令；Codex 是 `config.toml` 一段（令牌走环境变量 `TESSERA_MCP_TOKEN`，不写进文件）加 Windows / macOS·Linux 两种设环境变量的写法。服务端新增可选环境变量 `TESSERA_PUBLIC_URL`，经 `GET /api/settings` 只读返回 `public_url`（不进数据库和导出），设置了时配置片段和「MCP 地址」都用它。写法核对于 2026-12-11 的官方文档。和建议的差别：`public_url` 放在设置接口里，没有放进 `GET /api/meta`（meta 是对象说明，不是服务端配置）。
 
 - **现状**：设置「MCP 令牌」分区只给可复制的 MCP 地址（`app/src/pages/settings/sections.tsx`），创建令牌后的明文只显示一次（`token-dialog.tsx`）；用户要自己按 [docs/mcp.md](../../docs/mcp.md) 拼 Claude Code / Codex 的配置。
 - **建议**：创建令牌的对话框直接给出可复制的配置片段（Claude Code 的 `claude mcp add --transport http ...` 命令、Codex 的配置写法），地址取服务端的对外地址。服务端对外地址可能和客户端填的不同（反向代理），可以在 `GET /api/meta` 或设置里提供 `public_url`；不需要时只改客户端。

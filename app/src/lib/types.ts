@@ -629,6 +629,8 @@ export interface Settings {
   balance_stale_days: number;
   /** 只写了日期的提醒在这个时间发出（24 小时制 HH:MM），默认 09:00 */
   reminder_time: string;
+  /** 服务端配置的对外地址（TESSERA_PUBLIC_URL，只读）；没设置时为 null */
+  public_url: string | null;
 }
 
 /** 通知渠道（SV18）：config 只有非密钥字段，secrets 说明哪些密钥已设置（明文不回传）。 */

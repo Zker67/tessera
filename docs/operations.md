@@ -51,21 +51,22 @@ TESSERA_DATA_DIR=data/demo PORT=3001 TESSERA_PASSWORD=<至少8个字符> go run 
 
 服务端**只读环境变量，不读 `.env` 文件**。本机运行时在命令前写变量，或者 `set -a; . ./my.env; set +a` 导出后再启动；部署时由 compose 的 `env_file` 注入。
 
-| 变量                            | 默认值                                        | 说明                                                                        |
-| ------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
-| `TESSERA_PASSWORD`              | 无（必填）                                    | 访问密码，至少 8 个字符。缺少时服务拒绝启动                                 |
-| `TESSERA_DATA_DIR`              | `data`（相对于启动目录）                      | 数据目录：数据库 `tessera.db` 和在线备份 `backups/`                         |
-| `TESSERA_TIMEZONE`              | `Asia/Shanghai`                               | 没有时区的日期按此时区换算；可在客户端设置里覆盖                            |
-| `PORT`                          | `3000`                                        | 监听端口                                                                    |
-| `HOST`                          | `127.0.0.1`                                   | 监听地址；容器内为 `0.0.0.0`，手机直连电脑调试时也用它                      |
-| `COOKIE_SECURE`                 | `false`                                       | 部署在 HTTPS 反向代理后面时设为 `true`                                      |
-| `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`                                       | 提醒调度间隔                                                                |
-| `TESSERA_RATES_AUTO_SYNC`       | `true`                                        | 设为 `false` 关闭自动拉取汇率（仍可在资料页「立即更新」）                   |
-| `TESSERA_RATES_URL`             | open.er-api.com 的 USD 接口                   | 以 USD 为基准的汇率接口（open.er-api.com 格式）                             |
-| `TESSERA_RATES_INTERVAL_HOURS`  | `24`                                          | 自动拉取间隔（1–720 小时）；失败后 1 小时内不重试，不覆盖已有汇率           |
-| `TESSERA_BACKUP_INTERVAL_HOURS` | `0`（关闭）                                   | 定时备份间隔（0–720 小时），大于 0 时开启，见[备份与恢复](#备份与恢复)      |
-| `TESSERA_BACKUP_KEEP`           | `14`                                          | 保留的自动备份份数（0–1000），0 表示不清理；手动备份不受影响                |
-| `TESSERA_TRUSTED_PROXIES`       | `loopback`（compose 里是 `loopback,private`） | 登录限速取来源地址时跳过的代理：`loopback`、`private`、IP 或 CIDR，逗号分隔 |
+| 变量                            | 默认值                                        | 说明                                                                                                                                 |
+| ------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `TESSERA_PASSWORD`              | 无（必填）                                    | 访问密码，至少 8 个字符。缺少时服务拒绝启动                                                                                          |
+| `TESSERA_DATA_DIR`              | `data`（相对于启动目录）                      | 数据目录：数据库 `tessera.db` 和在线备份 `backups/`                                                                                  |
+| `TESSERA_TIMEZONE`              | `Asia/Shanghai`                               | 没有时区的日期按此时区换算；可在客户端设置里覆盖                                                                                     |
+| `PORT`                          | `3000`                                        | 监听端口                                                                                                                             |
+| `HOST`                          | `127.0.0.1`                                   | 监听地址；容器内为 `0.0.0.0`，手机直连电脑调试时也用它                                                                               |
+| `COOKIE_SECURE`                 | `false`                                       | 部署在 HTTPS 反向代理后面时设为 `true`                                                                                               |
+| `TESSERA_SCHEDULER_INTERVAL_MS` | `60000`                                       | 提醒调度间隔                                                                                                                         |
+| `TESSERA_RATES_AUTO_SYNC`       | `true`                                        | 设为 `false` 关闭自动拉取汇率（仍可在资料页「立即更新」）                                                                            |
+| `TESSERA_RATES_URL`             | open.er-api.com 的 USD 接口                   | 以 USD 为基准的汇率接口（open.er-api.com 格式）                                                                                      |
+| `TESSERA_RATES_INTERVAL_HOURS`  | `24`                                          | 自动拉取间隔（1–720 小时）；失败后 1 小时内不重试，不覆盖已有汇率                                                                    |
+| `TESSERA_BACKUP_INTERVAL_HOURS` | `0`（关闭）                                   | 定时备份间隔（0–720 小时），大于 0 时开启，见[备份与恢复](#备份与恢复)                                                               |
+| `TESSERA_BACKUP_KEEP`           | `14`                                          | 保留的自动备份份数（0–1000），0 表示不清理；手动备份不受影响                                                                         |
+| `TESSERA_PUBLIC_URL`            | 不设置                                        | 外部 Agent 访问本服务的地址（如 `https://tessera.example.com`），客户端新建 MCP 令牌时生成的接入配置用它；不设置时用客户端连接的地址 |
+| `TESSERA_TRUSTED_PROXIES`       | `loopback`（compose 里是 `loopback,private`） | 登录限速取来源地址时跳过的代理：`loopback`、`private`、IP 或 CIDR，逗号分隔                                                          |
 
 外部通知（Telegram、企业微信群机器人、飞书应用机器人、通用 Webhook）不用环境变量，在客户端「设置 → 提醒 → 通知渠道」里添加；密钥存在数据库里，所以数据库文件和备份要按密钥保管（导出的 JSON 不含通知渠道）。2026-12-11 起 `NTFY_URL`、`NTFY_TOKEN` 不再读取，设置了启动时只打印一条提示。
 

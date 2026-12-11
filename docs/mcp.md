@@ -15,14 +15,18 @@ Tessera 在 `/mcp` 提供 MCP 端点，传输方式为 Streamable HTTP，用 Bea
 
 ## 2. 配置客户端
 
+最省事的做法：在客户端「设置 → MCP 令牌」新建令牌后，对话框里直接给出下面两种配置，地址和令牌都已填好，点「复制」即可。地址默认是客户端连接服务端用的地址；Agent 要从别处访问（例如客户端走局域网 IP、Agent 走域名）时，在服务端设置环境变量 `TESSERA_PUBLIC_URL`（见 [operations.md](./operations.md)），配置片段和「MCP 地址」都会改用它。
+
 下面以 `https://tessera.example.com/mcp` 为例。本地开发时是 `http://localhost:3000/mcp`。
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport http tessera https://tessera.example.com/mcp \
+claude mcp add --transport http --scope user tessera https://tessera.example.com/mcp \
   --header "Authorization: Bearer tsr_xxx"
 ```
+
+`--scope user` 让所有项目都能用；不加时只在当前项目可用。
 
 ### Codex
 
@@ -34,9 +38,9 @@ url = "https://tessera.example.com/mcp"
 bearer_token_env_var = "TESSERA_MCP_TOKEN"
 ```
 
-再在启动 Codex 的环境里设置 `TESSERA_MCP_TOKEN=tsr_xxx`。
+再在启动 Codex 的环境里设置 `TESSERA_MCP_TOKEN=tsr_xxx`（Windows：`setx TESSERA_MCP_TOKEN "tsr_xxx"`，之后新开的终端生效；macOS / Linux：在 `~/.zshrc` 或 `~/.bashrc` 里 `export`）。
 
-以上两种配置方式核对于 2026-10-23 的官方文档：[Claude Code MCP](https://code.claude.com/docs/en/mcp)、[Codex MCP](https://developers.openai.com/codex/mcp)。不支持 claude.ai 网页端，因为它需要 OAuth。
+以上两种配置方式核对于 2026-12-11 的官方文档：[Claude Code MCP](https://code.claude.com/docs/en/mcp)、[Codex MCP](https://developers.openai.com/codex/mcp)。不支持 claude.ai 网页端，因为它需要 OAuth。
 
 ## 3. 工具
 

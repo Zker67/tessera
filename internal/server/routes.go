@@ -371,7 +371,7 @@ var apiRoutes = []apiRoute{
 		if err != nil {
 			return err
 		}
-		return c.rp.json(200, settings)
+		return c.rp.json(200, s.settingsResponse(settings))
 	}),
 	route("PATCH", "/settings", func(s *Server, c *apiCall) error {
 		b, err := c.body()
@@ -382,7 +382,7 @@ var apiRoutes = []apiRoute{
 		if err != nil {
 			return err
 		}
-		return c.rp.json(200, settings)
+		return c.rp.json(200, s.settingsResponse(settings))
 	}),
 
 	// ---------- 通知渠道（SV18）：密钥只写不读，响应里没有明文 ----------
@@ -538,6 +538,21 @@ var apiRoutes = []apiRoute{
 		}
 		return c.rp.json(200, history)
 	}),
+}
+
+// settingsResponse 是设置接口的返回：应用设置加上服务端配置里的对外地址 public_url（只读，来自
+// TESSERA_PUBLIC_URL，SV17）。它不是应用设置，不进数据库、不进导出。
+type settingsResponse struct {
+	core.AppSettings
+	PublicURL *string `json:"public_url"`
+}
+
+func (s *Server) settingsResponse(settings core.AppSettings) settingsResponse {
+	out := settingsResponse{AppSettings: settings}
+	if s.cfg.PublicURL != "" {
+		out.PublicURL = &s.cfg.PublicURL
+	}
+	return out
 }
 
 func createdStatus(res *core.WriteResult) int {
