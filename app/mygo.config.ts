@@ -14,7 +14,7 @@ const androidSigning = process.env.MYGO_ANDROID_KEYSTORE_PASSWORD
 export default defineConfig({
   name: "Tessera",
   identifier: "io.github.zker67.tessera",
-  version: "0.2.0",
+  version: "0.3.0",
   // `mygo dev` 运行 devCommand 并加载 devUrl；`mygo build` 运行 buildCommand，
   // 把 frontendDist 打进应用。两条命令都经由 `vp run mygo:*` 启动，node_modules/.bin 在 PATH 上。
   devUrl: "http://localhost:5175",
