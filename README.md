@@ -46,15 +46,15 @@
 
 ## 技术选型
 
-| 层级     | 技术                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------- |
-| 服务端   | Go 1.27，标准库 `net/http`，一个进程同时负责 REST、`/mcp` 和提醒调度（`cmd/tessera-server`）                        |
-| 业务核心 | `internal/core`：校验、状态、费用口径、余额、提醒、幂等、乐观锁（REST 与 MCP 共用）                                 |
-| 数据存储 | SQLite（`modernc.org/sqlite`，纯 Go），迁移嵌入二进制                                                               |
-| MCP      | 官方 Go SDK，Streamable HTTP，Bearer 令牌                                                                           |
-| 客户端   | MyGo 1.0.0-beta.4（Windows 桌面 + Android）+ React 19 + TypeScript 7 + Tailwind CSS 4 + Animate UI + TanStack Query |
-| 工具链   | Vite+（`vp`）+ pnpm 12（只有 `app` 一个工作区包）；Go `testing` 集成测试                                            |
-| 部署     | 单个静态二进制的 Docker 镜像（`deploy/`）                                                                           |
+| 层级     | 技术                                                                                                                 |
+| -------- | -------------------------------------------------------------------------------------------------------------------- |
+| 服务端   | Go 1.27，标准库 `net/http`，一个进程同时负责 REST、`/mcp` 和提醒调度（`cmd/tessera-server`）                         |
+| 业务核心 | `internal/core`：校验、状态、费用口径、余额、提醒、幂等、乐观锁（REST 与 MCP 共用）                                  |
+| 数据存储 | SQLite（`modernc.org/sqlite`，纯 Go），迁移嵌入二进制                                                                |
+| MCP      | 官方 Go SDK，Streamable HTTP，Bearer 令牌                                                                            |
+| 客户端   | MyGo 1.0.0-beta.10（Windows 桌面 + Android）+ React 19 + TypeScript 7 + Tailwind CSS 4 + Animate UI + TanStack Query |
+| 工具链   | Vite+（`vp`）+ pnpm 12（只有 `app` 一个工作区包）；Go `testing` 集成测试                                             |
+| 部署     | 单个静态二进制的 Docker 镜像（`deploy/`）                                                                            |
 
 理由和限制见 [技术选型](docs/architecture/tech-stack.md)。
 
